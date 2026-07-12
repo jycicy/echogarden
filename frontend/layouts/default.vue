@@ -22,6 +22,15 @@
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
             </svg>
           </button>
+
+          <!-- User Profile -->
+          <div class="flex items-center gap-2.5 pl-4 border-l border-border/60 dark:border-border-dark/60">
+            <div class="relative flex-shrink-0">
+              <img src="/avatar.jpg" alt="jycicy avatar" class="w-7 h-7 rounded-full object-cover border border-accent/20 dark:border-accent-dark/20" />
+              <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-accent dark:bg-accent-dark border border-bg dark:border-bg-dark"></span>
+            </div>
+            <span class="text-xs font-semibold text-txt-secondary dark:text-txt-dark-secondary font-mono tracking-wider">jycicy</span>
+          </div>
         </div>
       </div>
     </nav>

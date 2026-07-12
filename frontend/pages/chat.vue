@@ -5,8 +5,9 @@
       <div class="max-w-3xl mx-auto flex flex-col gap-6">
         <!-- Welcome -->
         <div v-if="messages.length === 0" class="text-center py-16 animate-fade-in-up">
-          <div class="w-16 h-16 rounded-3xl bg-accent/10 dark:bg-accent-dark/10 text-accent dark:text-accent-dark text-3xl flex items-center justify-center mx-auto mb-6 animate-float">
-            🌱
+          <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-mono tracking-widest mb-6 bg-accent/10 dark:bg-accent-dark/10 text-accent dark:text-accent-dark border border-accent/25 dark:border-accent-dark/25 shadow-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark animate-pulse"></span>
+            ECHOGARDEN AI
           </div>
           <h2 class="font-serif text-2xl font-bold mb-3 text-txt dark:text-txt-dark">你好，我是 AI 导师</h2>
           <p class="text-sm text-txt-secondary dark:text-txt-dark-secondary mb-8 max-w-md mx-auto">
@@ -42,16 +43,12 @@
             v-else
             class="max-w-[85%] px-5 py-4 rounded-2xl text-sm leading-relaxed shadow-sm bg-bg-elevated dark:bg-bg-dark-elevated text-txt dark:text-txt-dark border border-border/60 dark:border-border-dark/60 animate-fade-in-up rounded-bl-sm prose-markdown"
           >
-            <div v-html="renderMarkdown(msg.text)"></div>
-          </div>
-        </div>
-
-        <!-- Typing indicator -->
-        <div v-if="thinking" class="flex justify-start animate-fade-in-up">
-          <div class="px-5 py-3.5 rounded-2xl rounded-bl-sm bg-bg-elevated dark:bg-bg-dark-elevated border border-border/60 dark:border-border-dark/60 flex items-center gap-1.5 shadow-sm">
-            <span class="typing-dot"></span>
-            <span class="typing-dot"></span>
-            <span class="typing-dot"></span>
+            <div v-if="msg.text" v-html="renderMarkdown(msg.text)"></div>
+            <div v-else class="flex items-center gap-1.5 py-1">
+              <span class="typing-dot"></span>
+              <span class="typing-dot"></span>
+              <span class="typing-dot"></span>
+            </div>
           </div>
         </div>
       </div>
@@ -131,6 +128,7 @@ const showScrollBottom = ref(false)
 const messagesRef = ref(null)
 const inputRef = ref(null)
 let typewriterTimer = null
+let activeAbortController = null
 
 const suggestions = [
   '这个博客是关于什么的？',
@@ -157,8 +155,13 @@ function scrollToBottom() {
 }
 
 function stopTyping() {
+  if (activeAbortController) {
+    activeAbortController.abort()
+    activeAbortController = null
+  }
   if (typewriterTimer) { clearInterval(typewriterTimer); typewriterTimer = null }
   typing.value = false
+  thinking.value = false
   nextTick(() => inputRef.value?.focus())
 }
 
@@ -170,7 +173,7 @@ function checkScroll() {
 
 function autoResize(e) {
   const el = e.target
-  el.style.height = '48px'
+  el.style.height = 'auto'
   const scrollH = el.scrollHeight
   if (scrollH <= 48) {
     el.style.height = '48px'
@@ -220,18 +223,26 @@ async function sendMessage(text) {
   scrollToBottom()
   const idx = messages.value.length
   messages.value.push({ role: 'assistant', text: '' })
+  
+  activeAbortController = new AbortController()
   try {
     const res = await fetch(`${apiBase}/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: activeAbortController.signal,
       body: JSON.stringify({ message: msg, sessionId: 'web-chat' })
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const data = await res.json()
+    activeAbortController = null
     thinking.value = false
     await typewriterEffect(idx, data.message || '暂无回复')
-  } catch {
-    messages.value[idx].text = '请求失败，请稍后重试。'
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      messages.value[idx].text = '已停止解答'
+    } else {
+      messages.value[idx].text = '请求失败，请稍后重试。'
+    }
     thinking.value = false
   } finally {
     typing.value = false
@@ -270,7 +281,7 @@ textarea::-webkit-scrollbar-thumb {
 .typing-dot {
   width: 6px;
   height: 6px;
-  background: var(--text-secondary);
+  background: currentColor;
   border-radius: 50%;
   display: inline-block;
   animation: typingBounce 1.4s infinite ease-in-out both;

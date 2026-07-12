@@ -6,11 +6,16 @@ import com.echogarden.mapper.ArticleMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.transformer.splitter.TokenTextSplitter;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -29,14 +34,19 @@ public class NotionSyncService {
     private final NotionClient notionClient;
     private final ArticleMapper articleMapper;
     private final ImageService imageService;
+    private final VectorStore vectorStore;
+    private final JdbcTemplate jdbcTemplate;
 
     @Value("${notion.database-id:}")
     private String databaseId;
 
-    public NotionSyncService(NotionClient notionClient, ArticleMapper articleMapper, ImageService imageService) {
+    public NotionSyncService(NotionClient notionClient, ArticleMapper articleMapper, ImageService imageService,
+                             VectorStore vectorStore, JdbcTemplate jdbcTemplate) {
         this.notionClient = notionClient;
         this.articleMapper = articleMapper;
         this.imageService = imageService;
+        this.vectorStore = vectorStore;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     /**
@@ -62,6 +72,7 @@ public class NotionSyncService {
         int updated = 0;
         int skipped = 0;
         String startCursor = null;
+        Set<String> syncedNotionIds = new HashSet<>();
 
         do {
             JsonNode response = notionClient.queryDatabase(databaseId, startCursor);
@@ -69,6 +80,9 @@ public class NotionSyncService {
 
             for (JsonNode page : results) {
                 try {
+                    String notionId = page.path("id").asText();
+                    syncedNotionIds.add(notionId);
+
                     SyncResult result = syncPage(page, force);
                     switch (result) {
                         case CREATED -> created++;
@@ -85,21 +99,33 @@ public class NotionSyncService {
 
         } while (startCursor != null);
 
+        // 清理已在 Notion 库中删除的本地文章与向量
+        int deleted = 0;
+        List<Article> localArticles = articleMapper.selectList(new QueryWrapper<Article>());
+        for (Article localArticle : localArticles) {
+            if (!syncedNotionIds.contains(localArticle.getNotionId())) {
+                log.info("Deleting local article no longer in Notion database: {}", localArticle.getTitle());
+                // 清理向量数据
+                try {
+                    jdbcTemplate.update("DELETE FROM vector_store WHERE (metadata->>'article_id')::bigint = ?", localArticle.getId());
+                } catch (Exception e) {
+                    log.error("Failed to delete vector for article ID: {}", localArticle.getId(), e);
+                }
+                // 删除文章图片由外键 CASCADE 级联删除，只用删除 article 主表
+                articleMapper.deleteById(localArticle.getId());
+                deleted++;
+            }
+        }
+
         Map<String, Object> result = new HashMap<>();
         result.put("created", created);
         result.put("updated", updated);
         result.put("skipped", skipped);
+        result.put("deleted", deleted);
         result.put("total", created + updated + skipped);
 
-        log.info("Sync completed: created={}, updated={}, skipped={}", created, updated, skipped);
+        log.info("Sync completed: created={}, updated={}, skipped={}, deleted={}", created, updated, skipped, deleted);
         return result;
-    }
-
-    /**
-     * 同步单个页面
-     */
-    private SyncResult syncPage(JsonNode page) {
-        return syncPage(page, false);
     }
 
     /**
@@ -149,6 +175,10 @@ public class NotionSyncService {
             String localMd = imageService.replaceImageUrls(rawMd, existing.getId());
             existing.setContentMd(localMd);
             articleMapper.updateById(existing);
+
+            // 同步更新向量库
+            updateArticleVector(existing);
+
             return SyncResult.UPDATED;
         }
 
@@ -172,7 +202,49 @@ public class NotionSyncService {
             article.setContentMd(localMd);
             articleMapper.updateById(article);
         }
+
+        // 同步导入向量库
+        updateArticleVector(article);
+
         return SyncResult.CREATED;
+    }
+
+    /**
+     * 更新或导入文章的向量嵌入
+     */
+    private void updateArticleVector(Article article) {
+        try {
+            // 1. 清除已有向量
+            jdbcTemplate.update("DELETE FROM vector_store WHERE (metadata->>'article_id')::bigint = ?", article.getId());
+            log.info("Cleared old vector chunks for article: {}", article.getTitle());
+
+            // 如果文章未发布，则不进行向量化
+            if (article.getIsPublished() == null || !article.getIsPublished()) {
+                return;
+            }
+
+            String content = article.getContentMd();
+            if (content == null || content.trim().isEmpty()) {
+                return;
+            }
+
+            // 2. 将文章分段（Chunks）
+            TokenTextSplitter splitter = new TokenTextSplitter(600, 120, 5, 10000, true);
+            Document doc = new Document(content, Map.of(
+                    "article_id", article.getId(),
+                    "title", article.getTitle(),
+                    "slug", article.getSlug()
+            ));
+            List<Document> chunks = splitter.apply(List.of(doc));
+
+            if (!chunks.isEmpty()) {
+                // 3. 将 Chunks 写入向量表
+                vectorStore.add(chunks);
+                log.info("Successfully vectorized and imported {} chunks for article: {}", chunks.size(), article.getTitle());
+            }
+        } catch (Exception e) {
+            log.error("Failed to update vector for article {}: {}", article.getTitle(), e.getMessage(), e);
+        }
     }
 
     /**

@@ -187,24 +187,24 @@
           :key="i"
           :class="['flex w-full', msg.role === 'user' ? 'justify-end' : 'justify-start']"
         >
+          <!-- User message bubble -->
           <div
-            class="max-w-[85%] px-4 py-2.5 rounded-2xl text-xs leading-relaxed shadow-sm"
-            :class="[
-              msg.role === 'user'
-                ? 'bg-accent dark:bg-accent-dark text-white rounded-br-sm'
-                : 'bg-bg dark:bg-bg-dark text-txt dark:text-txt-dark border border-border/50 dark:border-border-dark/50 rounded-bl-sm prose-markdown'
-            ]"
+            v-if="msg.role === 'user'"
+            class="max-w-[85%] px-4 py-2.5 rounded-2xl text-xs leading-relaxed shadow-sm bg-accent dark:bg-accent-dark text-white rounded-br-sm"
           >
             <div v-html="renderMarkdown(msg.text)"></div>
           </div>
-        </div>
-
-        <!-- Thinking indicator -->
-        <div v-if="aiThinking" class="flex justify-start">
-          <div class="px-4 py-2.5 rounded-2xl rounded-bl-sm bg-bg dark:bg-bg-dark border border-border/50 dark:border-border-dark/50 flex items-center gap-1 shadow-sm">
-            <span class="typing-dot"></span>
-            <span class="typing-dot"></span>
-            <span class="typing-dot"></span>
+          <!-- AI message bubble -->
+          <div
+            v-else
+            class="max-w-[85%] px-4 py-2.5 rounded-2xl text-xs leading-relaxed shadow-sm bg-bg dark:bg-bg-dark text-txt dark:text-txt-dark border border-border/50 dark:border-border-dark/50 rounded-bl-sm prose-markdown"
+          >
+            <div v-if="msg.text" v-html="renderMarkdown(msg.text)"></div>
+            <div v-else class="flex items-center gap-1 py-0.5">
+              <span class="typing-dot"></span>
+              <span class="typing-dot"></span>
+              <span class="typing-dot"></span>
+            </div>
           </div>
         </div>
       </div>
@@ -286,6 +286,7 @@ const aiTyping = ref(false)
 const aiThinking = ref(false)
 const aiMessagesRef = ref(null)
 let typewriterTimer = null
+let activeAbortController = null
 
 marked.setOptions({ breaks: true, gfm: true })
 
@@ -353,6 +354,10 @@ function scrollToAiBottom() {
 }
 
 function stopAiTyping() {
+  if (activeAbortController) {
+    activeAbortController.abort()
+    activeAbortController = null
+  }
   if (typewriterTimer) { clearInterval(typewriterTimer); typewriterTimer = null }
   aiTyping.value = false
   aiThinking.value = false
@@ -390,21 +395,33 @@ async function sendAiMessage() {
   aiTyping.value = true
   aiThinking.value = true
   scrollToAiBottom()
+  const idx = aiMessages.value.length
+  aiMessages.value.push({ role: 'assistant', text: '' })
+  
+  activeAbortController = new AbortController()
   try {
-    const res = await fetch(`${apiBase}/chat`, {
+    const res = await fetch(`${apiBase}/chat/article`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: `关于文章《${article.value?.title}》：${msg}`, sessionId: `article-${route.params.slug}` })
+      signal: activeAbortController.signal,
+      body: JSON.stringify({ 
+        message: msg, 
+        articleId: article.value?.id, 
+        sessionId: `article-${route.params.slug}` 
+      })
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const data = await res.json()
+    activeAbortController = null
     aiThinking.value = false
-    aiMessages.value.push({ role: 'assistant', text: '' })
-    const idx = aiMessages.value.length - 1
     await typewriterEffect(idx, data.message || '暂无回复')
     aiTyping.value = false
-  } catch {
-    aiMessages.value.push({ role: 'assistant', text: '请求失败，请稍后重试。' })
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      aiMessages.value[idx].text = '已停止解答'
+    } else {
+      aiMessages.value[idx].text = '请求失败，请稍后重试。'
+    }
     aiThinking.value = false
     aiTyping.value = false
   } finally {
@@ -458,7 +475,7 @@ onMounted(async () => {
 .typing-dot {
   width: 5px;
   height: 5px;
-  background: var(--text-secondary);
+  background: currentColor;
   border-radius: 50%;
   display: inline-block;
   animation: typingBounce 1.4s infinite ease-in-out both;

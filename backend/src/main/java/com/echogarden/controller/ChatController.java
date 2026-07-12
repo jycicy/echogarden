@@ -61,6 +61,51 @@ public class ChatController {
     }
 
     /**
+     * Non-streaming article chat endpoint
+     * POST /api/chat/article
+     */
+    @PostMapping(value = "/article", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<Map<String, Object>> chatArticle(@RequestBody Map<String, Object> body) {
+        String sessionId = (String) body.getOrDefault("sessionId", UUID.randomUUID().toString());
+        String message = (String) body.get("message");
+        Number articleIdNum = (Number) body.get("articleId");
+
+        if (message == null || message.trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "message is required"));
+        }
+        if (articleIdNum == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "articleId is required"));
+        }
+
+        String response = chatService.chatArticle(sessionId, articleIdNum.longValue(), message);
+        return ResponseEntity.ok(Map.of(
+                "sessionId", sessionId,
+                "message", response,
+                "historySize", chatService.getSessionHistorySize(sessionId)
+        ));
+    }
+
+    /**
+     * SSE streaming article chat endpoint
+     * POST /api/chat/article/stream
+     */
+    @PostMapping(value = "/article/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Flux<String> chatArticleStream(@RequestBody Map<String, Object> body) {
+        String sessionId = (String) body.getOrDefault("sessionId", UUID.randomUUID().toString());
+        String message = (String) body.get("message");
+        Number articleIdNum = (Number) body.get("articleId");
+
+        if (message == null || message.trim().isEmpty()) {
+            return Flux.error(new IllegalArgumentException("message is required"));
+        }
+        if (articleIdNum == null) {
+            return Flux.error(new IllegalArgumentException("articleId is required"));
+        }
+
+        return chatService.chatArticleStream(sessionId, articleIdNum.longValue(), message);
+    }
+
+    /**
      * Clear session history
      * DELETE /api/chat/session/{sessionId}
      */

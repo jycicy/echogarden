@@ -11,23 +11,32 @@ spring:
 
   # Spring AI Configuration
   ai:
-    # MiMo via OpenAI-compatible API
+    # Primary Chat Model: GLM-4.7-Flash via Zhipu API
     openai:
       api-key: ${MIMO_API_KEY:your_api_key}
-      base-url: https://api.xiaomimimo.com
+      base-url: https://open.bigmodel.cn/api/paas/v4
       chat:
         options:
-          model: mimo-v2.5
+          model: glm-4.7-flash
           temperature: 0.7
+
+# Fallback Chat Model Configuration for Failover
+fallback:
+  openai:
+    api-key: ${FALLBACK_API_KEY:your_fallback_api_key}
+    base-url: ${FALLBACK_BASE_URL:https://api.siliconflow.cn/v1}
+    chat:
+      options:
+        model: ${FALLBACK_MODEL:Qwen/Qwen2.5-7B-Instruct}
 
     # Vector Store (pgvector) - disabled until pgvector extension is enabled
     vectorstore:
       pgvector:
         index-type: HNSW
         distance-type: COSINE_DISTANCE
-        dimensions: 1536
+        dimensions: 1024
         table-name: vector_store
-        initialize-schema: false
+        initialize-schema: true
 
 # MyBatis-Plus Configuration
 mybatis-plus:
@@ -43,9 +52,14 @@ notion:
   api-version: "2022-06-28"
   sync-interval: 600000  # 10 minutes in milliseconds
 
+# DashScope Configuration for Embeddings
+dashscope:
+  api-key: ${DASHSCOPE_API_KEY:}
+
 # Image Storage
 storage:
   image-path: ./static/images/
+
 
 # Logging
 logging:

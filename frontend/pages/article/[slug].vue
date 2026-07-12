@@ -228,14 +228,17 @@
 
       <!-- Input controls -->
       <div class="p-4 border-t border-border/60 dark:border-border-dark/60 bg-bg/50 dark:bg-bg-dark/50 backdrop-blur-sm">
-        <div class="flex gap-2">
-          <input
+        <div class="flex gap-2 items-end">
+          <textarea
             v-model="aiInput"
-            @keyup.enter="handleAiSend"
+            @keydown.enter.exact.prevent="handleAiSend"
             :disabled="aiTyping"
             placeholder="针对文章提问..."
-            class="flex-1 px-4 py-2.5 rounded-xl text-xs outline-none border border-border/80 dark:border-border-dark/80 bg-bg-elevated dark:bg-bg-dark-elevated text-txt dark:text-txt-dark focus:border-accent dark:focus:border-accent-dark focus:ring-1 focus:ring-accent/15 shadow-sm transition-premium"
-          />
+            ref="aiInputRef"
+            rows="1"
+            class="flex-1 px-4 py-2.5 rounded-xl text-xs outline-none border border-border/80 dark:border-border-dark/80 bg-bg-elevated dark:bg-bg-dark-elevated text-txt dark:text-txt-dark focus:border-accent dark:focus:border-accent-dark focus:ring-1 focus:ring-accent/15 shadow-sm resize-none h-[38px] max-h-32 py-[9px] overflow-y-hidden transition-all duration-200"
+            @input="autoResize"
+          ></textarea>
 
           <!-- Send / Stop button -->
           <button
@@ -335,6 +338,7 @@ const aiInput = ref('')
 const aiTyping = ref(false)
 const aiThinking = ref(false)
 const aiMessagesRef = ref(null)
+const aiInputRef = ref(null)
 let typewriterTimer = null
 let activeAbortController = null
 
@@ -376,6 +380,22 @@ function scrollToHeading(id) {
     window.scrollTo({ top: y, behavior: 'smooth' })
   }
   activeHeading.value = id
+}
+
+function autoResize(e) {
+  const el = e.target
+  el.style.height = 'auto'
+  const scrollH = el.scrollHeight
+  if (scrollH <= 38) {
+    el.style.height = '38px'
+    el.style.overflowY = 'hidden'
+  } else if (scrollH <= 120) {
+    el.style.height = scrollH + 'px'
+    el.style.overflowY = 'hidden'
+  } else {
+    el.style.height = '120px'
+    el.style.overflowY = 'auto'
+  }
 }
 
 function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }) }
@@ -442,6 +462,7 @@ async function sendAiMessage() {
   if (!msg) return
   aiMessages.value.push({ role: 'user', text: msg })
   aiInput.value = ''
+  nextTick(() => { if (aiInputRef.value) aiInputRef.value.style.height = '38px' })
   aiTyping.value = true
   aiThinking.value = true
   scrollToAiBottom()

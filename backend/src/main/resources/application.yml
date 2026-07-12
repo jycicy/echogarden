@@ -1,0 +1,54 @@
+server:
+  port: 8080
+
+spring:
+  # PostgreSQL Configuration
+  datasource:
+    url: jdbc:postgresql://localhost:5432/echogarden
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:your_db_password}
+    driver-class-name: org.postgresql.Driver
+
+  # Spring AI Configuration
+  ai:
+    # MiMo via OpenAI-compatible API
+    openai:
+      api-key: ${MIMO_API_KEY:your_api_key}
+      base-url: https://api.xiaomimimo.com
+      chat:
+        options:
+          model: mimo-v2.5
+          temperature: 0.7
+
+    # Vector Store (pgvector) - disabled until pgvector extension is enabled
+    vectorstore:
+      pgvector:
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        dimensions: 1536
+        table-name: vector_store
+        initialize-schema: false
+
+# MyBatis-Plus Configuration
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# Notion Configuration
+notion:
+  api-token: ${NOTION_API_TOKEN:your_notion_api_token}
+  database-id: ${NOTION_DATABASE_ID:your_notion_database_id}
+  api-version: "2022-06-28"
+  sync-interval: 600000  # 10 minutes in milliseconds
+
+# Image Storage
+storage:
+  image-path: ./static/images/
+
+# Logging
+logging:
+  level:
+    com.echogarden: DEBUG
+    org.springframework.ai: DEBUG

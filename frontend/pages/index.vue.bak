@@ -1,0 +1,705 @@
+﻿<template>
+  <div class="homepage">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="hero-badge">
+        <span class="badge-dot"></span>
+        <span>姝ｅ湪鐢熼暱涓?/span>
+      </div>
+      <h1 class="hero-title">
+        <span class="title-line">鏁板瓧鑺卞洯</span>
+        <span class="title-line title-accent">Echogarden</span>
+      </h1>
+      <p class="hero-desc">
+        涓€涓叧浜?AI銆佽璁′笌鍒涙剰缂栫▼鐨勪釜浜虹煡璇嗗簱銆傚湪杩欓噷锛屾兂娉曞儚绉嶅瓙涓€鏍疯鎾锛?br>缁忚繃鎬濊€冧笌杩唬锛岄€愭笎鐢熼暱涓烘垚鐔熺殑鏂囩珷銆?      </p>
+      <div class="hero-actions">
+        <button class="btn-primary" @click="scrollToArticles">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 5v14M5 12l7 7 7-7"/>
+          </svg>
+          娴忚鏂囩珷
+        </button>
+        <button class="btn-ghost" @click="navigateTo('/chat')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          AI 瀵硅瘽
+        </button>
+      </div>
+    </section>
+
+    <!-- Stats -->
+    <section class="stats-bar">
+      <div class="stat-item">
+        <span class="stat-number">{{ articles.length }}</span>
+        <span class="stat-label">绡囨枃绔?/span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-number">{{ tags.length - 1 }}</span>
+        <span class="stat-label">涓爣绛?/span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-number">{{ totalWords }}</span>
+        <span class="stat-label">瀛楀唴瀹?/span>
+      </div>
+    </section>
+
+    <!-- Articles Section -->
+    <section id="articles-section" class="articles-section">
+      <div class="section-header">
+        <h2 class="section-title">鏈€鏂版枃绔?/h2>
+        <p class="section-subtitle">鎺㈢储鎴戠殑鎬濊€冧笌鍙戠幇</p>
+      </div>
+
+      <!-- Tags -->
+      <div class="tags-container">
+        <button
+          v-for="tag in tags"
+          :key="tag"
+          :class="['tag-button', { active: selectedTag === tag }]"
+          @click="handleTagChange(tag)"
+        >
+          {{ tag }}
+        </button>
+      </div>
+
+      <!-- Articles Grid -->
+      <div class="articles-grid">
+        <article
+          v-for="article in filteredArticles"
+          :key="article.id"
+          class="article-card"
+          @click="handleArticleClick(article)"
+        >
+          <div class="card-image-wrapper">
+            <img
+              v-if="article.cover"
+              :src="article.cover"
+              :alt="article.title"
+              class="card-image"
+              @error="(e) => e.target.style.display = 'none'"
+            />
+            <div v-else class="card-image-placeholder">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="card-content">
+            <div class="card-meta">
+              <span class="card-date">{{ formatDate(article.publishedAt || article.createdAt) }}</span>
+              <span v-if="article.category" class="card-category">{{ article.category }}</span>
+            </div>
+            <h3 class="card-title">{{ article.title }}</h3>
+            <p v-if="article.summary" class="card-excerpt">{{ article.summary }}</p>
+            <div class="card-footer">
+              <div class="card-tags">
+                <span v-for="tag in (article.tags || []).slice(0, 2)" :key="tag" class="card-tag">{{ tag }}</span>
+              </div>
+              <span class="card-read-more">
+                闃呰
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+              </span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Empty State -->
+      <div v-if="filteredArticles.length === 0" class="empty-state">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12H9.75m0 0H7.5m2.25 0v3m0-3v-3m10.5-3V6.375a3.375 3.375 0 00-3.375-3.375H6.75a3.375 3.375 0 00-3.375 3.375v11.25A3.375 3.375 0 006.75 21h4.5"/>
+        </svg>
+        <p>鏆傛棤鏂囩珷</p>
+        <span>璇ュ垎绫讳笅杩樻病鏈夋枃绔?/span>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="footer-content">
+        <div class="footer-left">
+          <span class="footer-brand">Echogarden</span>
+          <span class="footer-sep">路</span>
+          <span class="footer-tagline">鏁板瓧鑺卞洯锛屾寔缁敓闀?/span>
+        </div>
+        <div class="footer-right">
+          <span>鐢ㄦ€濊€冪亴婧夛紝鐢ㄦ枃瀛楁挱绉?/span>
+        </div>
+      </div>
+    </footer>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue'
+import { useAsyncData, useRuntimeConfig, navigateTo } from '#imports'
+
+const config = useRuntimeConfig()
+const apiBase = config.public.apiBase
+const tags = ref(['鍏ㄩ儴'])
+const selectedTag = ref('鍏ㄩ儴')
+
+// 鑾峰彇鏂囩珷
+const { data: articles } = await useAsyncData('articles', async () => {
+  try {
+    const res = await $fetch(`${apiBase}/articles?status=published`)
+    return res?.articles || res || []
+  } catch (e) {
+    console.error('Failed to fetch articles:', e)
+    return []
+  }
+})
+
+// 鑾峰彇鏍囩
+const fetchTags = async () => {
+  try {
+    const data = await $fetch(`${apiBase}/articles/tags`)
+    tags.value = data && data.length > 0 ? data : ['鍏ㄩ儴']
+  } catch (e) {
+    console.error('Failed to fetch tags:', e)
+  }
+}
+
+await fetchTags()
+
+// 璁＄畻鎬诲瓧鏁?const totalWords = computed(() => {
+  const total = (articles.value || []).reduce((sum, a) => {
+    if (a.wordCount) return sum + a.wordCount
+    if (a.content) return sum + a.content.length
+    return sum
+  }, 0)
+  if (total >= 10000) return `${(total / 10000).toFixed(1)}涓嘸
+  return total
+})
+
+// 鎸夊彂甯冩椂闂存帓搴?const sortedArticles = computed(() => {
+  return [...(articles.value || [])].sort((a, b) => {
+    const dateA = new Date(a.publishedAt || a.createdAt)
+    const dateB = new Date(b.publishedAt || b.createdAt)
+    return dateB - dateA
+  })
+})
+
+// 绛涢€夋枃绔?const filteredArticles = computed(() => {
+  if (selectedTag.value === '鍏ㄩ儴') return sortedArticles.value
+  return sortedArticles.value.filter(a =>
+    a.tags && a.tags.includes(selectedTag.value)
+  )
+})
+
+const handleTagChange = (tag) => {
+  selectedTag.value = tag
+}
+
+const handleArticleClick = (article) => {
+  navigateTo(`/article/${article.slug}`)
+}
+
+const scrollToArticles = () => {
+  const el = document.getElementById('articles-section')
+  if (el) el.scrollIntoView({ behavior: 'smooth' })
+}
+
+const formatDate = (dateStr) => {
+  if (!dateStr) return ''
+  const d = new Date(dateStr)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+</script>
+
+<style scoped>
+/* ===== Variables ===== */
+:root {
+  --green-50: #f0fdf4;
+  --green-100: #dcfce7;
+  --green-200: #bbf7d0;
+  --green-400: #4ade80;
+  --green-500: #22c55e;
+  --green-600: #16a34a;
+  --green-700: #15803d;
+  --green-900: #14532d;
+}
+
+/* ===== Homepage ===== */
+.homepage {
+  min-height: 100vh;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* ===== Hero Section ===== */
+.hero {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 100px 24px 60px;
+  text-align: center;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 100px;
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.15);
+  margin-bottom: 32px;
+  font-size: 13px;
+  color: var(--green-600);
+  font-weight: 500;
+}
+
+.dark .hero-badge {
+  background: rgba(34, 197, 94, 0.06);
+  border-color: rgba(34, 197, 94, 0.12);
+  color: var(--green-400);
+}
+
+.badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green-500);
+  animation: pulse-dot 2s infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+.hero-title {
+  font-size: clamp(48px, 8vw, 80px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  margin: 0 0 24px;
+  color: var(--color-text);
+}
+
+.title-line {
+  display: block;
+}
+
+.title-accent {
+  background: linear-gradient(135deg, var(--green-500), #10b981, #059669);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.dark .title-accent {
+  background: linear-gradient(135deg, var(--green-400), #34d399, #10b981);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero-desc {
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+  max-width: 600px;
+  margin: 0 auto 40px;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 28px;
+  border-radius: 12px;
+  background: var(--green-600);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-primary:hover {
+  background: var(--green-700);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
+}
+
+.dark .btn-primary {
+  background: var(--green-500);
+  color: #000;
+}
+
+.dark .btn-primary:hover {
+  background: var(--green-400);
+  box-shadow: 0 4px 16px rgba(34, 197, 94, 0.25);
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 28px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 600;
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-ghost:hover {
+  background: var(--color-card);
+  border-color: var(--color-text-secondary);
+}
+
+/* ===== Stats Bar ===== */
+.stats-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  padding: 24px;
+  max-width: 600px;
+  margin: 0 auto 60px;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.stat-number {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--color-text);
+  letter-spacing: -0.02em;
+}
+
+.stat-label {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.stat-divider {
+  width: 1px;
+  height: 40px;
+  background: var(--color-border);
+}
+
+/* ===== Articles Section ===== */
+.articles-section {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px 80px;
+}
+
+.section-header {
+  margin-bottom: 32px;
+}
+
+.section-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0 0 8px;
+  letter-spacing: -0.02em;
+}
+
+.section-subtitle {
+  font-size: 15px;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+/* ===== Tags ===== */
+.tags-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 32px;
+}
+
+.tag-button {
+  padding: 8px 18px;
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tag-button:hover {
+  border-color: var(--green-500);
+  color: var(--green-600);
+  background: rgba(34, 197, 94, 0.05);
+}
+
+.dark .tag-button:hover {
+  border-color: var(--green-400);
+  color: var(--green-400);
+  background: rgba(34, 197, 94, 0.06);
+}
+
+.tag-button.active {
+  background: var(--green-600);
+  border-color: var(--green-600);
+  color: #fff;
+  font-weight: 600;
+}
+
+.dark .tag-button.active {
+  background: var(--green-500);
+  border-color: var(--green-500);
+  color: #000;
+}
+
+/* ===== Articles Grid ===== */
+.articles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 1024px) {
+  .articles-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .articles-grid { grid-template-columns: 1fr; }
+}
+
+.article-card {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.article-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(34, 197, 94, 0.3);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+}
+
+.dark .article-card:hover {
+  border-color: rgba(34, 197, 94, 0.2);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+}
+
+/* Card Image */
+.card-image-wrapper {
+  position: relative;
+  width: 100%;
+  height: 180px;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(34,197,94,0.05), rgba(5,150,105,0.08));
+}
+
+.dark .card-image-wrapper {
+  background: linear-gradient(135deg, rgba(34,197,94,0.04), rgba(5,150,105,0.06));
+}
+
+.card-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.article-card:hover .card-image {
+  transform: scale(1.05);
+}
+
+.card-image-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-secondary);
+  opacity: 0.4;
+}
+
+/* Card Content */
+.card-content {
+  padding: 20px;
+}
+
+.card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.card-category {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(34, 197, 94, 0.08);
+  color: var(--green-600);
+  font-weight: 500;
+}
+
+.dark .card-category {
+  background: rgba(34, 197, 94, 0.06);
+  color: var(--green-400);
+}
+
+.card-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0 0 8px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-excerpt {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  margin: 0 0 16px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Card Footer */
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.card-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.card-tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.card-read-more {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--green-600);
+  transition: gap 0.2s ease;
+}
+
+.dark .card-read-more {
+  color: var(--green-400);
+}
+
+.article-card:hover .card-read-more {
+  gap: 8px;
+}
+
+/* ===== Empty State ===== */
+.empty-state {
+  text-align: center;
+  padding: 80px 24px;
+  color: var(--color-text-secondary);
+}
+
+.empty-state svg {
+  margin-bottom: 16px;
+  opacity: 0.4;
+}
+
+.empty-state p {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text);
+  margin: 0 0 4px;
+}
+
+.empty-state span {
+  font-size: 14px;
+}
+
+/* ===== Footer ===== */
+.site-footer {
+  border-top: 1px solid var(--color-border);
+  padding: 24px;
+  margin-top: 40px;
+}
+
+.footer-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.footer-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.footer-brand {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.footer-sep {
+  opacity: 0.3;
+}
+
+.footer-right {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 640px) {
+  .hero { padding: 60px 20px 40px; }
+  .hero-desc br { display: none; }
+  .hero-actions { flex-direction: column; width: 100%; }
+  .btn-primary, .btn-ghost { width: 100%; justify-content: center; }
+  .footer-content { flex-direction: column; gap: 8px; text-align: center; }
+}
+</style>
+

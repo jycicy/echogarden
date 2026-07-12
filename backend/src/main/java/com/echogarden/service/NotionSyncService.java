@@ -1,0 +1,422 @@
+package com.echogarden.service;
+
+import com.echogarden.client.NotionClient;
+import com.echogarden.entity.Article;
+import com.echogarden.mapper.ArticleMapper;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+
+/**
+ * Notion 同步服务
+ */
+@Service
+public class NotionSyncService {
+
+    private static final Logger log = LoggerFactory.getLogger(NotionSyncService.class);
+
+    private final NotionClient notionClient;
+    private final ArticleMapper articleMapper;
+    private final ImageService imageService;
+
+    @Value("${notion.database-id:}")
+    private String databaseId;
+
+    public NotionSyncService(NotionClient notionClient, ArticleMapper articleMapper, ImageService imageService) {
+        this.notionClient = notionClient;
+        this.articleMapper = articleMapper;
+        this.imageService = imageService;
+    }
+
+    /**
+     * 执行同步
+     */
+    @Transactional
+    public Map<String, Object> sync() {
+        return sync(false);
+    }
+
+    /**
+     * 执行同步（支持强制刷新）
+     */
+    @Transactional
+    public Map<String, Object> sync(boolean force) {
+        if (databaseId == null || databaseId.isEmpty()) {
+            throw new IllegalStateException("Notion database ID is not configured");
+        }
+
+        log.info("Starting Notion sync for database: {}, force={}", databaseId, force);
+
+        int created = 0;
+        int updated = 0;
+        int skipped = 0;
+        String startCursor = null;
+
+        do {
+            JsonNode response = notionClient.queryDatabase(databaseId, startCursor);
+            ArrayNode results = (ArrayNode) response.get("results");
+
+            for (JsonNode page : results) {
+                try {
+                    SyncResult result = syncPage(page, force);
+                    switch (result) {
+                        case CREATED -> created++;
+                        case UPDATED -> updated++;
+                        case SKIPPED -> skipped++;
+                    }
+                } catch (Exception e) {
+                    log.error("Failed to sync page {}: {}", page.path("id").asText("unknown"), e.getMessage(), e);
+                }
+            }
+
+            boolean hasMore = response.get("has_more").asBoolean();
+            startCursor = hasMore ? response.get("next_cursor").asText() : null;
+
+        } while (startCursor != null);
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("created", created);
+        result.put("updated", updated);
+        result.put("skipped", skipped);
+        result.put("total", created + updated + skipped);
+
+        log.info("Sync completed: created={}, updated={}, skipped={}", created, updated, skipped);
+        return result;
+    }
+
+    /**
+     * 同步单个页面
+     */
+    private SyncResult syncPage(JsonNode page) {
+        return syncPage(page, false);
+    }
+
+    /**
+     * 同步单个页面（支持强制刷新）
+     */
+    private SyncResult syncPage(JsonNode page, boolean force) {
+        String notionId = page.path("id").asText();
+        JsonNode properties = page.get("properties");
+
+        if (properties == null) {
+            log.warn("Page {} has no properties, skipping", notionId);
+            return SyncResult.SKIPPED;
+        }
+
+        // 提取字段
+        String title = extractRichText(properties.get("Tittle"));
+        String slug = extractRichText(properties.get("Slug"));
+        String summary = extractRichText(properties.get("Summary"));
+        boolean isPublished = extractCheckbox(properties.get("Is_Published"));
+        String[] tags = extractMultiSelect(properties.get("Tags"));
+
+        // 时间
+        String notionCreated = page.path("created_time").asText(LocalDateTime.now().toString());
+        String notionUpdated = page.path("last_edited_time").asText(LocalDateTime.now().toString());
+
+        // 检查是否已存在
+        Article existing = articleMapper.selectOne(
+                new LambdaQueryWrapper<Article>().eq(Article::getNotionId, notionId));
+
+        if (existing != null) {
+            // 非强制模式下，检查是否需要更新
+            if (!force) {
+                OffsetDateTime remoteUpdated = parseOffsetDateTime(notionUpdated);
+                boolean contentMissing = existing.getContentMd() == null || existing.getContentMd().isEmpty();
+                if (!contentMissing && existing.getUpdatedAt() != null && !remoteUpdated.isAfter(existing.getNotionUpdated())) {
+                    return SyncResult.SKIPPED;
+                }
+            }
+
+            existing.setTitle(title);
+            existing.setSlug(slug);
+            existing.setSummary(summary);
+            existing.setIsPublished(isPublished);
+            existing.setTags(tags);
+            existing.setNotionUpdated(parseOffsetDateTime(notionUpdated));
+            String rawMd = fetchPageMarkdown(notionId);
+            String localMd = imageService.replaceImageUrls(rawMd, existing.getId());
+            existing.setContentMd(localMd);
+            articleMapper.updateById(existing);
+            return SyncResult.UPDATED;
+        }
+
+        // 创建新文章
+        Article article = new Article();
+        article.setNotionId(notionId);
+        article.setTitle(title);
+        article.setSlug(slug != null && !slug.isEmpty() ? slug : generateSlug(title));
+        article.setSummary(summary);
+        article.setIsPublished(isPublished);
+        article.setTags(tags);
+        article.setNotionCreated(parseOffsetDateTime(notionCreated));
+        article.setNotionUpdated(parseOffsetDateTime(notionUpdated));
+        // 先插入拿到 ID，再处理图片
+        String rawMd = fetchPageMarkdown(notionId);
+        article.setContentMd(rawMd);
+        articleMapper.insert(article);
+        // 下载图片并替换 URL
+        String localMd = imageService.replaceImageUrls(rawMd, article.getId());
+        if (!localMd.equals(rawMd)) {
+            article.setContentMd(localMd);
+            articleMapper.updateById(article);
+        }
+        return SyncResult.CREATED;
+    }
+
+    /**
+     * 拉取页面所有 block 并转为 markdown
+     */
+    private String fetchPageMarkdown(String pageId) {
+        try {
+            StringBuilder md = new StringBuilder();
+            String cursor = null;
+
+            do {
+                JsonNode response = notionClient.getPageContent(pageId, cursor);
+                ArrayNode blocks = (ArrayNode) response.get("results");
+
+                for (JsonNode block : blocks) {
+                    appendBlockAsMarkdown(md, block, 0);
+                }
+
+                boolean hasMore = response.get("has_more").asBoolean();
+                cursor = hasMore ? response.get("next_cursor").asText() : null;
+
+            } while (cursor != null);
+
+            return md.toString().trim();
+        } catch (Exception e) {
+            log.warn("Failed to fetch page content for {}: {}", pageId, e.getMessage());
+            return "";
+        }
+    }
+
+    /**
+     * 递归将 Notion block 转为 markdown
+     */
+    private void appendBlockAsMarkdown(StringBuilder md, JsonNode block, int indent) {
+        String type = block.get("type").asText("");
+        JsonNode blockData = block.get(type);
+        if (blockData == null) return;
+
+        String indentStr = "  ".repeat(indent);
+
+        switch (type) {
+            case "paragraph" -> {
+                md.append(indentStr).append(extractRichTextFromBlock(blockData)).append("\n\n");
+            }
+            case "heading_1" -> md.append("# ").append(extractRichTextFromBlock(blockData)).append("\n\n");
+            case "heading_2" -> md.append("## ").append(extractRichTextFromBlock(blockData)).append("\n\n");
+            case "heading_3" -> md.append("### ").append(extractRichTextFromBlock(blockData)).append("\n\n");
+            case "bulleted_list_item" -> {
+                md.append(indentStr).append("- ").append(extractRichTextFromBlock(blockData)).append("\n");
+                appendChildren(md, block, indent + 1);
+            }
+            case "numbered_list_item" -> {
+                md.append(indentStr).append("1. ").append(extractRichTextFromBlock(blockData)).append("\n");
+                appendChildren(md, block, indent + 1);
+            }
+            case "to_do" -> {
+                boolean checked = blockData.get("checked").asBoolean(false);
+                md.append(indentStr).append(checked ? "- [x] " : "- [ ] ")
+                  .append(extractRichTextFromBlock(blockData)).append("\n");
+            }
+            case "toggle" -> {
+                md.append(indentStr).append("<details><summary>")
+                  .append(extractRichTextFromBlock(blockData)).append("</summary>\n\n");
+                appendChildren(md, block, indent);
+                md.append(indentStr).append("</details>\n\n");
+            }
+            case "code" -> {
+                String lang = blockData.has("language") ? blockData.get("language").asText("") : "";
+                md.append("```").append(lang).append("\n");
+                md.append(extractRichTextFromBlock(blockData)).append("\n");
+                md.append("```\n\n");
+            }
+            case "quote" -> {
+                String[] lines = extractRichTextFromBlock(blockData).split("\n");
+                for (String line : lines) {
+                    md.append("> ").append(line).append("\n");
+                }
+                md.append("\n");
+            }
+            case "callout" -> {
+                md.append(indentStr).append("> **💡 ");
+                md.append(extractRichTextFromBlock(blockData));
+                md.append("**\n\n");
+            }
+            case "divider" -> md.append("---\n\n");
+            case "image" -> {
+                String url = extractFileUrl(blockData);
+                String caption = blockData.has("caption") ? extractRichTextFromArray(blockData.get("caption")) : "";
+                md.append("![").append(caption).append("](").append(url).append(")\n\n");
+            }
+            case "bookmark" -> {
+                String url = blockData.get("url").asText("");
+                md.append("[").append(url).append("](").append(url).append(")\n\n");
+            }
+            case "embed" -> {
+                String url = blockData.get("url").asText("");
+                md.append("[嵌入: ").append(url).append("](").append(url).append(")\n\n");
+            }
+            case "table_of_contents" -> { /* skip */ }
+            case "child_page" -> {
+                String childTitle = blockData.get("title").asText("");
+                md.append("### ").append(childTitle).append("\n\n");
+            }
+            default -> {
+                // 尝试提取富文本
+                if (blockData.has("rich_text")) {
+                    md.append(indentStr).append(extractRichTextFromBlock(blockData)).append("\n\n");
+                }
+            }
+        }
+    }
+
+    private void appendChildren(StringBuilder md, JsonNode block, int indent) {
+        if (!block.has("has_children") || !block.get("has_children").asBoolean()) return;
+        try {
+            JsonNode childResponse = notionClient.getPageContent(block.get("id").asText(), null);
+            ArrayNode children = (ArrayNode) childResponse.get("results");
+            for (JsonNode child : children) {
+                appendBlockAsMarkdown(md, child, indent);
+            }
+        } catch (Exception e) {
+            log.warn("Failed to fetch children for block {}: {}", block.get("id").asText(), e.getMessage());
+        }
+    }
+
+    private String extractRichTextFromBlock(JsonNode blockData) {
+        if (!blockData.has("rich_text")) return "";
+        return extractRichTextFromArray(blockData.get("rich_text"));
+    }
+
+    private String extractRichTextFromArray(JsonNode richTextArray) {
+        if (richTextArray == null || !richTextArray.isArray() || richTextArray.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        for (JsonNode text : richTextArray) {
+            String content = text.get("plain_text").asText("");
+            JsonNode annotations = text.get("annotations");
+            if (annotations != null) {
+                if (annotations.get("bold").asBoolean()) content = "**" + content + "**";
+                if (annotations.get("italic").asBoolean()) content = "*" + content + "*";
+                if (annotations.get("strikethrough").asBoolean()) content = "~~" + content + "~~";
+                if (annotations.get("code").asBoolean()) content = "`" + content + "`";
+            }
+            if (text.has("href") && !text.get("href").isNull()) {
+                content = "[" + content + "](" + text.get("href").asText() + ")";
+            }
+            sb.append(content);
+        }
+        return sb.toString();
+    }
+
+    private String extractFileUrl(JsonNode blockData) {
+        if (!blockData.has("type")) return "";
+        String fileType = blockData.get("type").asText("");
+        if ("external".equals(fileType)) {
+            return blockData.get("external").get("url").asText("");
+        } else if ("file".equals(fileType)) {
+            return blockData.get("file").get("url").asText("");
+        }
+        return "";
+    }
+
+    /**
+     * 提取富文本或标题
+     */
+    private String extractRichText(JsonNode property) {
+        if (property == null || property.isNull()) return "";
+
+        String type = property.get("type").asText("");
+
+        // 标题类型
+        if ("title".equals(type)) {
+            JsonNode title = property.get("title");
+            if (title == null || !title.isArray() || title.isEmpty()) return "";
+
+            StringBuilder sb = new StringBuilder();
+            for (JsonNode text : title) {
+                sb.append(text.get("plain_text").asText());
+            }
+            return sb.toString().trim();
+        }
+
+        // 富文本类型
+        JsonNode richText = property.get("rich_text");
+        if (richText == null || !richText.isArray() || richText.isEmpty()) return "";
+
+        StringBuilder sb = new StringBuilder();
+        for (JsonNode text : richText) {
+            sb.append(text.get("plain_text").asText());
+        }
+        return sb.toString().trim();
+    }
+
+    /**
+     * 提取复选框
+     */
+    private boolean extractCheckbox(JsonNode property) {
+        if (property == null || property.isNull()) return false;
+        return property.get("checkbox").asBoolean(false);
+    }
+
+    /**
+     * 提取多选
+     */
+    private String[] extractMultiSelect(JsonNode property) {
+        if (property == null || property.isNull()) return new String[0];
+
+        JsonNode multiSelect = property.get("multi_select");
+        if (multiSelect == null || !multiSelect.isArray()) return new String[0];
+
+        String[] tags = new String[multiSelect.size()];
+        for (int i = 0; i < multiSelect.size(); i++) {
+            tags[i] = multiSelect.get(i).get("name").asText();
+        }
+        return tags;
+    }
+
+    /**
+     * 解析时间
+     */
+    private OffsetDateTime parseOffsetDateTime(String dateTimeStr) {
+        if (dateTimeStr == null || dateTimeStr.isEmpty()) return OffsetDateTime.now();
+        try {
+            return OffsetDateTime.parse(dateTimeStr);
+        } catch (Exception e) {
+            try {
+                return ZonedDateTime.parse(dateTimeStr).toOffsetDateTime();
+            } catch (Exception e2) {
+                return OffsetDateTime.now();
+            }
+        }
+    }
+
+    /**
+     * 生成 slug
+     */
+    private String generateSlug(String title) {
+        if (title == null || title.isEmpty()) return UUID.randomUUID().toString().substring(0, 8);
+        return title.toLowerCase()
+                .replaceAll("[^a-z0-9\\u4e00-\\u9fa5]", "-")
+                .replaceAll("-+", "-")
+                .replaceAll("^-|-$", "");
+    }
+
+    private enum SyncResult {
+        CREATED, UPDATED, SKIPPED
+    }
+}

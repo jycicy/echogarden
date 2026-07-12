@@ -302,7 +302,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick, computed, watch } from 'vue'
+import { ref, onMounted, nextTick, computed, watch, onBeforeUnmount } from 'vue'
 import { marked } from 'marked'
 
 definePageMeta({ layout: 'article' })
@@ -532,7 +532,14 @@ onMounted(async () => {
   const saved = localStorage.getItem(`echogarden_article_history_${route.params.slug}`)
   if (saved) {
     try {
-      aiMessages.value = JSON.parse(saved)
+      let parsed = JSON.parse(saved)
+      if (parsed.length > 0) {
+        const lastMsg = parsed[parsed.length - 1]
+        if (lastMsg.role === 'assistant' && (!lastMsg.text || !lastMsg.text.trim())) {
+          parsed.pop()
+        }
+      }
+      aiMessages.value = parsed
     } catch (e) {
       console.error('Failed to parse article chat history', e)
     }
@@ -563,7 +570,14 @@ watch(() => route.params.slug, (newSlug) => {
     const saved = localStorage.getItem(`echogarden_article_history_${newSlug}`)
     if (saved) {
       try {
-        aiMessages.value = JSON.parse(saved)
+        let parsed = JSON.parse(saved)
+        if (parsed.length > 0) {
+          const lastMsg = parsed[parsed.length - 1]
+          if (lastMsg.role === 'assistant' && (!lastMsg.text || !lastMsg.text.trim())) {
+            parsed.pop()
+          }
+        }
+        aiMessages.value = parsed
       } catch (e) {
         console.error('Failed to parse article chat history', e)
         aiMessages.value = []
@@ -571,6 +585,15 @@ watch(() => route.params.slug, (newSlug) => {
     } else {
       aiMessages.value = []
     }
+  }
+})
+
+onBeforeUnmount(() => {
+  if (activeAbortController) {
+    activeAbortController.abort()
+  }
+  if (typewriterTimer) {
+    clearInterval(typewriterTimer)
   }
 })
 </script>

@@ -167,7 +167,7 @@
 <script setup>
 definePageMeta({ layout: 'article' })
 
-import { ref, nextTick, computed, onMounted, watch } from 'vue'
+import { ref, nextTick, computed, onMounted, watch, onBeforeUnmount } from 'vue'
 import { marked } from 'marked'
 
 const config = useRuntimeConfig()
@@ -334,12 +334,28 @@ onMounted(() => {
   const saved = localStorage.getItem('echogarden_mentor_history')
   if (saved) {
     try {
-      messages.value = JSON.parse(saved)
+      let parsed = JSON.parse(saved)
+      if (parsed.length > 0) {
+        const lastMsg = parsed[parsed.length - 1]
+        if (lastMsg.role === 'assistant' && (!lastMsg.text || !lastMsg.text.trim())) {
+          parsed.pop()
+        }
+      }
+      messages.value = parsed
     } catch (e) {
       console.error('Failed to parse chat history', e)
     }
   }
   scrollToBottom()
+})
+
+onBeforeUnmount(() => {
+  if (activeAbortController) {
+    activeAbortController.abort()
+  }
+  if (typewriterTimer) {
+    clearInterval(typewriterTimer)
+  }
 })
 
 watch(messages, (newVal) => {

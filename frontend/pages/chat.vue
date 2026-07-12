@@ -363,14 +363,17 @@ watch(messages, (newVal) => {
 }
 
 textarea::-webkit-scrollbar {
-  width: 4px;
+  width: 3px;
+}
+textarea::-webkit-scrollbar-button {
+  display: none;
 }
 textarea::-webkit-scrollbar-track {
   background: transparent;
 }
 textarea::-webkit-scrollbar-thumb {
   background: var(--border);
-  border-radius: 2px;
+  border-radius: 1.5px;
 }
 
 .typing-dot {

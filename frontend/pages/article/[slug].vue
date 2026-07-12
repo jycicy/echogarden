@@ -595,6 +595,20 @@ watch(() => route.params.slug, (newSlug) => {
   border-radius: 2px;
 }
 
+textarea::-webkit-scrollbar {
+  width: 3px;
+}
+textarea::-webkit-scrollbar-button {
+  display: none;
+}
+textarea::-webkit-scrollbar-track {
+  background: transparent;
+}
+textarea::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 1.5px;
+}
+
 .typing-dot {
   width: 5px;
   height: 5px;

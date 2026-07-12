@@ -41,11 +41,32 @@ public class ChatService {
         this.fallbackChatClient = fallbackChatClient;
     }
 
+    public String chat(String sessionId, String userMessage) {
+        return chat(sessionId, userMessage, null);
+    }
+
+    public Flux<String> chatStream(String sessionId, String userMessage) {
+        return chatStream(sessionId, userMessage, null);
+    }
+
+    public String chatArticle(String sessionId, Long articleId, String userMessage) {
+        return chatArticle(sessionId, articleId, userMessage, null);
+    }
+
+    public Flux<String> chatArticleStream(String sessionId, Long articleId, String userMessage) {
+        return chatArticleStream(sessionId, articleId, userMessage, null);
+    }
+
     /**
      * Non-streaming chat - returns complete response with RAG references
      */
-    public String chat(String sessionId, String userMessage) {
-        List<Message> history = sessionHistory.computeIfAbsent(sessionId, k -> new ArrayList<>());
+    public String chat(String sessionId, String userMessage, List<Map<String, String>> historyList) {
+        List<Message> history;
+        if (historyList != null) {
+            history = parseHistory(historyList);
+        } else {
+            history = sessionHistory.computeIfAbsent(sessionId, k -> new ArrayList<>());
+        }
 
         // 1. 进行向量检索得到相关上下文段落
         List<Document> similarDocs = new ArrayList<>();
@@ -84,8 +105,11 @@ public class ChatService {
         messages.addAll(history);
         UserMessage currentUserMsg = new UserMessage(userMessage);
         messages.add(currentUserMsg);
-        history.add(currentUserMsg);
-        trimHistory(history);
+
+        if (historyList == null) {
+            history.add(currentUserMsg);
+            trimHistory(history);
+        }
 
         log.debug("Chat request - session: {}, history size: {}, message: {}",
                 sessionId, history.size(), userMessage);
@@ -130,16 +154,23 @@ public class ChatService {
             response += refs.toString();
         }
 
-        history.add(new AssistantMessage(response));
-        trimHistory(history);
+        if (historyList == null) {
+            history.add(new AssistantMessage(response));
+            trimHistory(history);
+        }
         return response;
     }
 
     /**
      * SSE streaming chat - emits text chunks as they arrive with RAG references at the end
      */
-    public Flux<String> chatStream(String sessionId, String userMessage) {
-        List<Message> history = sessionHistory.computeIfAbsent(sessionId, k -> new ArrayList<>());
+    public Flux<String> chatStream(String sessionId, String userMessage, List<Map<String, String>> historyList) {
+        List<Message> history;
+        if (historyList != null) {
+            history = parseHistory(historyList);
+        } else {
+            history = sessionHistory.computeIfAbsent(sessionId, k -> new ArrayList<>());
+        }
 
         // 1. 进行向量检索得到相关上下文段落
         List<Document> similarDocs = new ArrayList<>();
@@ -178,8 +209,11 @@ public class ChatService {
         messages.addAll(history);
         UserMessage currentUserMsg = new UserMessage(userMessage);
         messages.add(currentUserMsg);
-        history.add(currentUserMsg);
-        trimHistory(history);
+
+        if (historyList == null) {
+            history.add(currentUserMsg);
+            trimHistory(history);
+        }
 
         StringBuilder fullResponse = new StringBuilder();
 
@@ -214,7 +248,7 @@ public class ChatService {
                 .filter(text -> !text.isEmpty())
                 .doOnComplete(() -> {
                     String complete = fullResponse.toString();
-                    if (!complete.isEmpty()) {
+                    if (!complete.isEmpty() && historyList == null) {
                         history.add(new AssistantMessage(complete));
                         trimHistory(history);
                     }
@@ -225,8 +259,13 @@ public class ChatService {
     /**
      * Non-streaming chat about a specific article - loads full text as context
      */
-    public String chatArticle(String sessionId, Long articleId, String userMessage) {
-        List<Message> history = sessionHistory.computeIfAbsent(sessionId, k -> new ArrayList<>());
+    public String chatArticle(String sessionId, Long articleId, String userMessage, List<Map<String, String>> historyList) {
+        List<Message> history;
+        if (historyList != null) {
+            history = parseHistory(historyList);
+        } else {
+            history = sessionHistory.computeIfAbsent(sessionId, k -> new ArrayList<>());
+        }
 
         Article article = articleMapper.selectById(articleId);
         String articleContext = "";
@@ -243,8 +282,11 @@ public class ChatService {
         messages.addAll(history);
         UserMessage currentUserMsg = new UserMessage(userMessage);
         messages.add(currentUserMsg);
-        history.add(currentUserMsg);
-        trimHistory(history);
+
+        if (historyList == null) {
+            history.add(currentUserMsg);
+            trimHistory(history);
+        }
 
         String response = null;
         try {
@@ -270,7 +312,7 @@ public class ChatService {
             }
         }
 
-        if (response != null && !response.isEmpty()) {
+        if (response != null && !response.isEmpty() && historyList == null) {
             history.add(new AssistantMessage(response));
             trimHistory(history);
         }
@@ -280,8 +322,13 @@ public class ChatService {
     /**
      * SSE streaming chat about a specific article - loads full text as context
      */
-    public Flux<String> chatArticleStream(String sessionId, Long articleId, String userMessage) {
-        List<Message> history = sessionHistory.computeIfAbsent(sessionId, k -> new ArrayList<>());
+    public Flux<String> chatArticleStream(String sessionId, Long articleId, String userMessage, List<Map<String, String>> historyList) {
+        List<Message> history;
+        if (historyList != null) {
+            history = parseHistory(historyList);
+        } else {
+            history = sessionHistory.computeIfAbsent(sessionId, k -> new ArrayList<>());
+        }
 
         Article article = articleMapper.selectById(articleId);
         String articleContext = "";
@@ -298,8 +345,11 @@ public class ChatService {
         messages.addAll(history);
         UserMessage currentUserMsg = new UserMessage(userMessage);
         messages.add(currentUserMsg);
-        history.add(currentUserMsg);
-        trimHistory(history);
+
+        if (historyList == null) {
+            history.add(currentUserMsg);
+            trimHistory(history);
+        }
 
         StringBuilder fullResponse = new StringBuilder();
 
@@ -317,12 +367,36 @@ public class ChatService {
                 .filter(text -> !text.isEmpty())
                 .doOnComplete(() -> {
                     String complete = fullResponse.toString();
-                    if (!complete.isEmpty()) {
+                    if (!complete.isEmpty() && historyList == null) {
                         history.add(new AssistantMessage(complete));
                         trimHistory(history);
                     }
                 })
                 .doOnError(e -> log.error("Article chat stream error for session {}: {}", sessionId, e.getMessage()));
+    }
+
+    /**
+     * Helper to parse frontend history payload into Spring AI Message list
+     */
+    private List<Message> parseHistory(List<Map<String, String>> historyList) {
+        List<Message> messages = new ArrayList<>();
+        if (historyList == null) {
+            return messages;
+        }
+        for (Map<String, String> msgMap : historyList) {
+            String role = msgMap.get("role");
+            String content = msgMap.containsKey("content") ? msgMap.get("content") : msgMap.get("text");
+            if (role != null && content != null && !content.trim().isEmpty()) {
+                if ("user".equals(role)) {
+                    messages.add(new UserMessage(content));
+                } else if ("assistant".equals(role)) {
+                    messages.add(new AssistantMessage(content));
+                } else if ("system".equals(role)) {
+                    messages.add(new SystemMessage(content));
+                }
+            }
+        }
+        return messages;
     }
 
     /**

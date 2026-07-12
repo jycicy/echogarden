@@ -165,9 +165,26 @@
           </span>
           <span class="text-sm font-semibold text-txt dark:text-txt-dark">AI 精读助手</span>
         </div>
-        <button @click="showAiChat = false" class="p-1 rounded-lg hover:bg-bg/60 dark:hover:bg-bg-dark/60 transition-colors text-txt-muted dark:text-txt-dark-muted hover:text-txt dark:hover:text-txt-dark cursor-pointer">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
+        <div class="flex items-center gap-2">
+          <!-- Clear Button -->
+          <button
+            v-if="aiMessages.length > 0"
+            @click="clearAiHistory"
+            class="p-1.5 rounded-lg hover:bg-bg/60 dark:hover:bg-bg-dark/60 transition-colors text-txt-muted dark:text-txt-dark-muted hover:text-red-500 dark:hover:text-red-400 cursor-pointer"
+            title="清空此文章对话"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              <line x1="10" y1="11" x2="10" y2="17"></line>
+              <line x1="14" y1="11" x2="14" y2="17"></line>
+            </svg>
+          </button>
+          <!-- Close Button -->
+          <button @click="showAiChat = false" class="p-1.5 rounded-lg hover:bg-bg/60 dark:hover:bg-bg-dark/60 transition-colors text-txt-muted dark:text-txt-dark-muted hover:text-txt dark:hover:text-txt-dark cursor-pointer">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
       </div>
 
       <!-- Messages Box -->
@@ -245,6 +262,39 @@
         </div>
       </div>
     </div>
+
+    <!-- Custom Clear Confirmation Modal -->
+    <Transition name="modal-fade">
+      <div v-if="showClearModal" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="w-full max-w-sm p-6 rounded-3xl bg-bg-elevated dark:bg-bg-dark-elevated border border-border/60 dark:border-border-dark/60 shadow-2xl flex flex-col items-center text-center scale-up-anim animate-fade-in">
+          <div class="w-12 h-12 rounded-2xl bg-red-500/10 dark:bg-red-500/15 text-red-500 flex items-center justify-center mb-4">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </div>
+          <h3 class="font-semibold text-base text-txt dark:text-txt-dark">确认清空精读历史？</h3>
+          <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mt-2 mb-6 max-w-[240px]">
+            此操作将永久清空当前文章下的所有 AI 精读对话记录，清空后无法恢复。
+          </p>
+          <div class="flex gap-3 w-full">
+            <button
+              @click="showClearModal = false"
+              class="flex-1 py-2.5 rounded-xl border border-border dark:border-border-dark text-xs font-semibold text-txt-secondary dark:text-txt-dark-secondary hover:bg-bg dark:hover:bg-bg-dark hover:text-txt dark:hover:text-txt-dark transition-premium cursor-pointer"
+            >
+              取消
+            </button>
+            <button
+              @click="confirmClear"
+              class="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 active:scale-95 text-xs font-semibold text-white transition-premium cursor-pointer shadow-md shadow-red-500/10"
+            >
+              确认清空
+            </button>
+          </div>
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -398,6 +448,15 @@ async function sendAiMessage() {
   const idx = aiMessages.value.length
   aiMessages.value.push({ role: 'assistant', text: '' })
   
+  // 只保留最近 10 条（5轮）对话历史发送给后端，防止 Token 超限与上下文过载
+  const historyPayload = aiMessages.value
+    .slice(0, -2)
+    .slice(-10)
+    .map(m => ({
+      role: m.role,
+      text: m.text
+    }))
+  
   activeAbortController = new AbortController()
   try {
     const res = await fetch(`${apiBase}/chat/article`, {
@@ -407,7 +466,8 @@ async function sendAiMessage() {
       body: JSON.stringify({ 
         message: msg, 
         articleId: article.value?.id, 
-        sessionId: `article-${route.params.slug}` 
+        sessionId: `article-${route.params.slug}`,
+        history: historyPayload
       })
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -429,12 +489,34 @@ async function sendAiMessage() {
   }
 }
 
+const showClearModal = ref(false)
+
+function clearAiHistory() {
+  showClearModal.value = true
+}
+
+function confirmClear() {
+  aiMessages.value = []
+  showClearModal.value = false
+}
+
 function renderMarkdown(text) {
   return text ? marked.parse(text) : ''
 }
 
 onMounted(async () => {
   window.addEventListener('scroll', onScroll)
+  
+  // Load chat history for this specific article
+  const saved = localStorage.getItem(`echogarden_article_history_${route.params.slug}`)
+  if (saved) {
+    try {
+      aiMessages.value = JSON.parse(saved)
+    } catch (e) {
+      console.error('Failed to parse article chat history', e)
+    }
+  }
+  
   try {
     const [articleRes, listRes] = await Promise.all([
       fetch(`${apiBase}/articles/${route.params.slug}`),
@@ -449,6 +531,26 @@ onMounted(async () => {
       allArticles.value = (data.articles || []).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
     }
   } catch (e) { console.error('加载失败:', e) }
+})
+
+watch(aiMessages, (newVal) => {
+  localStorage.setItem(`echogarden_article_history_${route.params.slug}`, JSON.stringify(newVal))
+}, { deep: true })
+
+watch(() => route.params.slug, (newSlug) => {
+  if (newSlug) {
+    const saved = localStorage.getItem(`echogarden_article_history_${newSlug}`)
+    if (saved) {
+      try {
+        aiMessages.value = JSON.parse(saved)
+      } catch (e) {
+        console.error('Failed to parse article chat history', e)
+        aiMessages.value = []
+      }
+    } else {
+      aiMessages.value = []
+    }
+  }
 })
 </script>
 
@@ -531,5 +633,30 @@ onMounted(async () => {
 .prose-markdown :deep(a) {
   color: var(--accent);
   text-decoration: underline;
+}
+
+/* Modal animation */
+.modal-fade-enter-active,
+.modal-fade-leave-active {
+  transition: opacity 0.22s ease;
+}
+.modal-fade-enter-from,
+.modal-fade-leave-to {
+  opacity: 0;
+}
+
+.scale-up-anim {
+  animation: scaleUp 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes scaleUp {
+  from {
+    transform: scale(0.9) translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
 }
 </style>

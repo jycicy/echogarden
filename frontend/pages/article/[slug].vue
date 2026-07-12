@@ -1,23 +1,23 @@
 <template>
-  <div class="article-page" :style="{ background: isDark ? '#141210' : '#FAF8F5', color: isDark ? '#F0ECE6' : '#1A1613', minHeight: '100vh' }">
+  <div class="article-page bg-bg dark:bg-bg-dark text-txt dark:text-txt-dark min-h-screen transition-colors duration-300">
 
-    <!-- Left drawer -->
+    <!-- Left drawer (List of all articles) -->
     <aside
-      :class="['fixed left-0 top-14 z-40 border-r overflow-y-auto transition-transform duration-300', drawerOpen ? 'translate-x-0' : '-translate-x-full']"
-      :style="{ width: '260px', height: 'calc(100vh - 56px)', borderColor: isDark ? '#2A2723' : '#E8E2DA', background: isDark ? '#141210' : '#FAF8F5' }"
+      :class="['fixed left-0 top-14 z-40 border-r overflow-y-auto transition-transform duration-300 shadow-sm bg-bg-elevated/95 dark:bg-bg-dark-elevated/95 backdrop-blur-md w-[260px] h-[calc(100vh-56px)] border-border/50 dark:border-border-dark/50', drawerOpen ? 'translate-x-0' : '-translate-x-full']"
     >
-      <div class="p-4">
-        <nav class="flex flex-col gap-0.5">
+      <div class="p-4 pt-6">
+        <p class="text-[10px] uppercase tracking-wider font-semibold mb-4 text-txt-muted dark:text-txt-dark-muted pl-3">文章导航</p>
+        <nav class="flex flex-col gap-1">
           <NuxtLink
             v-for="a in allArticles"
             :key="a.slug"
             :to="`/article/${a.slug}`"
-            class="block px-3 py-2 text-sm rounded-lg transition-colors leading-snug"
-            :style="{
-              color: a.slug === route.params.slug ? (isDark ? '#7A9A70' : '#5B7553') : (isDark ? '#A89E91' : '#7A7168'),
-              background: a.slug === route.params.slug ? (isDark ? 'rgba(122,154,112,0.1)' : 'rgba(91,117,83,0.08)') : 'transparent',
-              fontWeight: a.slug === route.params.slug ? 600 : 400
-            }"
+            class="block px-3 py-2 text-sm rounded-xl transition-all duration-200 leading-snug border border-transparent hover:bg-bg/40 dark:hover:bg-bg-dark/40"
+            :class="[
+              a.slug === route.params.slug
+                ? 'text-accent dark:text-accent-dark bg-accent/10 dark:bg-accent-dark/10 font-semibold border-accent/10'
+                : 'text-txt-secondary dark:text-txt-dark-secondary'
+            ]"
           >
             {{ a.title }}
           </NuxtLink>
@@ -28,76 +28,82 @@
     <!-- Drawer toggle button -->
     <button
       @click="drawerOpen = !drawerOpen"
-      class="fixed z-50 w-9 h-9 rounded-lg border flex items-center justify-center transition-all hover:opacity-70"
-      :style="{ left: drawerOpen ? '264px' : '12px', top: '72px', background: isDark ? '#1E1C19' : '#FFFFFF', borderColor: isDark ? '#2A2723' : '#E8E2DA', color: isDark ? '#A89E91' : '#7A7168' }"
+      class="fixed z-50 w-10 h-10 rounded-xl border flex items-center justify-center transition-all duration-300 hover:scale-105 shadow-md bg-bg-elevated dark:bg-bg-dark-elevated border-border/80 dark:border-border-dark/80 text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark cursor-pointer"
+      :style="{ left: drawerOpen ? '276px' : '16px', top: '72px', transition: 'left 0.3s cubic-bezier(0.25, 0.8, 0.25, 1)' }"
+      aria-label="Toggle navigation drawer"
     >
-      <svg v-if="drawerOpen" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg v-if="drawerOpen" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="15 18 9 12 15 6"/>
       </svg>
-      <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg v-else class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
       </svg>
     </button>
 
     <!-- Main content area -->
-    <div :style="{ marginLeft: drawerOpen ? '260px' : '0', marginRight: headings.length > 0 ? '224px' : '0', transition: 'margin 0.3s ease' }">
+    <div :style="{ marginLeft: drawerOpen ? '260px' : '0', marginRight: headings.length > 0 ? '224px' : '0', transition: 'margin 0.3s cubic-bezier(0.25, 0.8, 0.25, 1)' }">
 
       <!-- Article header -->
-      <header class="max-w-5xl mx-auto px-6 pt-16 pb-10 text-center">
+      <header class="max-w-4xl mx-auto px-6 pt-20 pb-10 text-center animate-fade-in-up">
         <div v-if="article">
-          <h1 class="font-serif text-3xl md:text-4xl font-bold leading-tight mb-3" :style="{ color: isDark ? '#F0ECE6' : '#1A1613' }">
+          <h1 class="font-serif text-3xl md:text-4xl lg:text-5xl font-bold leading-tight mb-5 text-txt dark:text-txt-dark">
             {{ article.title }}
           </h1>
-          <div class="flex flex-wrap gap-2 mb-4 justify-center" v-if="article.tags?.length">
+          <div class="flex flex-wrap gap-2.5 mb-6 justify-center" v-if="article.tags?.length">
             <span
               v-for="tag in article.tags"
               :key="tag"
-              class="px-2.5 py-0.5 text-xs rounded-full border"
-              :style="{ borderColor: isDark ? '#7A9A70' : '#5B7553', color: isDark ? '#7A9A70' : '#5B7553' }"
+              class="px-3 py-0.5 text-xs rounded-full border border-accent/20 dark:border-accent-dark/20 bg-accent/5 dark:bg-accent-dark/5 text-accent dark:text-accent-dark font-medium"
             >
               {{ tag }}
             </span>
           </div>
-          <div class="flex items-center justify-center gap-3 text-sm" :style="{ color: isDark ? '#6B6058' : '#B5A99A' }">
+          <div class="flex items-center justify-center gap-4 text-xs font-mono text-txt-muted dark:text-txt-dark-muted">
             <time>{{ formatDate(article.createdAt) }}</time>
             <span>·</span>
             <span>{{ article.viewCount || 0 }} 阅读</span>
           </div>
         </div>
-        <div v-else>
-          <div class="h-8 w-24 rounded mb-4" :style="{ background: isDark ? '#2A2723' : '#E8E2DA' }"></div>
-          <div class="h-10 w-3/4 rounded mb-4" :style="{ background: isDark ? '#2A2723' : '#E8E2DA' }"></div>
-          <div class="h-4 w-1/3 rounded" :style="{ background: isDark ? '#2A2723' : '#E8E2DA' }"></div>
+        <!-- Skeleton loader -->
+        <div v-else class="max-w-2xl mx-auto">
+          <div class="h-4 w-20 rounded bg-border/40 dark:bg-border-dark/40 mx-auto mb-4 animate-pulse"></div>
+          <div class="h-10 w-4/5 rounded bg-border/40 dark:bg-border-dark/40 mx-auto mb-5 animate-pulse"></div>
+          <div class="h-4 w-32 rounded bg-border/40 dark:bg-border-dark/40 mx-auto animate-pulse"></div>
         </div>
       </header>
 
       <!-- Divider -->
-      <div class="max-w-5xl mx-auto px-6">
-        <div class="border-t" :style="{ borderColor: isDark ? '#2A2723' : '#E8E2DA' }"></div>
+      <div class="max-w-4xl mx-auto px-6">
+        <div class="border-t border-border/60 dark:border-border-dark/60"></div>
       </div>
 
       <!-- Article content -->
-      <div class="max-w-5xl mx-auto px-6 py-10">
+      <div class="max-w-4xl mx-auto px-6 py-10">
         <article class="max-w-3xl mx-auto">
-          <div v-if="article" class="prose-article" v-html="renderedContent"></div>
+          <div v-if="article" class="prose-article animate-fade-in-up" v-html="renderedContent"></div>
+          <!-- Content Skeleton -->
+          <div v-else class="space-y-4 max-w-3xl mx-auto animate-pulse">
+            <div class="h-4 bg-border/40 dark:bg-border-dark/40 rounded w-full"></div>
+            <div class="h-4 bg-border/40 dark:bg-border-dark/40 rounded w-11/12"></div>
+            <div class="h-4 bg-border/40 dark:bg-border-dark/40 rounded w-3/4"></div>
+            <div class="h-4 bg-border/40 dark:bg-border-dark/40 rounded w-full"></div>
+            <div class="h-4 bg-border/40 dark:bg-border-dark/40 rounded w-5/6"></div>
+          </div>
         </article>
       </div>
 
       <!-- TOC fixed to right edge -->
-      <aside class="hidden lg:block fixed right-0 top-14 w-56 overflow-y-auto" v-if="headings.length > 0"
-        :style="{ height: 'calc(100vh - 56px - 140px)', borderColor: isDark ? '#2A2723' : '#E8E2DA', background: isDark ? '#141210' : '#FAF8F5' }">
+      <aside class="hidden lg:block fixed right-0 top-14 w-56 overflow-y-auto border-l border-border/40 dark:border-border-dark/40 bg-bg/40 dark:bg-bg-dark/40 backdrop-blur-sm h-[calc(100vh-56px-120px)]" v-if="headings.length > 0">
         <div class="p-4 pt-8">
-          <p class="text-sm font-medium tracking-wide mb-4 pl-3" :style="{ color: isDark ? '#A89E91' : '#7A7168' }">本页内容</p>
-          <nav class="flex flex-col">
+          <p class="text-[10px] uppercase tracking-wider font-semibold mb-4 text-txt-muted dark:text-txt-dark-muted pl-3">本页目录</p>
+          <nav class="flex flex-col gap-0.5 border-l border-border/50 dark:border-border-dark/50">
             <a
               v-for="h in headings"
               :key="h.id"
               :href="'#' + h.id"
-              :class="['toc-item', `toc-level-${h.level}`]"
+              :class="['toc-item transition-all duration-200 pl-3 border-l-2 -ml-[1.5px]', activeHeading === h.id ? 'border-accent dark:border-accent-dark font-medium text-accent dark:text-accent-dark' : 'border-transparent text-txt-muted dark:text-txt-dark-muted hover:text-txt dark:hover:text-txt-dark']"
               :style="{
-                color: activeHeading === h.id
-                  ? (isDark ? '#F0ECE6' : '#1A1613')
-                  : (isDark ? '#6B6058' : '#B5A99A')
+                paddingLeft: h.level === 3 ? '1.5rem' : '0.75rem'
               }"
               @click.prevent="scrollToHeading(h.id)"
             >
@@ -109,15 +115,15 @@
     </div>
 
     <!-- Footer -->
-    <footer class="border-t mt-24" :style="{ marginLeft: drawerOpen ? '260px' : '0', borderColor: isDark ? '#2A2723' : '#E8E2DA', transition: 'margin-left 0.3s ease' }">
+    <footer class="border-t border-border/60 dark:border-border-dark/60 mt-24 bg-bg-elevated/10 dark:bg-bg-dark-elevated/10 transition-all duration-300" :style="{ marginLeft: drawerOpen ? '260px' : '0', transition: 'margin-left 0.3s cubic-bezier(0.25, 0.8, 0.25, 1)' }">
       <div class="max-w-5xl mx-auto px-6 py-10">
         <div class="flex flex-col md:flex-row items-center justify-between gap-4">
-          <div class="flex items-center gap-2">
-            <span class="font-serif font-semibold" :style="{ color: isDark ? '#F0ECE6' : '#1A1613' }">Echo</span>
-            <span class="font-serif font-semibold" style="color: var(--accent);">Garden</span>
+          <div class="flex items-center gap-1 font-serif font-semibold">
+            <span class="text-txt dark:text-txt-dark">Echo</span>
+            <span class="text-accent dark:text-accent-dark">Garden</span>
           </div>
-          <p class="text-sm" :style="{ color: isDark ? '#6B6058' : '#B5A99A' }">在知识的花园里，播种与收获</p>
-          <p class="text-xs" :style="{ color: isDark ? '#6B6058' : '#B5A99A' }">© {{ new Date().getFullYear() }}</p>
+          <p class="text-sm text-txt-muted dark:text-txt-dark-muted font-serif italic">在知识的花园里，播种与收获</p>
+          <p class="text-xs text-txt-muted dark:text-txt-dark-muted font-mono">© {{ new Date().getFullYear() }}</p>
         </div>
       </div>
     </footer>
@@ -126,17 +132,18 @@
     <button
       v-show="showBackTop"
       @click="scrollToTop"
-      class="fixed bottom-6 left-6 w-10 h-10 rounded-full border flex items-center justify-center transition-all hover:opacity-70"
-      :style="{ background: isDark ? '#1E1C19' : '#FFFFFF', borderColor: isDark ? '#2A2723' : '#E8E2DA', color: isDark ? '#F0ECE6' : '#1A1613' }"
+      class="fixed bottom-6 left-6 w-10 h-10 rounded-xl border flex items-center justify-center shadow-md transition-premium hover:scale-105 active:scale-95 bg-bg-elevated dark:bg-bg-dark-elevated border-border dark:border-border-dark text-txt dark:text-txt-dark cursor-pointer z-30"
+      aria-label="Back to top"
     >
-      ↑
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
+      </svg>
     </button>
 
-    <!-- AI FAB -->
+    <!-- AI Floating Bubble (FAB) -->
     <div
       v-if="!showAiChat"
-      class="fixed bottom-6 right-6 w-12 h-12 rounded-full flex items-center justify-center cursor-pointer backdrop-blur-md border transition-transform hover:scale-105"
-      :style="{ background: isDark ? 'rgba(20,18,16,0.6)' : 'rgba(250,248,245,0.6)', borderColor: isDark ? '#2A2723' : '#E8E2DA', color: isDark ? '#F0ECE6' : '#1A1613' }"
+      class="fixed bottom-6 right-6 w-12 h-12 rounded-full flex items-center justify-center cursor-pointer shadow-lg transition-premium hover:scale-110 active:scale-95 bg-accent dark:bg-accent-dark text-white border-transparent animate-pulse-glow z-35"
       @click="showAiChat = true"
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -144,76 +151,94 @@
       </svg>
     </div>
 
-    <!-- AI Chat Panel -->
+    <!-- AI Chat Panel (Sliding Drawer) -->
     <div
       v-if="showAiChat"
-      class="fixed top-14 right-0 bottom-0 w-full md:w-96 flex flex-col z-40 border-l shadow-xl"
-      :style="{ background: isDark ? '#141210' : '#FAF8F5', borderColor: isDark ? '#2A2723' : '#E8E2DA' }"
+      class="fixed top-14 right-0 bottom-0 w-full md:w-96 flex flex-col z-40 border-l border-border/80 dark:border-border-dark/80 bg-bg-elevated/95 dark:bg-bg-dark-elevated/95 backdrop-blur-md shadow-2xl transition-all duration-300"
     >
-      <div class="flex items-center justify-between px-4 py-3 border-b" :style="{ borderColor: isDark ? '#2A2723' : '#E8E2DA' }">
+      <!-- Panel Header -->
+      <div class="flex items-center justify-between px-4 py-3.5 border-b border-border/60 dark:border-border-dark/60">
         <div class="flex items-center gap-2">
-          <div class="w-2 h-2 rounded-full" style="background: var(--accent);"></div>
-          <span class="text-sm font-medium" :style="{ color: isDark ? '#F0ECE6' : '#1A1613' }">AI 助手</span>
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-accent dark:bg-accent-dark"></span>
+          </span>
+          <span class="text-sm font-semibold text-txt dark:text-txt-dark">AI 精读助手</span>
         </div>
-        <button @click="showAiChat = false" class="p-1 rounded hover:opacity-70" :style="{ color: isDark ? '#6B6058' : '#B5A99A' }">
+        <button @click="showAiChat = false" class="p-1 rounded-lg hover:bg-bg/60 dark:hover:bg-bg-dark/60 transition-colors text-txt-muted dark:text-txt-dark-muted hover:text-txt dark:hover:text-txt-dark cursor-pointer">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-3" ref="aiMessagesRef">
+
+      <!-- Messages Box -->
+      <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-4 chat-scrollbar" ref="aiMessagesRef">
+        <!-- AI Welcome Message -->
+        <div v-if="aiMessages.length === 0" class="text-center py-8">
+          <div class="w-10 h-10 rounded-2xl bg-accent/10 dark:bg-accent-dark/10 text-accent dark:text-accent-dark text-xl flex items-center justify-center mx-auto mb-4 animate-float">
+            📖
+          </div>
+          <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary px-4">
+            我是这篇文章的 AI 精读助手。您可以针对本篇文章的逻辑、代码或疑问向我提问，我将全力为您解答。
+          </p>
+        </div>
+
         <div
           v-for="(msg, i) in aiMessages"
           :key="i"
-          :class="['flex', msg.role === 'user' ? 'justify-end' : 'justify-start']"
+          :class="['flex w-full', msg.role === 'user' ? 'justify-end' : 'justify-start']"
         >
           <div
-            class="max-w-[85%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed"
-            :style="{
-              background: msg.role === 'user' ? (isDark ? '#7A9A70' : '#5B7553') : (isDark ? '#1E1C19' : '#FFFFFF'),
-              color: msg.role === 'user' ? '#fff' : (isDark ? '#F0ECE6' : '#1A1613'),
-              border: msg.role === 'user' ? 'none' : `1px solid ${isDark ? '#2A2723' : '#E8E2DA'}`,
-              borderBottomRightRadius: msg.role === 'user' ? '4px' : '16px',
-              borderBottomLeftRadius: msg.role === 'assistant' ? '4px' : '16px'
-            }"
+            class="max-w-[85%] px-4 py-2.5 rounded-2xl text-xs leading-relaxed shadow-sm"
+            :class="[
+              msg.role === 'user'
+                ? 'bg-accent dark:bg-accent-dark text-white rounded-br-sm'
+                : 'bg-bg dark:bg-bg-dark text-txt dark:text-txt-dark border border-border/50 dark:border-border-dark/50 rounded-bl-sm prose-markdown'
+            ]"
           >
             <div v-html="renderMarkdown(msg.text)"></div>
           </div>
         </div>
+
+        <!-- Thinking indicator -->
         <div v-if="aiThinking" class="flex justify-start">
-          <span class="inline-flex gap-1 py-2.5">
-            <span class="typing-dot">·</span>
-            <span class="typing-dot">·</span>
-            <span class="typing-dot">·</span>
-          </span>
+          <div class="px-4 py-2.5 rounded-2xl rounded-bl-sm bg-bg dark:bg-bg-dark border border-border/50 dark:border-border-dark/50 flex items-center gap-1 shadow-sm">
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+          </div>
         </div>
       </div>
-      <div class="p-3 border-t" :style="{ borderColor: isDark ? '#2A2723' : '#E8E2DA' }">
+
+      <!-- Input controls -->
+      <div class="p-4 border-t border-border/60 dark:border-border-dark/60 bg-bg/50 dark:bg-bg-dark/50 backdrop-blur-sm">
         <div class="flex gap-2">
           <input
             v-model="aiInput"
             @keyup.enter="handleAiSend"
             :disabled="aiTyping"
-            placeholder="问点什么..."
-            class="flex-1 px-3.5 py-2.5 rounded-xl text-sm outline-none border transition-colors"
-            :style="{ background: isDark ? '#1E1C19' : '#FFFFFF', borderColor: isDark ? '#2A2723' : '#E8E2DA', color: isDark ? '#F0ECE6' : '#1A1613' }"
+            placeholder="针对文章提问..."
+            class="flex-1 px-4 py-2.5 rounded-xl text-xs outline-none border border-border/80 dark:border-border-dark/80 bg-bg-elevated dark:bg-bg-dark-elevated text-txt dark:text-txt-dark focus:border-accent dark:focus:border-accent-dark focus:ring-1 focus:ring-accent/15 shadow-sm transition-premium"
           />
+
+          <!-- Send / Stop button -->
           <button
             v-if="!aiTyping"
             @click="handleAiSend"
             :disabled="!aiInput.trim()"
-            class="w-10 h-10 rounded-full border flex items-center justify-center transition-opacity"
-            :style="{ background: isDark ? '#141210' : '#FAF8F5', borderColor: isDark ? '#F0ECE6' : '#1A1613', color: isDark ? '#F0ECE6' : '#1A1613', opacity: aiInput.trim() ? 1 : 0.4 }"
+            class="w-10 h-10 rounded-xl bg-accent dark:bg-accent-dark hover:opacity-90 active:scale-95 text-white flex items-center justify-center transition-premium shadow-md disabled:bg-border/60 dark:disabled:bg-border-dark/60 disabled:text-txt-muted/50 disabled:shadow-none cursor-pointer"
+            aria-label="Send"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="transform -rotate-45 translate-x-[1px] -translate-y-[1px]">
               <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
             </svg>
           </button>
           <button
             v-else
             @click="stopAiTyping"
-            class="w-10 h-10 rounded-full border flex items-center justify-center"
-            :style="{ background: isDark ? '#141210' : '#FAF8F5', borderColor: isDark ? '#F0ECE6' : '#1A1613', color: isDark ? '#F0ECE6' : '#1A1613' }"
+            class="w-10 h-10 rounded-xl border border-border/80 dark:border-border-dark/80 bg-bg-elevated dark:bg-bg-dark-elevated hover:bg-bg-elevated/80 dark:hover:bg-bg-dark-elevated/80 text-accent dark:text-accent-dark flex items-center justify-center transition-premium shadow-sm cursor-pointer"
+            aria-label="Stop"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
               <rect x="6" y="6" width="12" height="12" rx="2"/>
             </svg>
           </button>
@@ -224,7 +249,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick } from 'vue'
+import { ref, onMounted, nextTick, computed, watch } from 'vue'
 import { marked } from 'marked'
 
 definePageMeta({ layout: 'article' })
@@ -291,8 +316,14 @@ function formatDate(d) {
   return `${dt.getFullYear()}.${String(dt.getMonth() + 1).padStart(2, '0')}.${String(dt.getDate()).padStart(2, '0')}`
 }
 
+// Custom smooth scroll that offsets the navbar height
 function scrollToHeading(id) {
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const el = document.getElementById(id)
+  if (el) {
+    const yOffset = -76
+    const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset
+    window.scrollTo({ top: y, behavior: 'smooth' })
+  }
   activeHeading.value = id
 }
 
@@ -300,9 +331,10 @@ function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
 function onScroll() {
   showBackTop.value = window.scrollY > 300
+  const yOffset = 90
   for (let i = headings.value.length - 1; i >= 0; i--) {
     const el = document.getElementById(headings.value[i].id)
-    if (el && el.getBoundingClientRect().top <= 100) {
+    if (el && el.getBoundingClientRect().top <= yOffset) {
       activeHeading.value = headings.value[i].id
       break
     }
@@ -310,7 +342,14 @@ function onScroll() {
 }
 
 function scrollToAiBottom() {
-  nextTick(() => { if (aiMessagesRef.value) aiMessagesRef.value.scrollTop = aiMessagesRef.value.scrollHeight })
+  nextTick(() => { 
+    if (aiMessagesRef.value) {
+      aiMessagesRef.value.scrollTo({
+        top: aiMessagesRef.value.scrollHeight,
+        behavior: 'smooth'
+      })
+    }
+  })
 }
 
 function stopAiTyping() {
@@ -319,14 +358,16 @@ function stopAiTyping() {
   aiThinking.value = false
 }
 
-function typewriterEffect(msgIndex, fullText, speed = 18) {
+function typewriterEffect(msgIndex, fullText, speed = 15) {
   return new Promise((resolve) => {
     let i = 0
     typewriterTimer = setInterval(() => {
       if (i < fullText.length) {
         aiMessages.value[msgIndex].text += fullText[i]
         i++
-        scrollToAiBottom()
+        if (i % 2 === 0 || i === fullText.length) {
+          scrollToAiBottom()
+        }
       } else {
         clearInterval(typewriterTimer)
         typewriterTimer = null
@@ -397,25 +438,81 @@ onMounted(async () => {
 <style scoped>
 .toc-item {
   display: block;
-  padding: 0.3rem 0.75rem;
+  padding: 0.35rem 0.75rem;
   font-size: 0.8125rem;
   text-decoration: none;
-  border-radius: 6px;
-  transition: all 0.15s;
   line-height: 1.5;
 }
-.toc-level-2 { padding-left: 1.25rem; }
-.toc-level-3 { padding-left: 1.75rem; font-size: 0.75rem; }
+
+.chat-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+.chat-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.chat-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
 
 .typing-dot {
-  animation: typingBlink 1.4s infinite both;
-  font-size: 1.2rem;
-  line-height: 1;
+  width: 5px;
+  height: 5px;
+  background: var(--text-secondary);
+  border-radius: 50%;
+  display: inline-block;
+  animation: typingBounce 1.4s infinite ease-in-out both;
 }
-.typing-dot:nth-child(2) { animation-delay: 0.2s; }
-.typing-dot:nth-child(3) { animation-delay: 0.4s; }
-@keyframes typingBlink {
-  0%, 60%, 100% { opacity: 0.2; }
-  30% { opacity: 1; }
+.typing-dot:nth-child(1) { animation-delay: -0.32s; }
+.typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+@keyframes typingBounce {
+  0%, 80%, 100% { transform: scale(0); opacity: 0.3; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+/* Prose markdown customization for floating panel */
+.prose-markdown :deep(pre) {
+  background: var(--bg) !important;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.65rem;
+  overflow-x: auto;
+  font-size: 0.75rem;
+  margin: 0.5rem 0;
+}
+.prose-markdown :deep(code) {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 0.85em;
+  padding: 0.1em 0.3em;
+  background: var(--accent-light);
+  color: var(--text);
+  border-radius: 4px;
+}
+.prose-markdown :deep(pre code) {
+  background: none !important;
+  padding: 0 !important;
+  color: inherit !important;
+  font-size: inherit !important;
+}
+.prose-markdown :deep(ul) {
+  list-style-type: disc;
+  padding-left: 1.15rem;
+  margin-bottom: 0.5rem;
+}
+.prose-markdown :deep(ol) {
+  list-style-type: decimal;
+  padding-left: 1.15rem;
+  margin-bottom: 0.5rem;
+}
+.prose-markdown :deep(p) {
+  margin-bottom: 0.5rem;
+}
+.prose-markdown :deep(p:last-child) {
+  margin-bottom: 0;
+}
+.prose-markdown :deep(a) {
+  color: var(--accent);
+  text-decoration: underline;
 }
 </style>

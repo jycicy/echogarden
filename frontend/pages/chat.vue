@@ -1,22 +1,23 @@
 <template>
-  <div class="relative" :style="{ height: 'calc(100vh - 56px)', background: isDark ? '#141210' : '#FAF8F5' }">
+  <div class="relative flex flex-col bg-bg dark:bg-bg-dark h-[calc(100vh-56px)] overflow-hidden transition-colors duration-300">
     <!-- Messages -->
-    <div class="overflow-y-auto px-6 pt-8 pb-8 chat-scrollbar" ref="messagesRef" @scroll="checkScroll" :style="{ height: 'calc(100vh - 56px - 100px)' }">
-      <div class="max-w-3xl mx-auto flex flex-col gap-4">
+    <div class="flex-1 overflow-y-auto px-6 py-8 chat-scrollbar" ref="messagesRef" @scroll="checkScroll">
+      <div class="max-w-3xl mx-auto flex flex-col gap-6">
         <!-- Welcome -->
-        <div v-if="messages.length === 0" class="text-center py-16">
-          <p class="text-3xl mb-3">🌱</p>
-          <h2 class="font-serif text-xl font-semibold mb-2" :style="{ color: isDark ? '#F0ECE6' : '#1A1613' }">你好，我是 AI 导师</h2>
-          <p class="text-sm mb-6" :style="{ color: isDark ? '#A89E91' : '#7A7168' }">基于全站文章知识库为你解答问题</p>
-          <div class="flex flex-wrap justify-center gap-2">
+        <div v-if="messages.length === 0" class="text-center py-16 animate-fade-in-up">
+          <div class="w-16 h-16 rounded-3xl bg-accent/10 dark:bg-accent-dark/10 text-accent dark:text-accent-dark text-3xl flex items-center justify-center mx-auto mb-6 animate-float">
+            🌱
+          </div>
+          <h2 class="font-serif text-2xl font-bold mb-3 text-txt dark:text-txt-dark">你好，我是 AI 导师</h2>
+          <p class="text-sm text-txt-secondary dark:text-txt-dark-secondary mb-8 max-w-md mx-auto">
+            我是您的博客分身，已经学习了全站的所有文章。您可以向我提问关于文章内容、技术概念或项目实现细节。
+          </p>
+          <div class="flex flex-wrap justify-center gap-3">
             <button
               v-for="s in suggestions"
               :key="s"
               @click="sendMessage(s)"
-              class="px-4 py-2 text-sm rounded-full border transition-all"
-              :style="{ borderColor: isDark ? '#F0ECE6' : '#1A1613', color: isDark ? '#F0ECE6' : '#1A1613' }"
-              @mouseenter="$event.target.style.borderColor = isDark ? '#7A9A70' : '#5B7553'; $event.target.style.color = isDark ? '#7A9A70' : '#5B7553'"
-              @mouseleave="$event.target.style.borderColor = isDark ? '#F0ECE6' : '#1A1613'; $event.target.style.color = isDark ? '#F0ECE6' : '#1A1613'"
+              class="px-4 py-2.5 text-xs font-medium rounded-xl border border-border dark:border-border-dark bg-bg-elevated/40 dark:bg-bg-dark-elevated/40 hover:border-accent dark:hover:border-accent-dark hover:text-accent dark:hover:text-accent-dark hover:bg-bg-elevated dark:hover:bg-bg-dark-elevated transition-premium text-txt-secondary dark:text-txt-dark-secondary shadow-sm cursor-pointer"
             >
               {{ s }}
             </button>
@@ -27,37 +28,31 @@
         <div
           v-for="(msg, i) in messages"
           :key="i"
-          :class="['flex', msg.role === 'user' ? 'justify-end' : 'justify-start']"
+          :class="['flex w-full', msg.role === 'user' ? 'justify-end' : 'justify-start']"
         >
           <!-- User message bubble -->
           <div
             v-if="msg.role === 'user'"
-            class="max-w-[85%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed"
-            :style="{
-              background: isDark ? '#2A2723' : '#F0ECE6',
-              color: isDark ? '#F0ECE6' : '#1A1613',
-              borderBottomRightRadius: '4px'
-            }"
+            class="max-w-[80%] px-4 py-3 rounded-2xl text-sm leading-relaxed shadow-sm bg-accent dark:bg-accent-dark text-white border border-transparent animate-fade-in-up rounded-br-sm"
           >
             <div v-html="renderMarkdown(msg.text)"></div>
           </div>
-          <!-- AI message - no bubble -->
+          <!-- AI message bubble -->
           <div
             v-else
-            class="max-w-[85%] text-sm leading-relaxed"
-            :style="{ color: isDark ? '#F0ECE6' : '#1A1613' }"
+            class="max-w-[85%] px-5 py-4 rounded-2xl text-sm leading-relaxed shadow-sm bg-bg-elevated dark:bg-bg-dark-elevated text-txt dark:text-txt-dark border border-border/60 dark:border-border-dark/60 animate-fade-in-up rounded-bl-sm prose-markdown"
           >
             <div v-html="renderMarkdown(msg.text)"></div>
           </div>
         </div>
 
         <!-- Typing indicator -->
-        <div v-if="thinking" class="flex justify-start">
-          <span class="inline-flex gap-1 py-2.5">
-            <span class="typing-dot">·</span>
-            <span class="typing-dot">·</span>
-            <span class="typing-dot">·</span>
-          </span>
+        <div v-if="thinking" class="flex justify-start animate-fade-in-up">
+          <div class="px-5 py-3.5 rounded-2xl rounded-bl-sm bg-bg-elevated dark:bg-bg-dark-elevated border border-border/60 dark:border-border-dark/60 flex items-center gap-1.5 shadow-sm">
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+          </div>
         </div>
       </div>
     </div>
@@ -66,52 +61,52 @@
     <button
       v-show="showScrollBottom"
       @click="scrollToBottom"
-      class="absolute bottom-28 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full border flex items-center justify-center transition-all hover:opacity-70"
-      :style="{ background: isDark ? '#1E1C19' : '#FFFFFF', borderColor: isDark ? '#2A2723' : '#E8E2DA', color: isDark ? '#A89E91' : '#7A7168' }"
+      class="absolute bottom-28 right-8 w-10 h-10 rounded-full border shadow-md flex items-center justify-center transition-premium hover:scale-105 bg-bg-elevated dark:bg-bg-dark-elevated border-border dark:border-border-dark text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark cursor-pointer z-20"
     >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <polyline points="6 9 12 15 18 9"/>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>
       </svg>
     </button>
 
-    <!-- Input -->
-    <div class="absolute bottom-0 left-0 right-0 px-6 py-1" :style="{ background: isDark ? '#141210' : '#FAF8F5' }">
-      <div class="max-w-3xl mx-auto flex gap-2 items-end">
+    <!-- Input Area -->
+    <div class="border-t border-border/60 dark:border-border-dark/60 bg-bg/90 dark:bg-bg-dark/90 backdrop-blur-md px-6 py-4">
+      <div class="max-w-3xl mx-auto flex gap-3 items-end relative">
         <textarea
           v-model="input"
-          @keyup.enter.exact="handleSend"
+          @keydown.enter.exact.prevent="handleSend"
           :disabled="typing"
-          placeholder="输入你的问题..."
+          placeholder="输入您的问题（按 Enter 发送）..."
           ref="inputRef"
           rows="1"
-          class="flex-1 px-3.5 py-2.5 rounded-xl text-sm outline-none border resize-none"
-          :style="{ background: isDark ? '#1E1C19' : '#FFFFFF', borderColor: isDark ? '#2A2723' : '#E8E2DA', color: isDark ? '#F0ECE6' : '#1A1613', height: '5rem', transition: 'height 0.2s ease' }"
+          class="flex-1 px-4 py-3 rounded-2xl text-sm outline-none border border-border/80 dark:border-border-dark/80 bg-bg-elevated dark:bg-bg-dark-elevated text-txt dark:text-txt-dark focus:border-accent dark:focus:border-accent-dark focus:ring-1 focus:ring-accent/20 dark:focus:ring-accent-dark/20 resize-none shadow-sm transition-all duration-200 h-[48px] max-h-32 py-[11px] overflow-y-hidden"
           @input="autoResize"
         ></textarea>
+
+        <!-- Send Button / Stop Button -->
         <button
           v-if="!typing"
           @click="handleSend"
           :disabled="!input.trim()"
-          class="w-10 h-10 rounded-full border flex items-center justify-center transition-opacity"
-          :style="{ background: isDark ? '#141210' : '#FAF8F5', borderColor: isDark ? '#F0ECE6' : '#1A1613', color: isDark ? '#F0ECE6' : '#1A1613', opacity: input.trim() ? 1 : 0.4 }"
+          class="w-12 h-12 rounded-2xl bg-accent dark:bg-accent-dark hover:opacity-90 active:scale-95 text-white flex items-center justify-center transition-premium shadow-md disabled:bg-border/60 dark:disabled:bg-border-dark/60 disabled:text-txt-muted/50 disabled:shadow-none disabled:pointer-events-none cursor-pointer"
+          aria-label="Send message"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="transform -rotate-45 translate-x-[2px] -translate-y-[2px]">
             <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
           </svg>
         </button>
         <button
           v-else
           @click="stopTyping"
-          class="w-10 h-10 rounded-full border flex items-center justify-center"
-          :style="{ background: isDark ? '#141210' : '#FAF8F5', borderColor: isDark ? '#F0ECE6' : '#1A1613', color: isDark ? '#F0ECE6' : '#1A1613' }"
+          class="w-12 h-12 rounded-2xl border border-border/80 dark:border-border-dark/80 bg-bg-elevated dark:bg-bg-dark-elevated hover:bg-bg-elevated/80 dark:hover:bg-bg-dark-elevated/80 text-accent dark:text-accent-dark flex items-center justify-center transition-premium shadow-sm cursor-pointer"
+          aria-label="Stop typing"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
             <rect x="6" y="6" width="12" height="12" rx="2"/>
           </svg>
         </button>
       </div>
-      <p class="max-w-3xl mx-auto text-center text-xs mt-2" :style="{ color: isDark ? '#6B6058' : '#B5A99A' }">
-        按 Enter 发送 · 内容由 AI 生成，仅供参考
+      <p class="max-w-3xl mx-auto text-center text-[10px] uppercase tracking-wider font-mono mt-3.5 text-txt-muted dark:text-txt-dark-muted">
+        Powered by EchoGarden AI · Content is generated by AI and for reference only
       </p>
     </div>
   </div>
@@ -120,7 +115,7 @@
 <script setup>
 definePageMeta({ layout: 'article' })
 
-import { ref, nextTick } from 'vue'
+import { ref, nextTick, computed, onMounted } from 'vue'
 import { marked } from 'marked'
 
 const config = useRuntimeConfig()
@@ -138,9 +133,9 @@ const inputRef = ref(null)
 let typewriterTimer = null
 
 const suggestions = [
-  '如何建立一个可持续的花园？',
-  '最近有什么有趣的项目？',
-  '能推荐一些学习资源吗？'
+  '这个博客是关于什么的？',
+  'Notion 博客是如何自动同步的？',
+  '介绍一下后端 Spring AI 和 RAG 的实现'
 ]
 
 marked.setOptions({ breaks: true, gfm: true })
@@ -152,7 +147,10 @@ function renderMarkdown(text) {
 function scrollToBottom() {
   nextTick(() => {
     if (messagesRef.value) {
-      messagesRef.value.scrollTop = messagesRef.value.scrollHeight
+      messagesRef.value.scrollTo({
+        top: messagesRef.value.scrollHeight,
+        behavior: 'smooth'
+      })
       showScrollBottom.value = false
     }
   })
@@ -172,28 +170,31 @@ function checkScroll() {
 
 function autoResize(e) {
   const el = e.target
-  el.style.height = 'auto'
+  el.style.height = '48px'
   const scrollH = el.scrollHeight
-  if (scrollH <= 80) {
-    el.style.height = '5rem'
+  if (scrollH <= 48) {
+    el.style.height = '48px'
     el.style.overflowY = 'hidden'
-  } else if (scrollH <= 160) {
+  } else if (scrollH <= 140) {
     el.style.height = scrollH + 'px'
     el.style.overflowY = 'hidden'
   } else {
-    el.style.height = '10rem'
+    el.style.height = '140px'
     el.style.overflowY = 'auto'
   }
 }
 
-function typewriterEffect(idx, fullText, speed = 18) {
+function typewriterEffect(idx, fullText, speed = 15) {
   return new Promise((resolve) => {
     let i = 0
     typewriterTimer = setInterval(() => {
       if (i < fullText.length) {
         messages.value[idx].text += fullText[i]
         i++
-        scrollToBottom()
+        // Avoid aggressive scrolling by throttling or scrolling only when needed
+        if (i % 2 === 0 || i === fullText.length) {
+          scrollToBottom()
+        }
       } else {
         clearInterval(typewriterTimer)
         typewriterTimer = null
@@ -213,7 +214,7 @@ async function sendMessage(text) {
   if (!msg) return
   messages.value.push({ role: 'user', text: msg })
   input.value = ''
-  nextTick(() => { if (inputRef.value) inputRef.value.style.height = '5rem' })
+  nextTick(() => { if (inputRef.value) inputRef.value.style.height = '48px' })
   typing.value = true
   thinking.value = true
   scrollToBottom()
@@ -242,85 +243,102 @@ async function sendMessage(text) {
 
 <style scoped>
 .chat-scrollbar::-webkit-scrollbar {
-  width: 8px;
-  margin-right: 4px;
-  cursor: default;
+  width: 6px;
 }
 .chat-scrollbar::-webkit-scrollbar-track {
   background: transparent;
-  margin: 8px 0;
 }
 .chat-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(128, 128, 128, 0.3);
-  border-radius: 2px;
+  background: var(--border);
+  border-radius: 3px;
 }
 .chat-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(128, 128, 128, 0.6);
-}
-.chat-scrollbar::-webkit-scrollbar-button {
-  display: none;
+  background: var(--text-muted);
 }
 
 textarea::-webkit-scrollbar {
   width: 4px;
-  margin-right: 6px;
-  cursor: default;
 }
 textarea::-webkit-scrollbar-track {
   background: transparent;
-  margin: 8px 0;
 }
 textarea::-webkit-scrollbar-thumb {
-  background: rgba(128, 128, 128, 0.3);
+  background: var(--border);
   border-radius: 2px;
-}
-textarea::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.5);
-}
-textarea::-webkit-scrollbar-thumb:active {
-  background: rgba(0, 0, 0, 0.7);
-}
-textarea::-webkit-scrollbar-button {
-  display: none;
 }
 
 .typing-dot {
-  animation: typingBlink 1.4s infinite both;
-  font-size: 1.2rem;
-  line-height: 1;
+  width: 6px;
+  height: 6px;
+  background: var(--text-secondary);
+  border-radius: 50%;
+  display: inline-block;
+  animation: typingBounce 1.4s infinite ease-in-out both;
 }
-.typing-dot:nth-child(2) { animation-delay: 0.2s; }
-.typing-dot:nth-child(3) { animation-delay: 0.4s; }
-@keyframes typingBlink {
-  0%, 60%, 100% { opacity: 0.2; }
-  30% { opacity: 1; }
+.typing-dot:nth-child(1) { animation-delay: -0.32s; }
+.typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+@keyframes typingBounce {
+  0%, 80%, 100% { transform: scale(0); opacity: 0.3; }
+  40% { transform: scale(1); opacity: 1; }
 }
 
-:deep(pre) {
+/* Prose Markdown custom styling overrides */
+.prose-markdown :deep(pre) {
   background: var(--bg) !important;
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 0.75rem;
+  padding: 0.85rem;
   overflow-x: auto;
   font-size: 0.8125rem;
-  margin: 0.5rem 0;
+  margin: 0.75rem 0;
 }
-
-:deep(code) {
+.prose-markdown :deep(code) {
   font-family: 'JetBrains Mono', 'Fira Code', monospace;
-  font-size: 0.875em;
+  font-size: 0.85em;
+  padding: 0.15em 0.35em;
+  background: var(--accent-light);
+  color: var(--text);
+  border-radius: 4px;
 }
-
-:deep(ul), :deep(ol) {
+.prose-markdown :deep(pre code) {
+  background: none !important;
+  padding: 0 !important;
+  color: inherit !important;
+  font-size: inherit !important;
+}
+.prose-markdown :deep(ul) {
+  list-style-type: disc;
   padding-left: 1.25rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
 }
-
-:deep(p) {
-  margin-bottom: 0.5rem;
+.prose-markdown :deep(ol) {
+  list-style-type: decimal;
+  padding-left: 1.25rem;
+  margin-bottom: 0.75rem;
 }
-
-:deep(p:last-child) {
+.prose-markdown :deep(li) {
+  margin-bottom: 0.25rem;
+}
+.prose-markdown :deep(p) {
+  margin-bottom: 0.75rem;
+}
+.prose-markdown :deep(p:last-child) {
   margin-bottom: 0;
+}
+.prose-markdown :deep(a) {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.prose-markdown :deep(strong) {
+  font-weight: 600;
+}
+.prose-markdown :deep(blockquote) {
+  border-left: 3px solid var(--accent);
+  padding-left: 1rem;
+  color: var(--text-secondary);
+  font-style: italic;
+  margin: 0.75rem 0;
 }
 </style>

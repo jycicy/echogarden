@@ -1,79 +1,78 @@
 <template>
-  <div class="max-w-5xl mx-auto px-6 pt-16 pb-24">
+  <div class="max-w-5xl mx-auto px-6 pt-20 pb-24">
     <!-- Header -->
-    <header class="mb-12">
-      <h1 class="font-serif text-3xl font-bold mb-2" style="color: var(--text);">所有文章</h1>
-      <p style="color: var(--text-secondary);">记录代码、设计和生活的碎片</p>
+    <header class="mb-12 animate-fade-in-up">
+      <h1 class="font-serif text-3.5xl font-bold mb-3 text-txt dark:text-txt-dark">所有文章</h1>
+      <p class="text-txt-secondary dark:text-txt-dark-secondary font-serif italic">记录代码、系统设计与思想的微观回声</p>
     </header>
 
     <!-- Tag filter -->
-    <div class="flex flex-wrap gap-2 mb-10" v-if="allTags.length">
+    <div class="flex flex-wrap gap-2.5 mb-10 animate-fade-in-up animate-delay-100" v-if="allTags.length">
+      <button
+        @click="selectedTag = ''"
+        class="px-4 py-1.5 text-xs rounded-full border font-medium transition-all duration-300 cursor-pointer"
+        :class="[
+          selectedTag === ''
+            ? 'bg-txt dark:bg-txt-dark border-txt dark:border-txt-dark text-bg dark:text-bg-dark shadow-sm'
+            : 'bg-transparent border-border dark:border-border-dark hover:border-txt-secondary dark:hover:border-txt-dark-secondary text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'
+        ]"
+      >
+        全部
+      </button>
       <button
         v-for="tag in allTags"
         :key="tag"
         @click="selectedTag = selectedTag === tag ? '' : tag"
-        class="px-3.5 py-1 text-sm rounded-full border transition-all"
-        :style="tagStyle(selectedTag === tag)"
+        class="px-4 py-1.5 text-xs rounded-full border font-medium transition-all duration-300 cursor-pointer"
+        :class="[
+          selectedTag === tag
+            ? 'bg-txt dark:bg-txt-dark border-txt dark:border-txt-dark text-bg dark:text-bg-dark shadow-sm'
+            : 'bg-transparent border-border dark:border-border-dark hover:border-txt-secondary dark:hover:border-txt-dark-secondary text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'
+        ]"
       >
         {{ tag }}
       </button>
     </div>
 
     <!-- Articles list -->
-    <div v-if="filteredArticles.length">
+    <div v-if="filteredArticles.length" class="space-y-2">
       <NuxtLink
-        v-for="article in filteredArticles"
+        v-for="(article, idx) in filteredArticles"
         :key="article.id"
         :to="`/article/${article.slug}`"
-        class="group block py-6 border-b transition-colors"
-        style="border-color: var(--border);"
+        class="group block py-6 border-b border-border/50 dark:border-border-dark/50 hover:bg-bg-elevated/20 dark:hover:bg-bg-dark-elevated/20 rounded-xl px-4 -mx-4 transition-premium animate-fade-in-up"
+        :style="{ animationDelay: `${idx * 0.05}s` }"
       >
         <div class="flex items-start justify-between gap-6">
           <div class="flex-1 min-w-0">
-            <h2 class="font-serif text-xl font-semibold mb-1.5 group-hover:opacity-70 transition-opacity" style="color: var(--text);">
+            <h2 class="font-serif text-xl font-semibold mb-2 text-txt dark:text-txt-dark group-hover:text-accent dark:group-hover:text-accent-dark transition-colors duration-200">
               {{ article.title }}
             </h2>
-            <p class="text-sm leading-relaxed mb-2 line-clamp-2" style="color: var(--text-secondary);">
-              {{ article.summary || article.description || '' }}
+            <p class="text-sm leading-relaxed mb-3 text-txt-secondary dark:text-txt-dark-secondary line-clamp-2">
+              {{ article.summary || article.description || '点击阅读全文...' }}
             </p>
-            <div class="flex items-center gap-2 text-xs" style="color: var(--text-muted);">
+            <div class="flex items-center gap-3 text-xs font-mono text-txt-muted dark:text-txt-dark-muted">
               <time>{{ formatDate(article.createdAt) }}</time>
               <span v-if="article.tags?.length">· {{ article.tags.join(', ') }}</span>
               <span>· {{ article.viewCount || 0 }} 阅读</span>
             </div>
           </div>
-          <span class="text-lg mt-1 flex-shrink-0 group-hover:translate-x-1 transition-transform" style="color: var(--text-muted);">→</span>
+          <span class="text-lg mt-1 text-txt-muted dark:text-txt-dark-muted group-hover:translate-x-1.5 group-hover:text-accent dark:group-hover:text-accent-dark transition-all duration-300 flex-shrink-0">→</span>
         </div>
       </NuxtLink>
     </div>
 
     <!-- Empty -->
-    <div v-else class="py-20 text-center">
-      <p class="font-serif text-lg" style="color: var(--text-muted);">暂无文章</p>
+    <div v-else class="py-20 text-center animate-fade-in-up">
+      <p class="font-serif text-lg text-txt-muted dark:text-txt-dark-muted">暂无文章</p>
     </div>
   </div>
 </template>
 
 <script setup>
+import { ref, computed, onMounted } from 'vue'
+
 const articles = ref([])
-
-const colorMode = useColorMode()
-const isDark = computed(() => colorMode.value === 'dark')
-
-function tagStyle(selected) {
-  if (selected) {
-    return {
-      background: isDark.value ? '#F0ECE6' : '#1A1613',
-      borderColor: isDark.value ? '#F0ECE6' : '#1A1613',
-      color: isDark.value ? '#141210' : '#FAF8F5'
-    }
-  }
-  return {
-    background: 'transparent',
-    borderColor: isDark.value ? '#F0ECE6' : '#1A1613',
-    color: isDark.value ? '#F0ECE6' : '#1A1613'
-  }
-}
 
 onMounted(async () => {
   try {

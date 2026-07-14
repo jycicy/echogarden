@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  # 1. 数据库容器（服务器端拉取官方自带向量扩展镜像）
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: echogarden-db
+    environment:
+      POSTGRES_DB: echogarden
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: your_db_password # 请替换为您的生产数据库密码
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    deploy:
+      resources:
+        limits:
+          memory: 250M # 压制 PostgreSQL 内存上限
+    restart: always
+
+  # 2. 后端 API 容器 (使用本地上传的镜像)
+  backend:
+    image: echogarden-backend:latest
+    container_name: echogarden-api
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/echogarden
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: your_db_password # 必须与上面保持一致
+      
+      # 大模型密钥环境配置
+      SPRING_AI_OPENAI_API_KEY: ${SPRING_AI_OPENAI_API_KEY:-your_api_key}
+      FALLBACK_OPENAI_API_KEY: ${FALLBACK_OPENAI_API_KEY:-your_fallback_api_key}
+    depends_on:
+      - postgres
+    deploy:
+      resources:
+        limits:
+          memory: 400M # 压制后台内存上限
+    restart: always
+
+  # 3. 前端 Node 容器 (使用本地上传的镜像)
+  frontend:
+    image: echogarden-frontend:latest
+    container_name: echogarden-web
+    expose:
+      - "3000"
+    deploy:
+      resources:
+        limits:
+          memory: 200M # 压制 Node 内存上限
+    restart: always
+
+  # 4. Nginx 网关容器（服务器端直接拉取官方 alpine 镜像）
+  nginx:
+    image: nginx:alpine
+    container_name: echogarden-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - frontend
+      - backend
+    deploy:
+      resources:
+        limits:
+          memory: 50M # 压制 Nginx 内存上限
+    restart: always
+
+volumes:
+  pgdata:

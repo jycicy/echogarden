@@ -9,6 +9,11 @@ spring:
     password: ${DB_PASSWORD:your_db_password}
     driver-class-name: org.postgresql.Driver
 
+  # Enable automatic execution of schema.sql on startup for PostgreSQL
+  sql:
+    init:
+      mode: always
+
   # Spring AI Configuration
   ai:
     # Primary Chat Model: GLM-4.7-Flash via Zhipu API

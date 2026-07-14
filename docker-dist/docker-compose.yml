@@ -31,6 +31,10 @@ services:
       # 大模型密钥环境配置
       SPRING_AI_OPENAI_API_KEY: ${SPRING_AI_OPENAI_API_KEY:-your_api_key}
       FALLBACK_OPENAI_API_KEY: ${FALLBACK_OPENAI_API_KEY:-your_fallback_api_key}
+      
+      # Notion 配置
+      NOTION_API_TOKEN: ${NOTION_API_TOKEN:-your_notion_api_token}
+      NOTION_DATABASE_ID: ${NOTION_DATABASE_ID:-your_notion_database_id}
     depends_on:
       - postgres
     deploy:

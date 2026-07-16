@@ -9,9 +9,9 @@
       ></p>
 
       <!-- 2. Headings -->
-      <h1 v-else-if="block.type === 'heading_1'" :id="getHeadingId(block)" v-html="renderRichText(block.heading_1.rich_text)"></h1>
-      <h2 v-else-if="block.type === 'heading_2'" :id="getHeadingId(block)" v-html="renderRichText(block.heading_2.rich_text)"></h2>
-      <h3 v-else-if="block.type === 'heading_3'" :id="getHeadingId(block)" v-html="renderRichText(block.heading_3.rich_text)"></h3>
+      <h1 v-else-if="block.type === 'heading_1'" :id="getHeadingId(block)" class="font-bold" v-html="renderRichText(block.heading_1.rich_text)"></h1>
+      <h2 v-else-if="block.type === 'heading_2'" :id="getHeadingId(block)" class="font-bold" v-html="renderRichText(block.heading_2.rich_text)"></h2>
+      <h3 v-else-if="block.type === 'heading_3'" :id="getHeadingId(block)" class="font-bold" v-html="renderRichText(block.heading_3.rich_text)"></h3>
 
       <!-- 3. Bulleted List Container -->
       <ul v-else-if="block.type === 'bulleted_list'" class="list-disc pl-6 my-4 space-y-1">

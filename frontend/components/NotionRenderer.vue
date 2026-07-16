@@ -77,6 +77,36 @@
           v-html="renderRichText(block.image.caption)"
         ></figcaption>
       </figure>
+
+      <!-- 10. Table Block -->
+      <div v-else-if="block.type === 'table'" class="my-6 overflow-x-auto border border-border rounded-xl">
+        <table class="w-full text-left text-sm border-collapse">
+          <thead v-if="block.table?.has_column_header && block.children && block.children.length" class="bg-accent-light/10 border-b border-border">
+            <tr>
+              <th 
+                v-for="(cell, cIndex) in block.children[0].table_row.cells" 
+                :key="cIndex" 
+                class="px-4 py-3 font-semibold text-txt"
+                v-html="renderRichText(cell)"
+              ></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr 
+              v-for="(row, rIndex) in getTableBodyRows(block)" 
+              :key="row.id || rIndex"
+              class="border-b border-border last:border-0 hover:bg-accent-light/5 transition-colors"
+            >
+              <td 
+                v-for="(cell, cIndex) in row.table_row.cells" 
+                :key="cIndex" 
+                class="px-4 py-3 text-txt-secondary dark:text-txt-dark-secondary"
+                v-html="renderRichText(cell)"
+              ></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </template>
   </div>
 </template>
@@ -194,5 +224,14 @@ function getHeadingId(block) {
   if (!richText || !richText.length) return ''
   const text = richText.map(t => t.plain_text).join('')
   return text.toLowerCase().replace(/<[^>]*>/g, '').replace(/[^\w一-鿿]+/g, '-').replace(/^-|-$/g, '')
+}
+
+// Slice body rows from column header if configured
+function getTableBodyRows(block) {
+  if (!block.children || !block.children.length) return []
+  if (block.table?.has_column_header) {
+    return block.children.slice(1)
+  }
+  return block.children
 }
 </script>

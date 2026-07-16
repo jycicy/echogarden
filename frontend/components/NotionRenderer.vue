@@ -33,7 +33,7 @@
             <NotionRenderer :blocks="item.children" />
           </div>
         </li>
-      </ul>
+      </ol>
 
       <!-- 5. Code Block -->
       <div v-else-if="block.type === 'code'" class="my-6 relative group">

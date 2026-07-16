@@ -2,8 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@import 'katex/dist/katex.min.css';
-
 :root {
   --bg: #FAF8F5;
   --bg-elevated: #FFFFFF;

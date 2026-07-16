@@ -99,12 +99,12 @@
       <aside class="hidden lg:block fixed right-0 top-14 w-56 overflow-y-auto border-l border-border/40 dark:border-border-dark/40 bg-bg/40 dark:bg-bg-dark/40 backdrop-blur-sm h-[calc(100vh-56px-120px)]" v-if="headings.length > 0">
         <div class="p-4 pt-8">
           <p class="text-[10px] uppercase tracking-wider font-semibold mb-4 text-txt-muted dark:text-txt-dark-muted pl-3">本页目录</p>
-          <nav class="flex flex-col gap-0.5 border-l border-border/50 dark:border-border-dark/50">
+          <nav class="flex flex-col gap-0.5">
             <a
               v-for="h in headings"
               :key="h.id"
               :href="'#' + h.id"
-              :class="['toc-item transition-all duration-200 pl-3 border-l-2 -ml-[1.5px]', activeHeading === h.id ? 'border-accent dark:border-accent-dark font-medium text-accent dark:text-accent-dark' : 'border-transparent text-txt-muted dark:text-txt-dark-muted hover:text-txt dark:hover:text-txt-dark']"
+              :class="['toc-item transition-all duration-200 rounded-lg', activeHeading === h.id ? 'text-accent dark:text-accent-dark bg-accent/10 dark:bg-accent-dark/10 font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary hover:bg-accent-light/30 dark:hover:bg-accent-light/5 hover:text-txt dark:hover:text-txt-dark']"
               :style="{
                 paddingLeft: h.level === 3 ? '1.5rem' : '0.75rem'
               }"

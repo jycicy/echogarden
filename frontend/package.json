@@ -10,6 +10,7 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
+    "katex": "^0.17.0",
     "marked": "^18.0.5",
     "mermaid": "^11.16.0",
     "nuxt": "^3.13.0",

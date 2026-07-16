@@ -87,6 +87,13 @@
       <!-- 8. Divider -->
       <hr v-else-if="block.type === 'divider'" class="my-8 border-border" />
 
+      <!-- 8.5 Math Equation Block -->
+      <div 
+        v-else-if="block.type === 'equation'" 
+        class="my-6 overflow-x-auto py-3 px-4 flex justify-center bg-accent-light/5 rounded-xl border border-border/40"
+        v-html="renderMath(block.equation.expression, true)"
+      ></div>
+
       <!-- 9. Image Block -->
       <figure v-else-if="block.type === 'image'" class="my-6 flex flex-col items-center">
         <img 
@@ -184,6 +191,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import katex from 'katex'
 
 const props = defineProps({
   blocks: {
@@ -274,6 +282,10 @@ function renderRichText(richText) {
   if (!richText || !richText.length) return ''
 
   return richText.map(t => {
+    if (t.type === 'equation') {
+      return renderMath(t.equation?.expression || '', false)
+    }
+
     let text = escapeHtml(t.plain_text)
     const ann = t.annotations
 
@@ -350,6 +362,21 @@ function getColorClass(color) {
     case 'pink_background': return 'bg-pink-100/50 dark:bg-pink-950/30 px-1 py-0.5 rounded text-[14px]'
     case 'red_background': return 'bg-red-100/50 dark:bg-red-950/30 px-1 py-0.5 rounded text-[14px]'
     default: return ''
+  }
+}
+
+// Render LaTeX formula using KaTeX (supports inline and display modes)
+function renderMath(expression, displayMode = false) {
+  try {
+    return katex.renderToString(expression, {
+      displayMode,
+      throwOnError: false
+    })
+  } catch (e) {
+    console.error('KaTeX rendering error:', e)
+    return displayMode
+      ? `<pre class="text-xs text-red-500 font-mono">$$${escapeHtml(expression)}$$</pre>`
+      : `<code class="text-red-500">$${escapeHtml(expression)}$$</code>`
   }
 }
 </script>

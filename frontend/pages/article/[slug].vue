@@ -104,7 +104,7 @@
               v-for="h in headings"
               :key="h.id"
               :href="'#' + h.id"
-              :class="['toc-item transition-all duration-200 rounded-lg', activeHeading === h.id ? 'text-accent dark:text-accent-dark bg-accent/10 dark:bg-accent-dark/10 font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary hover:bg-accent-light/30 dark:hover:bg-accent-light/5 hover:text-txt dark:hover:text-txt-dark']"
+              :class="['toc-item transition-all duration-200', activeHeading === h.id ? 'text-accent dark:text-accent-dark font-semibold' : 'text-txt-muted dark:text-txt-dark-muted hover:text-txt dark:hover:text-txt-dark']"
               :style="{
                 paddingLeft: h.level === 3 ? '1.5rem' : '0.75rem'
               }"

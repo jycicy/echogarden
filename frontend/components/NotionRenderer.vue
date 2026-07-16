@@ -62,7 +62,7 @@
             </button>
           </div>
           <!-- Code Content -->
-          <pre class="bg-card p-4 overflow-x-auto text-[13px] font-mono leading-relaxed"><code class="text-txt">{{ getCodeContent(block) }}</code></pre>
+          <pre class="bg-bg-elevated dark:bg-bg-dark-elevated p-4 overflow-x-auto text-[13px] font-mono leading-relaxed"><code class="text-txt dark:text-txt-dark">{{ getCodeContent(block) }}</code></pre>
         </div>
       </template>
 
@@ -81,7 +81,7 @@
         <span class="text-xl flex-shrink-0 select-none" v-if="block.callout.icon?.emoji">
           {{ block.callout.icon.emoji }}
         </span>
-        <div class="flex-grow text-[15px] leading-relaxed text-txt" v-html="renderRichText(block.callout.rich_text)"></div>
+        <div class="flex-grow text-[15px] leading-relaxed text-txt dark:text-txt-dark" v-html="renderRichText(block.callout.rich_text)"></div>
       </div>
 
       <!-- 8. Divider -->
@@ -116,7 +116,7 @@
               <th 
                 v-for="(cell, cIndex) in block.children[0].table_row.cells" 
                 :key="cIndex" 
-                class="px-4 py-3 font-semibold text-txt"
+                class="px-4 py-3 font-semibold text-txt dark:text-txt-dark"
                 v-html="renderRichText(cell)"
               ></th>
             </tr>
@@ -295,7 +295,7 @@ function renderRichText(richText) {
       if (ann.strikethrough) text = `<del>${text}</del>`
       if (ann.underline) text = `<u>${text}</u>`
       if (ann.code) {
-        text = `<code class="px-1.5 py-0.5 rounded bg-accent-light text-txt text-xs font-mono">${text}</code>`
+        text = `<code class="px-1.5 py-0.5 rounded bg-accent-light/60 dark:bg-accent-light/5 text-txt dark:text-txt-dark text-xs font-mono">${text}</code>`
       }
       if (ann.color && ann.color !== 'default') {
         const colorClass = getColorClass(ann.color)

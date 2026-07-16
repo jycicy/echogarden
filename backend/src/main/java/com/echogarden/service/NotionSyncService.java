@@ -4,7 +4,9 @@ import com.echogarden.client.NotionClient;
 import com.echogarden.entity.Article;
 import com.echogarden.mapper.ArticleMapper;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import org.slf4j.Logger;
@@ -36,6 +38,7 @@ public class NotionSyncService {
     private final ImageService imageService;
     private final VectorStore vectorStore;
     private final JdbcTemplate jdbcTemplate;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Value("${notion.database-id:}")
     private String databaseId;
@@ -174,6 +177,12 @@ public class NotionSyncService {
             String rawMd = fetchPageMarkdown(notionId);
             String localMd = imageService.replaceImageUrls(rawMd, existing.getId());
             existing.setContentMd(localMd);
+            
+            // 获取并保存原始 JSON 块数据，并替换其中的图片 URL
+            String rawJson = fetchPageBlocksJson(notionId);
+            String localJson = localizeJsonImageUrls(rawJson, existing.getId());
+            existing.setContentJson(localJson);
+            
             articleMapper.updateById(existing);
 
             // 同步更新向量库
@@ -195,13 +204,23 @@ public class NotionSyncService {
         // 先插入拿到 ID，再处理图片
         String rawMd = fetchPageMarkdown(notionId);
         article.setContentMd(rawMd);
+        
+        // 获取并保存原始 JSON 块数据
+        String rawJson = fetchPageBlocksJson(notionId);
+        article.setContentJson(rawJson);
+        
         articleMapper.insert(article);
         // 下载图片并替换 URL
         String localMd = imageService.replaceImageUrls(rawMd, article.getId());
         if (!localMd.equals(rawMd)) {
             article.setContentMd(localMd);
-            articleMapper.updateById(article);
         }
+        
+        // 将 JSON 中的图片也进行替换本地化，并持久化
+        String localJson = localizeJsonImageUrls(rawJson, article.getId());
+        article.setContentJson(localJson);
+        
+        articleMapper.updateById(article);
 
         // 同步导入向量库
         updateArticleVector(article);
@@ -276,6 +295,61 @@ public class NotionSyncService {
     }
 
     /**
+     * 拉取页面所有 block 并转为嵌套 JSON 字符串树
+     */
+    private String fetchPageBlocksJson(String pageId) {
+        try {
+            ArrayNode allBlocks = objectMapper.createArrayNode();
+            fetchAndAppendBlocks(pageId, allBlocks);
+            return objectMapper.writeValueAsString(allBlocks);
+        } catch (Exception e) {
+            log.warn("Failed to fetch blocks JSON for {}: {}", pageId, e.getMessage());
+            return "[]";
+        }
+    }
+
+    private void fetchAndAppendBlocks(String parentId, ArrayNode targetArray) throws Exception {
+        String cursor = null;
+        do {
+            JsonNode response = notionClient.getPageContent(parentId, cursor);
+            ArrayNode blocks = (ArrayNode) response.get("results");
+            for (JsonNode block : blocks) {
+                ObjectNode blockNode = (ObjectNode) block.deepCopy();
+                if (blockNode.has("has_children") && blockNode.get("has_children").asBoolean()) {
+                    ArrayNode childrenArray = objectMapper.createArrayNode();
+                    fetchAndAppendBlocks(blockNode.get("id").asText(), childrenArray);
+                    blockNode.set("children", childrenArray);
+                }
+                targetArray.add(blockNode);
+            }
+            boolean hasMore = response.path("has_more").asBoolean(false);
+            cursor = hasMore ? response.path("next_cursor").asText(null) : null;
+        } while (cursor != null);
+    }
+
+    private String localizeJsonImageUrls(String json, Long articleId) {
+        if (json == null || json.isEmpty()) return json;
+        try {
+            List<Map<String, Object>> mappings = jdbcTemplate.queryForList(
+                "SELECT remote_url, local_name FROM article_images WHERE article_id = ?", articleId);
+            
+            String localizedJson = json;
+            for (Map<String, Object> mapping : mappings) {
+                String remoteUrl = (String) mapping.get("remote_url");
+                String localName = (String) mapping.get("local_name");
+                if (remoteUrl != null && localName != null) {
+                    String localPath = "/api/images/" + localName;
+                    localizedJson = localizedJson.replace(remoteUrl, localPath);
+                }
+            }
+            return localizedJson;
+        } catch (Exception e) {
+            log.warn("Failed to localize JSON image URLs for article {}: {}", articleId, e.getMessage());
+            return json;
+        }
+    }
+
+    /**
      * 递归将 Notion block 转为 markdown
      */
     private void appendBlockAsMarkdown(StringBuilder md, JsonNode block, int indent) {
@@ -287,7 +361,12 @@ public class NotionSyncService {
 
         switch (type) {
             case "paragraph" -> {
-                md.append(indentStr).append(extractRichTextFromBlock(blockData)).append("\n\n");
+                String text = extractRichTextFromBlock(blockData);
+                if (text.isEmpty()) {
+                    md.append("&nbsp;\n\n");
+                } else {
+                    md.append(indentStr).append(text).append("\n\n");
+                }
             }
             case "heading_1" -> md.append("# ").append(extractRichTextFromBlock(blockData)).append("\n\n");
             case "heading_2" -> md.append("## ").append(extractRichTextFromBlock(blockData)).append("\n\n");

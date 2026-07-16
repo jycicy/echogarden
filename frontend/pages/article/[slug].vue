@@ -80,7 +80,10 @@
       <!-- Article content -->
       <div class="max-w-4xl mx-auto px-6 py-10">
         <article class="max-w-3xl mx-auto">
-          <div v-if="article" class="prose-article animate-fade-in-up" v-html="renderedContent"></div>
+          <div v-if="article" class="animate-fade-in-up">
+            <NotionRenderer v-if="article.contentJson" :blocks="parsedBlocks" />
+            <div v-else class="prose-article" v-html="renderedContent"></div>
+          </div>
           <!-- Content Skeleton -->
           <div v-else class="space-y-4 max-w-3xl mx-auto animate-pulse">
             <div class="h-4 bg-border/40 dark:bg-border-dark/40 rounded w-full"></div>
@@ -317,6 +320,15 @@ const isDark = computed(() => colorMode.value === 'dark')
 const article = ref(null)
 const allArticles = ref([])
 const renderedContent = ref('')
+const parsedBlocks = computed(() => {
+  if (!article.value || !article.value.contentJson) return []
+  try {
+    return JSON.parse(article.value.contentJson)
+  } catch (e) {
+    console.error('Failed to parse article contentJson', e)
+    return []
+  }
+})
 const headings = ref([])
 const activeHeading = ref('')
 const showBackTop = ref(false)

@@ -25,6 +25,9 @@ public class Article {
     @JsonProperty("content")
     private String contentMd;
 
+    @TableField("content_json")
+    private String contentJson;
+
     @TableField(typeHandler = StringArrayTypeHandler.class)
     private String[] tags;
 

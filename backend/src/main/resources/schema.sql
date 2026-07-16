@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS article (
     slug            VARCHAR(200) NOT NULL UNIQUE,
     summary         TEXT,
     content_md      TEXT,
+    content_json    TEXT,
     tags            VARCHAR(500)[],
     view_count      INT NOT NULL DEFAULT 0,
     is_published    BOOLEAN NOT NULL DEFAULT TRUE,

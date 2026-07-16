@@ -35,13 +35,18 @@
         </li>
       </ol>
 
-      <!-- 5. Code Block -->
-      <div v-else-if="block.type === 'code'" class="my-6 relative group">
-        <div class="absolute right-3 top-3 text-[10px] text-muted uppercase font-mono tracking-wider select-none opacity-50 group-hover:opacity-100 transition-opacity">
-          {{ block.code.language }}
+      <!-- 5. Code Block (with Mermaid Diagram support) -->
+      <template v-else-if="block.type === 'code'">
+        <ClientOnly v-if="block.code.language === 'mermaid'">
+          <MermaidDiagram :code="getCodeContent(block)" />
+        </ClientOnly>
+        <div v-else class="my-6 relative group">
+          <div class="absolute right-3 top-3 text-[10px] text-muted uppercase font-mono tracking-wider select-none opacity-50 group-hover:opacity-100 transition-opacity">
+            {{ block.code.language }}
+          </div>
+          <pre class="bg-card border border-border rounded-lg p-4 overflow-x-auto text-[13px] font-mono leading-relaxed"><code class="text-txt">{{ getCodeContent(block) }}</code></pre>
         </div>
-        <pre class="bg-card border border-border rounded-lg p-4 overflow-x-auto text-[13px] font-mono leading-relaxed"><code class="text-txt">{{ getCodeContent(block) }}</code></pre>
-      </div>
+      </template>
 
       <!-- 6. Quote Block -->
       <blockquote 
@@ -106,6 +111,54 @@
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <!-- 11. To-Do Block -->
+      <div v-else-if="block.type === 'to_do'" class="flex items-center gap-2.5 my-2.5 leading-relaxed">
+        <input 
+          type="checkbox" 
+          :checked="block.to_do.checked" 
+          disabled 
+          class="w-4 h-4 rounded border-border text-accent focus:ring-accent accent-accent flex-shrink-0 cursor-not-allowed"
+        />
+        <span :class="{ 'line-through text-muted dark:text-txt-dark-muted': block.to_do.checked }" v-html="renderRichText(block.to_do.rich_text)"></span>
+      </div>
+
+      <!-- 12. Toggle Block -->
+      <details v-else-if="block.type === 'toggle'" class="my-4 border border-border/60 dark:border-border-dark/60 rounded-xl p-4 bg-accent-light/5">
+        <summary class="font-medium cursor-pointer focus:outline-none select-none hover:text-accent dark:hover:text-accent-dark transition-colors" v-html="renderRichText(block.toggle.rich_text)"></summary>
+        <div class="mt-3 pl-4 border-l border-border/80 dark:border-border-dark/80">
+          <NotionRenderer v-if="block.children" :blocks="block.children" />
+        </div>
+      </details>
+
+      <!-- 13. Bookmark Block -->
+      <div v-else-if="block.type === 'bookmark'" class="my-4">
+        <a 
+          :href="block.bookmark.url" 
+          target="_blank" 
+          class="flex flex-col sm:flex-row items-stretch justify-between border border-border dark:border-border-dark hover:border-accent/40 rounded-xl overflow-hidden bg-bg-elevated dark:bg-bg-elevated-dark hover:bg-accent-light/5 transition-all duration-200"
+        >
+          <div class="p-4 flex flex-col justify-between flex-grow min-w-0">
+            <div class="text-[14px] font-semibold truncate text-txt dark:text-txt-dark" v-html="renderRichText(block.bookmark.caption || [{ plain_text: block.bookmark.url }])"></div>
+            <div class="text-[11px] text-accent dark:text-accent-dark mt-2 flex items-center gap-1">
+              <span>🔗</span>
+              <span class="truncate">{{ block.bookmark.url }}</span>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <!-- 14. Embed Block -->
+      <div v-else-if="block.type === 'embed'" class="my-6 flex justify-center">
+        <a 
+          :href="block.embed.url" 
+          target="_blank" 
+          class="inline-flex items-center gap-2 px-4 py-2 border border-border rounded-xl hover:bg-accent-light/10 text-sm text-txt-secondary hover:text-accent transition-all duration-200"
+        >
+          <span>📦</span>
+          <span>查看外部嵌入内容 ({{ block.embed.url }})</span>
+        </a>
       </div>
     </template>
   </div>
@@ -197,6 +250,10 @@ function renderRichText(richText) {
       if (ann.code) {
         text = `<code class="px-1.5 py-0.5 rounded bg-accent-light text-txt text-xs font-mono">${text}</code>`
       }
+      if (ann.color && ann.color !== 'default') {
+        const colorClass = getColorClass(ann.color)
+        text = `<span class="${colorClass}">${text}</span>`
+      }
     }
 
     if (t.href) {
@@ -233,5 +290,31 @@ function getTableBodyRows(block) {
     return block.children.slice(1)
   }
   return block.children
+}
+
+// Map Notion rich text colors to Tailwind CSS classes
+function getColorClass(color) {
+  switch (color) {
+    case 'gray': return 'text-muted'
+    case 'brown': return 'text-amber-800 dark:text-amber-300'
+    case 'orange': return 'text-orange-500 dark:text-orange-400'
+    case 'yellow': return 'text-yellow-600 dark:text-yellow-400'
+    case 'green': return 'text-green-600 dark:text-green-400'
+    case 'blue': return 'text-blue-500 dark:text-blue-400'
+    case 'purple': return 'text-purple-500 dark:text-purple-400'
+    case 'pink': return 'text-pink-500 dark:text-pink-400'
+    case 'red': return 'text-red-500 dark:text-red-400'
+    
+    case 'gray_background': return 'bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded text-[14px]'
+    case 'brown_background': return 'bg-amber-100/50 dark:bg-amber-950/30 px-1 py-0.5 rounded text-[14px]'
+    case 'orange_background': return 'bg-orange-100/50 dark:bg-orange-950/30 px-1 py-0.5 rounded text-[14px]'
+    case 'yellow_background': return 'bg-yellow-100/50 dark:bg-yellow-950/30 px-1 py-0.5 rounded text-[14px]'
+    case 'green_background': return 'bg-green-100/50 dark:bg-green-950/30 px-1 py-0.5 rounded text-[14px]'
+    case 'blue_background': return 'bg-blue-100/50 dark:bg-blue-950/30 px-1 py-0.5 rounded text-[14px]'
+    case 'purple_background': return 'bg-purple-100/50 dark:bg-purple-950/30 px-1 py-0.5 rounded text-[14px]'
+    case 'pink_background': return 'bg-pink-100/50 dark:bg-pink-950/30 px-1 py-0.5 rounded text-[14px]'
+    case 'red_background': return 'bg-red-100/50 dark:bg-red-950/30 px-1 py-0.5 rounded text-[14px]'
+    default: return ''
+  }
 }
 </script>

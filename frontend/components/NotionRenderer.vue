@@ -40,11 +40,29 @@
         <ClientOnly v-if="block.code.language === 'mermaid'">
           <MermaidDiagram :code="getCodeContent(block)" />
         </ClientOnly>
-        <div v-else class="my-6 relative group">
-          <div class="absolute right-3 top-3 text-[10px] text-muted uppercase font-mono tracking-wider select-none opacity-50 group-hover:opacity-100 transition-opacity">
-            {{ block.code.language }}
+        <div v-else class="my-6 border border-border dark:border-border-dark rounded-xl overflow-hidden shadow-sm">
+          <!-- Code Block Header -->
+          <div class="flex items-center justify-between px-4 py-2 bg-accent-light/10 border-b border-border dark:border-border-dark">
+            <span class="text-[10px] text-muted uppercase font-mono tracking-wider select-none font-semibold">
+              {{ block.code.language }}
+            </span>
+            <button 
+              @click="copyCode(block)" 
+              class="text-xs text-muted hover:text-accent dark:hover:text-accent-dark transition-colors flex items-center gap-1 focus:outline-none"
+              title="复制代码"
+            >
+              <template v-if="copiedBlockId === block.id">
+                <span class="text-green-500">✓</span>
+                <span class="text-[11px] text-green-500 font-medium">已复制</span>
+              </template>
+              <template v-else>
+                <span>📋</span>
+                <span class="text-[11px] font-medium">复制</span>
+              </template>
+            </button>
           </div>
-          <pre class="bg-card border border-border rounded-lg p-4 overflow-x-auto text-[13px] font-mono leading-relaxed"><code class="text-txt">{{ getCodeContent(block) }}</code></pre>
+          <!-- Code Content -->
+          <pre class="bg-card p-4 overflow-x-auto text-[13px] font-mono leading-relaxed"><code class="text-txt">{{ getCodeContent(block) }}</code></pre>
         </div>
       </template>
 
@@ -165,7 +183,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 const props = defineProps({
   blocks: {
@@ -174,6 +192,23 @@ const props = defineProps({
     default: () => []
   }
 })
+
+const copiedBlockId = ref(null)
+
+async function copyCode(block) {
+  const code = getCodeContent(block)
+  try {
+    await navigator.clipboard.writeText(code)
+    copiedBlockId.value = block.id
+    setTimeout(() => {
+      if (copiedBlockId.value === block.id) {
+        copiedBlockId.value = null
+      }
+    }, 2000)
+  } catch (err) {
+    console.error('Failed to copy code block:', err)
+  }
+}
 
 // Group adjacent list items together to wrap them nicely in <ul> / <ol>
 const groupedBlocks = computed(() => {

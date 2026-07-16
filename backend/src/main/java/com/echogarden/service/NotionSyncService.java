@@ -162,7 +162,8 @@ public class NotionSyncService {
             // 非强制模式下，检查是否需要更新
             if (!force) {
                 OffsetDateTime remoteUpdated = parseOffsetDateTime(notionUpdated);
-                boolean contentMissing = existing.getContentMd() == null || existing.getContentMd().isEmpty();
+                boolean contentMissing = existing.getContentMd() == null || existing.getContentMd().isEmpty()
+                        || existing.getContentJson() == null || existing.getContentJson().isEmpty();
                 if (!contentMissing && existing.getUpdatedAt() != null && !remoteUpdated.isAfter(existing.getNotionUpdated())) {
                     return SyncResult.SKIPPED;
                 }

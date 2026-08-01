@@ -19,6 +19,9 @@ CREATE TABLE IF NOT EXISTS article (
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Add content_json column if it doesn't exist (migration)
+ALTER TABLE article ADD COLUMN IF NOT EXISTS content_json TEXT;
+
 CREATE INDEX IF NOT EXISTS idx_article_published ON article(is_published, notion_updated DESC);
 CREATE INDEX IF NOT EXISTS idx_article_tags ON article USING GIN(tags);
 

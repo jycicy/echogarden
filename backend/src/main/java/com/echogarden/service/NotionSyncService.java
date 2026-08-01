@@ -334,20 +334,64 @@ public class NotionSyncService {
             List<Map<String, Object>> mappings = jdbcTemplate.queryForList(
                 "SELECT remote_url, local_name FROM article_images WHERE article_id = ?", articleId);
             
-            String localizedJson = json;
+            if (mappings.isEmpty()) return json;
+            
+            // Build a map of base remote URL to local path
+            Map<String, String> basePathToLocalPath = new HashMap<>();
             for (Map<String, Object> mapping : mappings) {
                 String remoteUrl = (String) mapping.get("remote_url");
                 String localName = (String) mapping.get("local_name");
                 if (remoteUrl != null && localName != null) {
-                    String localPath = "/api/images/" + localName;
-                    localizedJson = localizedJson.replace(remoteUrl, localPath);
+                    String baseRemoteUrl = getBaseUrl(remoteUrl);
+                    basePathToLocalPath.put(baseRemoteUrl, "/api/images/" + localName);
                 }
             }
-            return localizedJson;
+            
+            // Parse the JSON string to a mutable tree
+            JsonNode rootNode = objectMapper.readTree(json);
+            localizeJsonNodeUrls(rootNode, basePathToLocalPath);
+            
+            // Serialize back to string
+            return objectMapper.writeValueAsString(rootNode);
         } catch (Exception e) {
             log.warn("Failed to localize JSON image URLs for article {}: {}", articleId, e.getMessage());
             return json;
         }
+    }
+    
+    private void localizeJsonNodeUrls(JsonNode node, Map<String, String> basePathToLocalPath) {
+        if (node.isObject()) {
+            ObjectNode objNode = (ObjectNode) node;
+            Iterator<Map.Entry<String, JsonNode>> fields = objNode.fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, JsonNode> field = fields.next();
+                String key = field.getKey();
+                JsonNode val = field.getValue();
+                
+                if (val.isTextual() && "url".equals(key)) {
+                    String url = val.asText();
+                    String baseUrl = getBaseUrl(url);
+                    if (basePathToLocalPath.containsKey(baseUrl)) {
+                        objNode.put(key, basePathToLocalPath.get(baseUrl));
+                    }
+                } else {
+                    localizeJsonNodeUrls(val, basePathToLocalPath);
+                }
+            }
+        } else if (node.isArray()) {
+            for (JsonNode child : node) {
+                localizeJsonNodeUrls(child, basePathToLocalPath);
+            }
+        }
+    }
+    
+    private String getBaseUrl(String url) {
+        if (url == null) return "";
+        int queryIndex = url.indexOf('?');
+        if (queryIndex != -1) {
+            return url.substring(0, queryIndex);
+        }
+        return url;
     }
 
     /**

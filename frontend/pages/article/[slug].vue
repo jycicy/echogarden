@@ -1,21 +1,26 @@
 <template>
-  <div class="article-page bg-bg dark:bg-bg-dark text-txt dark:text-txt-dark min-h-screen transition-colors duration-300">
+  <div class="article-page bg-transparent text-txt dark:text-txt-dark min-h-screen transition-colors duration-300 relative">
+    <!-- Apple / Medium Reading Progress Line -->
+    <div
+      class="fixed top-0 left-0 h-[3px] bg-accent dark:bg-accent-dark z-[100] transition-all duration-150 ease-out"
+      :style="{ width: `${readingProgress}%` }"
+    ></div>
 
     <!-- Left drawer (List of all articles) -->
     <aside
-      :class="['fixed left-0 top-14 z-40 border-r overflow-y-auto transition-transform duration-300 shadow-sm bg-bg-elevated/95 dark:bg-bg-dark-elevated/95 backdrop-blur-md w-[260px] h-[calc(100vh-56px)] border-border/50 dark:border-border-dark/50', drawerOpen ? 'translate-x-0' : '-translate-x-full']"
+      :class="['fixed left-0 top-20 z-40 border-r overflow-y-auto apple-spring shadow-sm bg-bg-elevated/90 dark:bg-bg-dark-elevated/90 backdrop-blur-xl w-[260px] h-[calc(100vh-80px)] border-border/40 dark:border-border-dark/40', drawerOpen ? 'translate-x-0' : '-translate-x-full']"
     >
-      <div class="p-4 pt-6">
-        <p class="text-[10px] uppercase tracking-wider font-semibold mb-4 text-txt-muted dark:text-txt-dark-muted pl-3">文章导航</p>
+      <div class="p-4 pt-4">
+        <p class="text-[10px] uppercase tracking-wider font-semibold mb-3 text-txt-muted dark:text-txt-dark-muted pl-3">全站文章</p>
         <nav class="flex flex-col gap-1">
           <NuxtLink
             v-for="a in allArticles"
             :key="a.slug"
             :to="`/article/${a.slug}`"
-            class="block px-3 py-2 text-sm rounded-xl transition-all duration-200 leading-snug border border-transparent hover:bg-bg/40 dark:hover:bg-bg-dark/40"
+            class="block px-3 py-2 text-xs rounded-xl apple-spring-fast leading-snug border border-transparent hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
             :class="[
               a.slug === route.params.slug
-                ? 'text-accent dark:text-accent-dark bg-accent/10 dark:bg-accent-dark/10 font-semibold border-accent/10'
+                ? 'text-accent dark:text-accent-dark bg-accent/10 dark:bg-accent-dark/15 font-semibold'
                 : 'text-txt-secondary dark:text-txt-dark-secondary'
             ]"
           >
@@ -28,8 +33,8 @@
     <!-- Drawer toggle button -->
     <button
       @click="drawerOpen = !drawerOpen"
-      class="fixed z-50 w-10 h-10 rounded-xl border flex items-center justify-center transition-all duration-300 hover:scale-105 shadow-md bg-bg-elevated dark:bg-bg-dark-elevated border-border/80 dark:border-border-dark/80 text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark cursor-pointer"
-      :style="{ left: drawerOpen ? '276px' : '16px', top: '72px', transition: 'left 0.3s cubic-bezier(0.25, 0.8, 0.25, 1)' }"
+      class="fixed z-50 w-9 h-9 rounded-full apple-glass flex items-center justify-center apple-spring-fast hover:scale-105 shadow-md text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark cursor-pointer"
+      :style="{ left: drawerOpen ? '276px' : '16px', top: '80px', transition: 'left 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }"
       aria-label="Toggle navigation drawer"
     >
       <svg v-if="drawerOpen" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -78,11 +83,110 @@
       </div>
 
       <!-- Article content -->
-      <div class="max-w-4xl mx-auto px-6 py-10">
-        <article class="max-w-3xl mx-auto">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+        <article class="max-w-3xl mx-auto p-6 sm:p-10 md:p-12 rounded-[32px] bg-white dark:bg-[#1c1916] shadow-[0_12px_40px_-12px_rgba(0,0,0,0.07)] border border-border/70 dark:border-border-dark/70">
           <div v-if="article" class="animate-fade-in-up">
             <NotionRenderer v-if="article.contentJson" :blocks="parsedBlocks" />
             <div v-else class="prose-article" v-html="renderedContent"></div>
+
+            <!-- End of Essay Divider & Ceremony -->
+            <div class="mt-16 pt-10 border-t border-border/50 dark:border-border-dark/50">
+              <!-- Ceremony Badge -->
+              <div class="flex items-center justify-center gap-3 mb-8">
+                <span class="h-px w-10 sm:w-16 bg-border/60 dark:bg-border-dark/60"></span>
+                <span class="text-[11px] font-mono tracking-widest uppercase text-txt-muted dark:text-txt-dark-muted flex items-center gap-1.5 select-none">
+                  <span class="text-accent dark:text-accent-dark">✦</span>
+                  <span>END OF ESSAY</span>
+                  <span class="text-accent dark:text-accent-dark">✦</span>
+                </span>
+                <span class="h-px w-10 sm:w-16 bg-border/60 dark:bg-border-dark/60"></span>
+              </div>
+
+              <!-- Interactive Post-Article Action Deck -->
+              <div class="flex flex-wrap items-center justify-center gap-3 mb-10">
+                <!-- AI Ask Pill -->
+                <button
+                  @click="showAiChat = true"
+                  class="group inline-flex items-center gap-2 px-4 py-2 rounded-full border border-accent/25 dark:border-accent-dark/30 bg-accent/5 dark:bg-accent-dark/10 hover:bg-accent/10 dark:hover:bg-accent-dark/20 text-accent dark:text-accent-dark text-xs font-medium apple-spring-fast hover:scale-105 active:scale-95 cursor-pointer shadow-sm"
+                >
+                  <span class="text-sm group-hover:rotate-12 transition-transform duration-300">✨</span>
+                  <span>问 AI 精读助手</span>
+                  <span class="relative flex h-2 w-2">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-accent dark:bg-accent-dark"></span>
+                  </span>
+                </button>
+
+                <!-- Sponsor Pill -->
+                <button
+                  @click="showSponsorModal = true"
+                  class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-amber-500/25 dark:border-amber-400/30 bg-amber-500/5 dark:bg-amber-400/10 hover:bg-amber-500/10 dark:hover:bg-amber-400/20 text-amber-700 dark:text-amber-300 text-xs font-medium apple-spring-fast hover:scale-105 active:scale-95 cursor-pointer shadow-sm"
+                >
+                  <span class="text-sm">☕️</span>
+                  <span>投喂咖啡</span>
+                </button>
+
+                <!-- Share / Copy Link Pill -->
+                <button
+                  @click="copyArticleLink"
+                  class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-border/80 dark:border-border-dark/80 bg-bg-elevated/70 dark:bg-bg-dark-elevated/70 hover:bg-bg-elevated dark:hover:bg-bg-dark-elevated text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark text-xs font-medium apple-spring-fast hover:scale-105 active:scale-95 cursor-pointer shadow-sm"
+                >
+                  <svg v-if="copiedLink" class="w-3.5 h-3.5 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg v-else class="w-3.5 h-3.5 text-txt-muted dark:text-txt-dark-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                  <span>{{ copiedLink ? '链接已复制！' : '分享文章' }}</span>
+                </button>
+              </div>
+
+              <!-- Creative Commons Bento Card (CC BY-NC-SA 4.0) -->
+              <div class="rounded-2xl p-5 sm:p-6 bg-black/[0.02] dark:bg-white/[0.02] border border-border/70 dark:border-border-dark/70 relative overflow-hidden">
+                <div class="absolute -right-3 -bottom-4 font-mono font-black text-6xl text-txt/[0.03] dark:text-txt-dark/[0.04] select-none pointer-events-none">
+                  CC
+                </div>
+                <div class="relative z-10 flex flex-col gap-3">
+                  <div class="flex items-center justify-between pb-3 border-b border-border/40 dark:border-border-dark/40">
+                    <div class="flex items-center gap-2">
+                      <span class="w-2 h-2 rounded-full bg-accent dark:bg-accent-dark"></span>
+                      <span class="font-semibold text-xs text-txt dark:text-txt-dark">EchoGarden 知识共享声明</span>
+                    </div>
+                    <a
+                      href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-accent/10 dark:bg-accent-dark/15 text-accent dark:text-accent-dark hover:opacity-80 apple-spring-fast"
+                    >
+                      CC BY-NC-SA 4.0
+                    </a>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <div>
+                      <span class="text-txt-muted dark:text-txt-dark-muted">本文作者：</span>
+                      <span class="font-medium text-txt dark:text-txt-dark ml-1">Jiang</span>
+                    </div>
+                    <div>
+                      <span class="text-txt-muted dark:text-txt-dark-muted">发布时间：</span>
+                      <span class="font-mono text-txt dark:text-txt-dark ml-1">{{ formatDate(article.createdAt) }}</span>
+                    </div>
+                    <div class="sm:col-span-2 flex items-center justify-between gap-2 overflow-hidden pt-0.5">
+                      <div class="truncate text-xs">
+                        <span class="text-txt-muted dark:text-txt-dark-muted">本文链接：</span>
+                        <span class="font-mono text-txt dark:text-txt-dark ml-1 select-all underline decoration-dotted underline-offset-4 decoration-border dark:decoration-border-dark">{{ currentArticleUrl }}</span>
+                      </div>
+                      <button
+                        @click="copyArticleLink"
+                        class="shrink-0 px-2 py-0.5 rounded-lg border border-border/80 dark:border-border-dark/80 bg-white dark:bg-white/[0.05] hover:bg-black/[0.03] dark:hover:bg-white/[0.1] text-[11px] font-medium text-txt dark:text-txt-dark apple-spring-fast cursor-pointer flex items-center gap-1"
+                      >
+                        <svg v-if="copiedLink" class="w-3 h-3 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        <svg v-else class="w-3 h-3 text-txt-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        <span>{{ copiedLink ? '已复制' : '复制' }}</span>
+                      </button>
+                    </div>
+                  </div>
+                  <p class="text-[11px] text-txt-muted dark:text-txt-dark-muted leading-relaxed pt-1 border-t border-border/30 dark:border-border-dark/30">
+                    本作品采用知识共享署名-非商业性使用-相同方式共享 4.0 国际许可协议进行许可。自由转载-非商用-保持署名-相同方式共享。
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
           <!-- Content Skeleton -->
           <div v-else class="space-y-4 max-w-3xl mx-auto animate-pulse">
@@ -93,10 +197,64 @@
             <div class="h-4 bg-border/40 dark:bg-border-dark/40 rounded w-5/6"></div>
           </div>
         </article>
+
+        <!-- Previous / Next Article Bento Cards -->
+        <div v-if="article && allArticles.length > 1" class="max-w-3xl mx-auto mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Previous Article Card -->
+          <NuxtLink
+            v-if="prevArticle"
+            :to="`/article/${prevArticle.slug}`"
+            class="group p-5 rounded-2xl tonal-card border border-border/70 dark:border-border-dark/70 hover:border-accent/40 dark:hover:border-accent-dark/40 shadow-sm hover:shadow-md apple-spring-fast flex flex-col justify-between"
+          >
+            <div class="flex items-center gap-1.5 text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted uppercase tracking-wider mb-2">
+              <svg class="w-3.5 h-3.5 group-hover:-translate-x-1 apple-spring-fast" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+              <span>上一篇 · PREV</span>
+            </div>
+            <h4 class="font-serif text-sm font-semibold text-txt dark:text-txt-dark group-hover:text-accent dark:group-hover:text-accent-dark apple-spring-fast line-clamp-2 leading-snug">
+              {{ prevArticle.title }}
+            </h4>
+            <div class="mt-3 text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">
+              {{ formatDate(prevArticle.createdAt) }}
+            </div>
+          </NuxtLink>
+          <div
+            v-else
+            class="p-5 rounded-2xl border border-dashed border-border/50 dark:border-border-dark/50 bg-white/40 dark:bg-white/[0.01] flex flex-col justify-center items-start text-txt-muted dark:text-txt-dark-muted text-xs"
+          >
+            <span class="font-mono text-[11px] uppercase tracking-wider mb-1">🌱 起点</span>
+            <span>已经是最初的一篇啦</span>
+          </div>
+
+          <!-- Next Article Card -->
+          <NuxtLink
+            v-if="nextArticle"
+            :to="`/article/${nextArticle.slug}`"
+            class="group p-5 rounded-2xl tonal-card border border-border/70 dark:border-border-dark/70 hover:border-accent/40 dark:hover:border-accent-dark/40 shadow-sm hover:shadow-md apple-spring-fast flex flex-col justify-between text-right"
+          >
+            <div class="flex items-center justify-end gap-1.5 text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted uppercase tracking-wider mb-2">
+              <span>NEXT · 下一篇</span>
+              <svg class="w-3.5 h-3.5 group-hover:translate-x-1 apple-spring-fast" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </div>
+            <h4 class="font-serif text-sm font-semibold text-txt dark:text-txt-dark group-hover:text-accent dark:group-hover:text-accent-dark apple-spring-fast line-clamp-2 leading-snug">
+              {{ nextArticle.title }}
+            </h4>
+            <div class="mt-3 text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">
+              {{ formatDate(nextArticle.createdAt) }}
+            </div>
+          </NuxtLink>
+          <NuxtLink
+            v-else
+            to="/"
+            class="group p-5 rounded-2xl border border-dashed border-border/60 dark:border-border-dark/60 hover:border-accent/40 dark:hover:border-accent-dark/40 bg-white/40 dark:bg-white/[0.01] flex flex-col justify-center items-end text-txt-secondary dark:text-txt-dark-secondary hover:text-accent dark:hover:text-accent-dark apple-spring-fast text-xs"
+          >
+            <span class="font-mono text-[11px] uppercase tracking-wider mb-1">🚀 探索</span>
+            <span>已读完最新篇，去首页逛逛 →</span>
+          </NuxtLink>
+        </div>
       </div>
 
       <!-- TOC fixed to right edge -->
-      <aside class="hidden lg:block fixed right-0 top-14 w-56 overflow-y-auto border-l border-border/40 dark:border-border-dark/40 bg-bg/40 dark:bg-bg-dark/40 backdrop-blur-sm h-[calc(100vh-56px-120px)]" v-if="headings.length > 0">
+      <aside class="hidden lg:block fixed right-0 top-20 w-56 overflow-y-auto border-l border-border/40 dark:border-border-dark/40 bg-bg/40 dark:bg-bg-dark/40 backdrop-blur-sm h-[calc(100vh-80px-120px)]" v-if="headings.length > 0">
         <div class="p-4 pt-8">
           <p class="text-[10px] uppercase tracking-wider font-semibold mb-4 text-txt-muted dark:text-txt-dark-muted pl-3">本页目录</p>
           <nav class="flex flex-col gap-0.5">
@@ -301,6 +459,9 @@
         </div>
       </div>
     </Transition>
+
+    <!-- Sponsor Modal -->
+    <SponsorModal v-model="showSponsorModal" />
   </div>
 </template>
 
@@ -332,6 +493,17 @@ const parsedBlocks = computed(() => {
 const headings = ref([])
 const activeHeading = ref('')
 const showBackTop = ref(false)
+const readingProgress = ref(0)
+
+function handleScroll() {
+  if (!process.client) return
+  const scrollTop = window.scrollY || document.documentElement.scrollTop
+  const docHeight = document.documentElement.scrollHeight - window.innerHeight
+  if (docHeight > 0) {
+    readingProgress.value = Math.min(100, Math.max(0, (scrollTop / docHeight) * 100))
+  }
+}
+
 const drawerOpen = useState('drawerOpen', () => {
   if (process.client) {
     const saved = localStorage.getItem('drawerOpen')
@@ -345,6 +517,62 @@ watch(drawerOpen, (val) => {
 })
 
 const showAiChat = ref(false)
+const showSponsorModal = ref(false)
+const copiedLink = ref(false)
+
+const currentArticleUrl = computed(() => {
+  if (process.client) {
+    return window.location.href
+  }
+  return `/article/${route.params.slug}`
+})
+
+const currentIndex = computed(() => {
+  if (!article.value || !allArticles.value.length) return -1
+  return allArticles.value.findIndex(a => a.slug === article.value.slug || a.id === article.value.id)
+})
+
+const prevArticle = computed(() => {
+  if (currentIndex.value > 0) {
+    return allArticles.value[currentIndex.value - 1]
+  }
+  return null
+})
+
+const nextArticle = computed(() => {
+  if (currentIndex.value >= 0 && currentIndex.value < allArticles.value.length - 1) {
+    return allArticles.value[currentIndex.value + 1]
+  }
+  return null
+})
+
+function copyArticleLink() {
+  if (!process.client) return
+  const url = window.location.href
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(url).then(() => {
+      copiedLink.value = true
+      setTimeout(() => { copiedLink.value = false }, 2200)
+    }).catch(() => fallbackCopy(url))
+  } else {
+    fallbackCopy(url)
+  }
+}
+
+function fallbackCopy(text) {
+  try {
+    const dummy = document.createElement('input')
+    document.body.appendChild(dummy)
+    dummy.value = text
+    dummy.select()
+    document.execCommand('copy')
+    document.body.removeChild(dummy)
+    copiedLink.value = true
+    setTimeout(() => { copiedLink.value = false }, 2200)
+  } catch (err) {
+    console.error('Copy failed', err)
+  }
+}
 const aiMessages = ref([])
 const aiInput = ref('')
 const aiTyping = ref(false)
@@ -537,11 +765,22 @@ function renderMarkdown(text) {
   return text ? marked.parse(text) : ''
 }
 
-onMounted(async () => {
-  window.addEventListener('scroll', onScroll)
-  
-  // Load chat history for this specific article
-  const saved = localStorage.getItem(`echogarden_article_history_${route.params.slug}`)
+async function loadArticle(slug) {
+  if (!slug) return
+  try {
+    const res = await fetch(`${apiBase}/articles/${slug}`)
+    if (res.ok) {
+      article.value = await res.json()
+      renderedContent.value = renderMarkdownToHtml(article.value.content || '')
+    }
+  } catch (e) {
+    console.error('加载文章失败:', e)
+  }
+}
+
+function loadChatHistory(slug) {
+  if (!process.client) return
+  const saved = localStorage.getItem(`echogarden_article_history_${slug}`)
   if (saved) {
     try {
       let parsed = JSON.parse(saved)
@@ -554,18 +793,24 @@ onMounted(async () => {
       aiMessages.value = parsed
     } catch (e) {
       console.error('Failed to parse article chat history', e)
+      aiMessages.value = []
     }
+  } else {
+    aiMessages.value = []
   }
+}
+
+onMounted(async () => {
+  window.addEventListener('scroll', handleScroll, { passive: true })
+  handleScroll()
+  
+  loadChatHistory(route.params.slug)
   
   try {
-    const [articleRes, listRes] = await Promise.all([
-      fetch(`${apiBase}/articles/${route.params.slug}`),
+    const [_, listRes] = await Promise.all([
+      loadArticle(route.params.slug),
       fetch(`${apiBase}/articles`)
     ])
-    if (articleRes.ok) {
-      article.value = await articleRes.json()
-      renderedContent.value = renderMarkdownToHtml(article.value.content || '')
-    }
     if (listRes.ok) {
       const data = await listRes.json()
       allArticles.value = (data.articles || []).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
@@ -577,30 +822,21 @@ watch(aiMessages, (newVal) => {
   localStorage.setItem(`echogarden_article_history_${route.params.slug}`, JSON.stringify(newVal))
 }, { deep: true })
 
-watch(() => route.params.slug, (newSlug) => {
+watch(() => route.params.slug, async (newSlug) => {
   if (newSlug) {
-    const saved = localStorage.getItem(`echogarden_article_history_${newSlug}`)
-    if (saved) {
-      try {
-        let parsed = JSON.parse(saved)
-        if (parsed.length > 0) {
-          const lastMsg = parsed[parsed.length - 1]
-          if (lastMsg.role === 'assistant' && (!lastMsg.text || !lastMsg.text.trim())) {
-            parsed.pop()
-          }
-        }
-        aiMessages.value = parsed
-      } catch (e) {
-        console.error('Failed to parse article chat history', e)
-        aiMessages.value = []
-      }
-    } else {
-      aiMessages.value = []
+    if (process.client) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      readingProgress.value = 0
     }
+    loadChatHistory(newSlug)
+    await loadArticle(newSlug)
   }
 })
 
 onBeforeUnmount(() => {
+  if (process.client) {
+    window.removeEventListener('scroll', handleScroll)
+  }
   if (activeAbortController) {
     activeAbortController.abort()
   }

@@ -12,6 +12,14 @@
   --accent-hover: #4A6043;
   --accent-light: #EDF2EB;
   --border: #E8E2DA;
+
+  /* pi.dev Authentic Micro-Grid System (Whisper-faint 4px minor / 20px major) */
+  --page-grid-cell: 20px;
+  --grid-gap: 4px;
+  --page-grid-minor: rgba(37, 47, 61, 0.016);
+  --page-grid-major: rgba(37, 47, 61, 0.042);
+  --page-grid-cross: rgba(91, 117, 83, 0.11);
+  --page-vignette-overlay: rgba(250, 248, 245, 0.5);
 }
 
 .dark {
@@ -24,6 +32,14 @@
   --accent-hover: #8BAA82;
   --accent-light: #1E2A1B;
   --border: #2A2723;
+
+  /* pi.dev Dark Theme Blueprint Grid (Subtle low-contrast) */
+  --page-grid-cell: 20px;
+  --grid-gap: 4px;
+  --page-grid-minor: rgba(255, 255, 255, 0.010);
+  --page-grid-major: rgba(255, 255, 255, 0.026);
+  --page-grid-cross: rgba(122, 154, 112, 0.12);
+  --page-vignette-overlay: rgba(20, 18, 16, 0.6);
 }
 
 /* ==========================================================================
@@ -77,13 +93,61 @@
 @layer base {
   body {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Inter", sans-serif;
-    background: var(--bg);
     color: var(--text);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     font-feature-settings: "palt" 1;
     letter-spacing: -0.011em;
+    min-height: 100vh;
+    background-color: var(--bg);
+    position: relative;
+  }
+
+  /* pi.dev Layer 1: Fixed 4px/20px Graph Paper Blueprint Grid */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background-color: var(--bg);
+    background-image:
+      /* 4px Minor Millimeter Grid */
+      linear-gradient(var(--page-grid-minor) 1px, transparent 1px),
+      linear-gradient(to right, var(--page-grid-minor) 1px, transparent 1px),
+      /* 20px Major Grid (Every 5 minor cells) */
+      linear-gradient(var(--page-grid-major) 1px, transparent 1px),
+      linear-gradient(to right, var(--page-grid-major) 1px, transparent 1px),
+      /* Crosshairs at 20px major intersections */
+      radial-gradient(circle, var(--page-grid-cross) 0.8px, transparent 0.8px);
+    background-size:
+      var(--grid-gap) var(--grid-gap),
+      var(--grid-gap) var(--grid-gap),
+      var(--page-grid-cell) var(--page-grid-cell),
+      var(--page-grid-cell) var(--page-grid-cell),
+      var(--page-grid-cell) var(--page-grid-cell);
+    background-position:
+      0 0,
+      0 0,
+      0 0,
+      0 0,
+      -1px -1px;
+  }
+
+  /* pi.dev Layer 2: Vignette Depth & Ambient Light Diffuser */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+      circle at 50% 160px,
+      transparent 15%,
+      var(--page-vignette-overlay) 65%,
+      var(--bg) 100%
+    );
   }
 
   ::selection {
@@ -257,6 +321,151 @@
   animation: darkPulseGlow 3s infinite;
 }
 
+/* ==========================================================================
+   Apple (iOS/macOS) & Google (Material 3) Hybrid Design System
+   ========================================================================== */
+
+/* Apple Ultra-thin Frosted Glass with Specular Highlight */
+.apple-glass {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 10px 32px -8px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.02), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.dark .apple-glass {
+  background: rgba(26, 23, 20, 0.78);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 32px -8px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Apple Spring Physics Timing */
+.apple-spring {
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.apple-spring-fast {
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Apple & Google Tonal Card with Isolation Halo & Ambient Glow */
+.tonal-card {
+  position: relative;
+  background: #FFFFFF;
+  border-radius: 1.75rem; /* 28px squircle */
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid rgba(232, 226, 218, 0.75);
+  box-shadow: 
+    0 0 0 1px rgba(255, 255, 255, 0.9),
+    0 2px 4px rgba(0, 0, 0, 0.02),
+    0 12px 28px -6px rgba(0, 0, 0, 0.04);
+}
+
+.dark .tonal-card {
+  background: #1b1916;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 
+    0 0 0 1px rgba(255, 255, 255, 0.03),
+    0 2px 4px rgba(0, 0, 0, 0.2),
+    0 12px 30px -6px rgba(0, 0, 0, 0.45);
+}
+
+.tonal-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 
+    0 0 0 1px rgba(91, 117, 83, 0.35),
+    0 20px 40px -12px rgba(91, 117, 83, 0.16),
+    0 4px 8px rgba(0, 0, 0, 0.03);
+  border-color: rgba(91, 117, 83, 0.4);
+}
+
+.dark .tonal-card:hover {
+  box-shadow: 
+    0 0 0 1px rgba(122, 154, 112, 0.35),
+    0 20px 40px -12px rgba(0, 0, 0, 0.6),
+    0 0 25px rgba(122, 154, 112, 0.18);
+  border-color: rgba(122, 154, 112, 0.45);
+}
+
+/* Google-Style Intelligent Interactive Search Capsule */
+.google-search-pill {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border-radius: 9999px;
+  border: 1px solid rgba(232, 226, 218, 0.85);
+  box-shadow: 
+    0 0 0 1px rgba(255, 255, 255, 0.9),
+    0 8px 24px -4px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark .google-search-pill {
+  background: rgba(27, 24, 21, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 
+    0 0 0 1px rgba(255, 255, 255, 0.04),
+    0 8px 24px -4px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.google-search-pill:focus-within {
+  border-color: var(--accent);
+  box-shadow: 
+    0 0 0 1px var(--accent),
+    0 16px 36px -10px rgba(91, 117, 83, 0.22), 
+    0 0 0 4px rgba(91, 117, 83, 0.14);
+  transform: translateY(-2px);
+}
+
+.dark .google-search-pill:focus-within {
+  border-color: var(--accent);
+  box-shadow: 
+    0 0 0 1px var(--accent),
+    0 16px 36px -10px rgba(122, 154, 112, 0.3), 
+    0 0 0 4px rgba(122, 154, 112, 0.16);
+  transform: translateY(-2px);
+}
+
+/* iOS-Style Segmented Control Tray with Frosted Isolation */
+.ios-segmented-tray {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 9999px;
+  padding: 4px;
+  border: 1px solid rgba(232, 226, 218, 0.8);
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.04);
+}
+
+.dark .ios-segmented-tray {
+  background: rgba(28, 25, 22, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.35);
+}
+
+/* Subtle Interactive Chip with Glass Backdrop */
+.apple-chip {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+.dark .apple-chip {
+  background: rgba(30, 27, 24, 0.88);
+}
+.apple-chip:hover {
+  transform: translateY(-1px) scale(1.02);
+}
+.apple-chip:active {
+  transform: scale(0.97);
+}
+
 /* Utility for glassmorphic elements */
 .glassmorphism {
   background: rgba(255, 255, 255, 0.7);
@@ -288,4 +497,21 @@
 }
 .dark .hover-card-premium:hover {
   box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.3);
+}
+
+/* ==========================================================================
+   moejue.cn Style: Circular Wave Theme Sweep Transition
+   ========================================================================== */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
 }

@@ -1,18 +1,18 @@
 <template>
-  <div class="relative flex flex-col bg-bg dark:bg-bg-dark h-[calc(100vh-56px)] overflow-hidden transition-colors duration-300">
-    <!-- Header with clear action -->
-    <div class="flex items-center justify-between px-6 py-3 border-b border-border/40 dark:border-border-dark/40 bg-bg/85 dark:bg-bg-dark/85 backdrop-blur-md z-10">
-      <div class="flex items-center gap-2">
+  <div class="relative flex flex-col bg-transparent h-[calc(100vh-80px)] overflow-hidden transition-colors duration-300">
+    <!-- Header with clear action: Transparent flow without blocking background grid -->
+    <div class="w-full max-w-3xl mx-auto px-6 py-2.5 flex items-center justify-between z-10">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium bg-accent/10 dark:bg-accent-dark/15 text-accent dark:text-accent-dark border border-accent/20 dark:border-accent-dark/20 shadow-xs">
         <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark animate-pulse"></span>
-        <span class="text-xs font-mono font-bold tracking-widest text-txt-secondary dark:text-txt-dark-secondary">AI MENTOR</span>
+        <span>AI MENTOR · 全站文章分身</span>
       </div>
       <button
         v-if="messages.length > 0"
         @click="clearHistory"
-        class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs border border-border dark:border-border-dark hover:border-red-400 dark:hover:border-red-500 hover:text-red-500 dark:hover:text-red-400 bg-bg-elevated/40 dark:bg-bg-dark-elevated/40 hover:bg-red-500/5 transition-premium cursor-pointer shadow-sm"
+        class="apple-chip flex items-center gap-1.5 px-3 py-1 rounded-full text-xs border border-border/60 dark:border-border-dark/60 hover:border-red-400 dark:hover:border-red-500 hover:text-red-500 dark:hover:text-red-400 bg-white/70 dark:bg-bg-dark-elevated/70 backdrop-blur-md cursor-pointer shadow-xs"
         title="清空对话历史"
       >
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="3 6 5 6 21 6"></polyline>
           <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
           <line x1="10" y1="11" x2="10" y2="17"></line>
@@ -87,46 +87,48 @@
       </svg>
     </button>
 
-    <!-- Input Area -->
-    <div class="border-t border-border/60 dark:border-border-dark/60 bg-bg/90 dark:bg-bg-dark/90 backdrop-blur-md px-6 py-4">
-      <div class="max-w-3xl mx-auto flex gap-3 items-end relative">
-        <textarea
-          v-model="input"
-          @keydown.enter.exact.prevent="handleSend"
-          :disabled="typing"
-          placeholder="输入您的问题（按 Enter 发送）..."
-          ref="inputRef"
-          rows="1"
-          class="flex-1 px-4 py-3 rounded-2xl text-sm outline-none border border-border/80 dark:border-border-dark/80 bg-bg-elevated dark:bg-bg-dark-elevated text-txt dark:text-txt-dark focus:border-accent dark:focus:border-accent-dark focus:ring-1 focus:ring-accent/20 dark:focus:ring-accent-dark/20 resize-none shadow-sm transition-all duration-200 h-[48px] max-h-32 py-[11px] overflow-y-hidden"
-          @input="autoResize"
-        ></textarea>
+    <!-- Floating Google Gemini / Apple Dynamic Island Input Deck -->
+    <div class="px-4 pb-4 pt-2">
+      <div class="max-w-3xl mx-auto">
+        <div class="apple-glass rounded-[28px] p-2 pl-5 flex items-end gap-3 shadow-xl">
+          <textarea
+            v-model="input"
+            @keydown.enter.exact.prevent="handleSend"
+            :disabled="typing"
+            placeholder="问 AI 导师关于文章的一切... (Enter 发送)"
+            ref="inputRef"
+            rows="1"
+            class="flex-1 bg-transparent text-sm outline-none border-none text-txt dark:text-txt-dark placeholder:text-txt-muted dark:placeholder:text-txt-dark-muted resize-none h-[42px] max-h-32 py-[10px] overflow-y-hidden"
+            @input="autoResize"
+          ></textarea>
 
-        <!-- Send Button / Stop Button -->
-        <button
-          v-if="!typing"
-          @click="handleSend"
-          :disabled="!input.trim()"
-          class="w-12 h-12 rounded-2xl bg-accent dark:bg-accent-dark hover:opacity-90 active:scale-95 text-white flex items-center justify-center transition-premium shadow-md disabled:bg-border/60 dark:disabled:bg-border-dark/60 disabled:text-txt-muted/50 disabled:shadow-none disabled:pointer-events-none cursor-pointer"
-          aria-label="Send message"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="transform -rotate-45 translate-x-[2px] -translate-y-[2px]">
-            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
-          </svg>
-        </button>
-        <button
-          v-else
-          @click="stopTyping"
-          class="w-12 h-12 rounded-2xl border border-border/80 dark:border-border-dark/80 bg-bg-elevated dark:bg-bg-dark-elevated hover:bg-bg-elevated/80 dark:hover:bg-bg-dark-elevated/80 text-accent dark:text-accent-dark flex items-center justify-center transition-premium shadow-sm cursor-pointer"
-          aria-label="Stop typing"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-            <rect x="6" y="6" width="12" height="12" rx="2"/>
-          </svg>
-        </button>
+          <!-- Send Button / Stop Button -->
+          <button
+            v-if="!typing"
+            @click="handleSend"
+            :disabled="!input.trim()"
+            class="w-10 h-10 rounded-full bg-accent dark:bg-accent-dark hover:opacity-90 active:scale-95 text-white flex items-center justify-center apple-spring-fast shadow-md disabled:bg-black/10 dark:disabled:bg-white/10 disabled:text-txt-muted/50 disabled:shadow-none disabled:pointer-events-none cursor-pointer flex-shrink-0"
+            aria-label="Send message"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
+            </svg>
+          </button>
+          <button
+            v-else
+            @click="stopTyping"
+            class="w-10 h-10 rounded-full bg-red-500/10 dark:bg-red-500/20 text-red-500 flex items-center justify-center apple-spring-fast cursor-pointer flex-shrink-0"
+            aria-label="Stop typing"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="6" width="12" height="12" rx="2"/>
+            </svg>
+          </button>
+        </div>
+        <p class="text-center text-[10px] font-mono mt-2 text-txt-muted dark:text-txt-dark-muted">
+          EchoGarden AI · 由全站文章知识库驱动 · 回答仅供参考
+        </p>
       </div>
-      <p class="max-w-3xl mx-auto text-center text-[10px] uppercase tracking-wider font-mono mt-3.5 text-txt-muted dark:text-txt-dark-muted">
-        Powered by EchoGarden AI · Content is generated by AI and for reference only
-      </p>
     </div>
 
     <!-- Custom Clear Confirmation Modal -->
@@ -347,6 +349,15 @@ onMounted(() => {
     }
   }
   scrollToBottom()
+
+  // Handle query parameter 'q' from homepage search capsule
+  const route = useRoute()
+  const q = route.query.q
+  if (q && typeof q === 'string' && q.trim()) {
+    nextTick(() => {
+      sendMessage(q.trim())
+    })
+  }
 })
 
 onBeforeUnmount(() => {

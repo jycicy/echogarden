@@ -1,20 +1,23 @@
 <template>
-  <div class="max-w-5xl mx-auto px-6 pt-20 pb-24">
+  <div class="max-w-5xl mx-auto px-6 pt-4 pb-24">
     <!-- Header -->
-    <header class="mb-12 animate-fade-in-up">
+    <header class="mb-10 animate-fade-in-up">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium mb-4 bg-accent/10 dark:bg-accent-dark/15 text-accent dark:text-accent-dark">
+        <span>ARCHIVE · 文章沉淀库</span>
+      </div>
       <h1 class="font-serif text-3.5xl font-bold mb-3 text-txt dark:text-txt-dark">所有文章</h1>
       <p class="text-txt-secondary dark:text-txt-dark-secondary font-serif italic">记录代码、系统设计与思想的微观回声</p>
     </header>
 
-    <!-- Tag filter -->
-    <div class="flex flex-wrap gap-2.5 mb-10 animate-fade-in-up animate-delay-100" v-if="allTags.length">
+    <!-- Tag filter: iOS Segmented Tray -->
+    <div class="ios-segmented-tray inline-flex flex-wrap items-center gap-1 mb-10 animate-fade-in-up" v-if="allTags.length">
       <button
         @click="selectedTag = ''"
-        class="px-4 py-1.5 text-xs rounded-full border font-medium transition-all duration-300 cursor-pointer"
+        class="px-4 py-1.5 text-xs font-medium rounded-full apple-spring-fast cursor-pointer"
         :class="[
           selectedTag === ''
-            ? 'bg-txt dark:bg-txt-dark border-txt dark:border-txt-dark text-bg dark:text-bg-dark shadow-sm'
-            : 'bg-transparent border-border dark:border-border-dark hover:border-txt-secondary dark:hover:border-txt-dark-secondary text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'
+            ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm font-semibold'
+            : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'
         ]"
       >
         全部
@@ -23,11 +26,11 @@
         v-for="tag in allTags"
         :key="tag"
         @click="selectedTag = selectedTag === tag ? '' : tag"
-        class="px-4 py-1.5 text-xs rounded-full border font-medium transition-all duration-300 cursor-pointer"
+        class="px-4 py-1.5 text-xs font-medium rounded-full apple-spring-fast cursor-pointer"
         :class="[
           selectedTag === tag
-            ? 'bg-txt dark:bg-txt-dark border-txt dark:border-txt-dark text-bg dark:text-bg-dark shadow-sm'
-            : 'bg-transparent border-border dark:border-border-dark hover:border-txt-secondary dark:hover:border-txt-dark-secondary text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'
+            ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm font-semibold'
+            : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'
         ]"
       >
         {{ tag }}

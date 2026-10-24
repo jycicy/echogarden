@@ -1,18 +1,50 @@
 <template>
-  <div class="min-h-screen bg-bg dark:bg-bg-dark text-txt dark:text-txt-dark font-sans transition-colors duration-300 flex flex-col">
-    <!-- Nav -->
-    <nav class="fixed top-0 left-0 right-0 z-50 bg-bg/75 dark:bg-bg-dark/75 backdrop-blur-md border-b border-border/50 dark:border-border-dark/50 shadow-sm transition-all duration-300">
-      <div class="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
-        <NuxtLink to="/" class="font-serif text-lg font-semibold tracking-tight text-txt dark:text-txt-dark flex items-center gap-1 group transition-colors duration-200">
-          <span>Echo</span><span class="text-accent dark:text-accent-dark group-hover:opacity-80 transition-opacity">Garden</span>
+  <div class="min-h-screen bg-transparent text-txt dark:text-txt-dark font-sans transition-colors duration-300 flex flex-col relative selection:bg-accent/20 selection:text-accent dark:selection:text-accent-dark">
+    <!-- Ambient Background Light Orb -->
+    <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] h-[320px] bg-gradient-to-b from-accent/10 via-accent/5 to-transparent dark:from-accent-dark/8 dark:via-accent-dark/3 dark:to-transparent blur-3xl pointer-events-none -z-10"></div>
+
+    <!-- Apple-style Floating Island Navigation Capsule -->
+    <header class="fixed top-4 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
+      <nav class="pointer-events-auto w-full max-w-4xl h-14 rounded-full apple-glass px-4 md:px-6 flex items-center justify-between apple-spring">
+        <!-- Logo -->
+        <NuxtLink to="/" class="flex items-center gap-2 group">
+          <div class="w-7 h-7 rounded-full bg-accent/15 dark:bg-accent-dark/20 flex items-center justify-center text-accent dark:text-accent-dark group-hover:scale-110 apple-spring-fast">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
+              <path d="M12 12 2.1 12a10.1 10.1 0 0 0 9.9 10"></path>
+            </svg>
+          </div>
+          <div class="font-serif text-base font-semibold tracking-tight text-txt dark:text-txt-dark flex items-center">
+            <span>Echo</span>
+            <span class="text-accent dark:text-accent-dark font-sans font-bold ml-0.5">Garden</span>
+          </div>
         </NuxtLink>
 
-        <div class="flex items-center gap-6">
-          <NuxtLink to="/" class="nav-link">首页</NuxtLink>
-          <NuxtLink to="/chat" class="nav-link">AI 导师</NuxtLink>
+        <!-- Center Nav Links: iOS Pill Style -->
+        <div class="flex items-center gap-1 bg-black/[0.03] dark:bg-white/[0.04] p-1 rounded-full border border-black/[0.04] dark:border-white/[0.04]">
+          <NuxtLink
+            to="/"
+            class="px-4 py-1.5 text-xs font-medium rounded-full apple-spring-fast"
+            :class="route.path === '/' ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm' : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
+          >
+            首页
+          </NuxtLink>
+          <NuxtLink
+            to="/chat"
+            class="px-4 py-1.5 text-xs font-medium rounded-full flex items-center gap-1.5 apple-spring-fast"
+            :class="route.path === '/chat' ? 'bg-white dark:bg-bg-dark-elevated text-accent dark:text-accent-dark shadow-sm font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark animate-pulse"></span>
+            AI 导师
+          </NuxtLink>
+        </div>
+
+        <!-- Right: Actions -->
+        <div class="flex items-center gap-3">
+          <!-- Dark mode toggle with circular sweep wave animation -->
           <button
-            @click="toggleDark"
-            class="w-8 h-8 flex items-center justify-center rounded-lg border border-transparent hover:border-border/60 dark:hover:border-border-dark/60 hover:bg-bg-elevated/40 dark:hover:bg-bg-dark-elevated/40 transition-all duration-300 text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark"
+            @click="toggleTheme($event)"
+            class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.08] apple-spring-fast text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark cursor-pointer"
             aria-label="Toggle dark mode"
           >
             <svg v-if="isDark" class="w-4 h-4 transform rotate-0 hover:rotate-45 transition-transform duration-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -23,66 +55,34 @@
             </svg>
           </button>
 
-          <!-- User Profile -->
-          <div class="flex items-center gap-2.5 pl-4 border-l border-border/60 dark:border-border-dark/60">
+          <!-- User Avatar Pill with Clickable Sponsor Action -->
+          <button
+            @click="showSponsor = true"
+            class="flex items-center gap-2 pl-2 border-l border-border/50 dark:border-border-dark/50 hover:opacity-80 apple-spring-fast cursor-pointer"
+            title="查看博主赞赏 / 投喂"
+          >
             <div class="relative flex-shrink-0">
-              <img src="/avatar.jpg" alt="jycicy avatar" class="w-7 h-7 rounded-full object-cover border border-accent/20 dark:border-accent-dark/20" />
-              <span class="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-accent dark:bg-accent-dark border border-bg dark:border-bg-dark"></span>
+              <img src="/avatar.jpg" alt="jycicy avatar" class="w-7 h-7 rounded-full object-cover ring-2 ring-accent/20 dark:ring-accent-dark/30" />
+              <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-accent dark:bg-accent-dark ring-2 ring-bg dark:ring-bg-dark"></span>
             </div>
-            <span class="text-xs font-semibold text-txt-secondary dark:text-txt-dark-secondary font-mono tracking-wider">jycicy</span>
-          </div>
+            <span class="hidden sm:inline-block text-xs font-semibold text-txt-secondary dark:text-txt-dark-secondary font-mono tracking-wide">jycicy</span>
+          </button>
         </div>
-      </div>
-    </nav>
+      </nav>
+    </header>
 
-    <!-- Content (no footer) -->
-    <main class="pt-14 flex-1">
+    <!-- Content (No Footer for clean reading & full-height app) -->
+    <main class="pt-20 flex-1">
       <slot />
     </main>
+
+    <!-- Global Sponsor Modal -->
+    <SponsorModal v-model="showSponsor" />
   </div>
 </template>
 
 <script setup>
-const colorMode = useColorMode()
-const isDark = computed(() => colorMode.value === 'dark')
-const toggleDark = () => {
-  colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark'
-}
+const route = useRoute()
+const showSponsor = ref(false)
+const { isDark, toggleTheme } = useThemeToggle()
 </script>
-
-<style scoped>
-.nav-link {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-  text-decoration: none;
-  transition: all 0.2s ease;
-  position: relative;
-  padding: 0.25rem 0;
-}
-.nav-link::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 1px;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: right;
-  transition: transform 0.25s ease-out;
-}
-.nav-link:hover {
-  color: var(--text);
-}
-.nav-link:hover::after {
-  transform: scaleX(1);
-  transform-origin: left;
-}
-.router-link-exact-active {
-  color: var(--accent);
-  font-weight: 500;
-}
-.router-link-exact-active::after {
-  transform: scaleX(1);
-}
-</style>

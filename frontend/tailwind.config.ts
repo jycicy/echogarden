@@ -40,8 +40,17 @@ export default <Config>{
       },
       fontFamily: {
         serif: ['"Source Serif 4"', 'Georgia', '"Noto Serif SC"', 'serif'],
-        sans: ['Inter', '"Inter"', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', '"Fira Code"', 'monospace']
+        sans: [
+          '-apple-system',
+          'BlinkMacSystemFont',
+          '"SF Pro Text"',
+          '"SF Pro Display"',
+          '"PingFang SC"',
+          '"Hiragino Sans GB"',
+          'Inter',
+          'sans-serif'
+        ],
+        mono: ['"SF Mono"', '"JetBrains Mono"', '"Fira Code"', 'monospace']
       }
     }
   },

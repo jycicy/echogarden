@@ -36,3 +36,4 @@ Thumbs.db
 # Local storage and temporary files
 backend/static/images/*
 !backend/static/images/.gitkeep
+docker-dist/*.tar

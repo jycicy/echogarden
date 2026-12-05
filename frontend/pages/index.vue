@@ -23,7 +23,7 @@
 
         <!-- Google × Apple Smart Interactive AI & Search Capsule -->
         <div class="w-full max-w-2xl mb-5">
-          <form @submit.prevent="handleQuickAsk" class="google-search-pill p-2 pl-5 flex items-center gap-3">
+          <form @submit.prevent="handleQuickAsk" class="google-search-pill p-2 pl-5 flex items-center gap-2.5 sm:gap-3">
             <svg class="w-5 h-5 text-accent dark:text-accent-dark flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
               <path d="M12 12 2.1 12a10.1 10.1 0 0 0 9.9 10"></path>
@@ -31,12 +31,29 @@
             <input
               v-model="searchQuery"
               type="text"
-              placeholder="向全站 AI 导师提问，或搜索文章..."
-              class="flex-1 bg-transparent border-none outline-none text-sm text-txt dark:text-txt-dark placeholder:text-txt-muted dark:placeholder:text-txt-dark-muted"
+              placeholder="向全站 AI 导师提问，或实时筛选文章..."
+              class="flex-1 min-w-0 bg-transparent border-none outline-none text-sm text-txt dark:text-txt-dark placeholder:text-txt-muted dark:placeholder:text-txt-dark-muted"
             />
+            <span
+              v-if="searchQuery.trim() && !pending"
+              class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono bg-accent/10 dark:bg-accent-dark/15 text-accent dark:text-accent-dark shrink-0"
+            >
+              匹配 {{ filteredArticles.length }} 篇
+            </span>
+            <button
+              v-if="searchQuery"
+              type="button"
+              @click="searchQuery = ''"
+              class="w-6 h-6 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-txt-muted dark:text-txt-dark-muted hover:text-txt dark:hover:text-txt-dark flex items-center justify-center apple-spring-fast cursor-pointer shrink-0"
+              aria-label="清空输入"
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
             <button
               type="submit"
-              class="px-4 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast shadow-sm flex items-center gap-1.5 cursor-pointer"
+              class="px-4 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0"
             >
               <span>问导师</span>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -118,11 +135,16 @@
 
             <div>
               <div class="flex items-center justify-between gap-2 mb-6">
-                <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-accent dark:text-accent-dark bg-accent/10 dark:bg-accent-dark/15 px-3 py-1 rounded-full border border-accent/20 dark:border-accent-dark/25">
-                  <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark"></span>
-                  最新发布
-                </span>
-                <span class="text-xs text-txt-muted dark:text-txt-dark-muted font-mono">{{ formatDate(filteredArticles[0].createdAt) }}</span>
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-accent dark:text-accent-dark bg-accent/10 dark:bg-accent-dark/15 px-3 py-1 rounded-full border border-accent/20 dark:border-accent-dark/25">
+                    <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark"></span>
+                    {{ filteredArticles[0].isPinned ? '置顶推荐' : '最新发布' }}
+                  </span>
+                  <span v-if="filteredArticles[0].readingTime" class="text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">
+                    {{ filteredArticles[0].readingTime }} min read
+                  </span>
+                </div>
+                <span class="text-xs text-txt-muted dark:text-txt-dark-muted font-mono">{{ formatDate(filteredArticles[0].publishedAt || filteredArticles[0].createdAt) }}</span>
               </div>
 
               <h2 class="font-serif text-2xl sm:text-3xl font-bold leading-snug mb-4 text-txt dark:text-txt-dark group-hover:text-accent dark:group-hover:text-accent-dark apple-spring-fast">
@@ -184,7 +206,7 @@
                   {{ article.tags[0] }}
                 </span>
                 <span v-else class="text-[10px] text-txt-muted dark:text-txt-dark-muted font-mono">沉淀</span>
-                <span class="text-xs text-txt-muted dark:text-txt-dark-muted font-mono">{{ formatDate(article.createdAt) }}</span>
+                <span class="text-xs text-txt-muted dark:text-txt-dark-muted font-mono">{{ formatDate(article.publishedAt || article.createdAt) }}</span>
               </div>
 
               <h4 class="font-serif text-lg font-bold leading-snug text-txt dark:text-txt-dark group-hover:text-accent dark:group-hover:text-accent-dark apple-spring-fast mb-2.5">
@@ -205,8 +227,26 @@
       </div>
     </section>
 
+    <!-- Loading Skeleton State -->
+    <section class="max-w-5xl mx-auto px-6 animate-pulse" v-else-if="pending">
+      <div class="grid lg:grid-cols-12 gap-6 mb-8 items-stretch">
+        <div class="lg:col-span-7 tonal-card p-7 sm:p-9 h-72 flex flex-col justify-between">
+          <div class="space-y-4">
+            <div class="h-5 w-24 rounded-full bg-border/50 dark:bg-border-dark/60"></div>
+            <div class="h-8 w-3/4 rounded-lg bg-border/50 dark:bg-border-dark/60"></div>
+            <div class="h-4 w-full rounded bg-border/40 dark:bg-border-dark/50"></div>
+            <div class="h-4 w-5/6 rounded bg-border/40 dark:bg-border-dark/50"></div>
+          </div>
+          <div class="h-4 w-32 rounded bg-border/40 dark:bg-border-dark/50"></div>
+        </div>
+        <div class="lg:col-span-5">
+          <AuthorBentoCard @open-sponsor="showSponsorModal = true" />
+        </div>
+      </div>
+    </section>
+
     <!-- Empty State -->
-    <section class="max-w-3xl mx-auto px-6 py-20 text-center animate-fade-in-up" v-else-if="!pending">
+    <section class="max-w-3xl mx-auto px-6 py-20 text-center animate-fade-in-up" v-else>
       <div class="w-16 h-16 rounded-3xl bg-accent/10 dark:bg-accent-dark/15 text-accent dark:text-accent-dark flex items-center justify-center mx-auto mb-4">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
@@ -223,8 +263,6 @@
 
 <script setup>
 const router = useRouter()
-const articles = ref([])
-const pending = ref(true)
 const searchQuery = ref('')
 const showSponsorModal = ref(false)
 
@@ -235,20 +273,17 @@ const quickPrompts = [
   '✦ 了解博主 jycicy'
 ]
 
-onMounted(async () => {
+const { data: articleData, pending } = await useAsyncData('home-articles', async () => {
   try {
-    const res = await $fetch('/api/articles')
-    if (Array.isArray(res)) {
-      articles.value = res
-    } else {
-      articles.value = res?.articles || []
-    }
+    const res = await $fetch(useApiUrl('/articles'))
+    return Array.isArray(res) ? res : (res?.articles || [])
   } catch (e) {
     console.error('加载文章失败:', e)
-  } finally {
-    pending.value = false
+    return []
   }
 })
+
+const articles = computed(() => articleData.value || [])
 
 const selectedTag = ref('')
 

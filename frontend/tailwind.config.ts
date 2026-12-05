@@ -38,6 +38,9 @@ export default <Config>{
           dark: '#2A2723'
         }
       },
+      fontSize: {
+        '3.5xl': ['2rem', { lineHeight: '2.35rem' }]
+      },
       fontFamily: {
         serif: ['"Source Serif 4"', 'Georgia', '"Noto Serif SC"', 'serif'],
         sans: [

@@ -35,7 +35,7 @@
             </div>
             <h3 class="font-serif text-xl font-bold text-txt dark:text-txt-dark">赞赏投喂</h3>
             <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mt-1">
-              感谢每一杯支持数字花园持续生长的热咖啡 ☕️
+              感谢每一杯支持数字花园持续生长的热咖啡
             </p>
           </div>
 
@@ -58,45 +58,50 @@
           </div>
 
           <!-- QR Code Container -->
-          <div class="bg-white p-5 rounded-2xl border border-black/[0.06] shadow-sm flex flex-col items-center justify-center mb-4 min-h-[220px]">
+          <div class="bg-bg/80 dark:bg-bg-dark/60 p-5 rounded-2xl border border-border/60 dark:border-border-dark/60 shadow-sm flex flex-col items-center justify-center mb-4 min-h-[220px]">
             <!-- WeChat QR Visual -->
             <div v-if="activeMethod === 'wechat'" class="text-center animate-fade-in-up">
-              <div class="w-44 h-44 rounded-xl bg-gradient-to-tr from-emerald-50 to-emerald-100/60 p-3 flex flex-col items-center justify-center border border-emerald-200/60 relative overflow-hidden group">
-                <!-- Generative decorative pattern -->
-                <div class="w-full h-full flex flex-col items-center justify-center border-2 border-dashed border-emerald-300/80 rounded-lg bg-white/90 p-4">
+              <div v-if="settings.wechatQrUrl" class="w-44 h-44 rounded-xl bg-white p-2 border border-emerald-200/70 shadow-xs overflow-hidden">
+                <img :src="settings.wechatQrUrl" alt="微信赞赏码" class="w-full h-full object-contain rounded-lg" />
+              </div>
+              <div v-else class="w-44 h-44 rounded-xl bg-gradient-to-tr from-emerald-50 to-emerald-100/60 dark:from-emerald-950/50 dark:to-emerald-900/30 p-3 flex flex-col items-center justify-center border border-emerald-200/60 dark:border-emerald-700/40 relative overflow-hidden">
+                <div class="w-full h-full flex flex-col items-center justify-center border-2 border-dashed border-emerald-300/80 dark:border-emerald-700/60 rounded-lg bg-white/95 dark:bg-bg-dark-elevated/95 p-4">
                   <div class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center mb-2 shadow-sm">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                       <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
                     </svg>
                   </div>
-                  <span class="text-xs font-bold text-emerald-800">微信扫码投喂</span>
-                  <span class="text-[10px] text-emerald-600/80 mt-1 font-mono">欢迎留下您的鼓励</span>
+                  <span class="text-xs font-bold text-emerald-800 dark:text-emerald-300">微信扫码投喂</span>
+                  <span class="text-[10px] text-emerald-600/80 dark:text-emerald-400/80 mt-1 font-mono">可在后台设置中上传收款码</span>
                 </div>
               </div>
-              <p class="text-[11px] text-gray-500 mt-2 font-mono">打开微信 [扫一扫]</p>
+              <p class="text-[11px] text-txt-muted dark:text-txt-dark-muted mt-2 font-mono">打开微信 [扫一扫]</p>
             </div>
 
             <!-- Alipay QR Visual -->
             <div v-else class="text-center animate-fade-in-up">
-              <div class="w-44 h-44 rounded-xl bg-gradient-to-tr from-sky-50 to-sky-100/60 p-3 flex flex-col items-center justify-center border border-sky-200/60 relative overflow-hidden group">
-                <div class="w-full h-full flex flex-col items-center justify-center border-2 border-dashed border-sky-300/80 rounded-lg bg-white/90 p-4">
+              <div v-if="settings.alipayQrUrl" class="w-44 h-44 rounded-xl bg-white p-2 border border-sky-200/70 shadow-xs overflow-hidden">
+                <img :src="settings.alipayQrUrl" alt="支付宝赞赏码" class="w-full h-full object-contain rounded-lg" />
+              </div>
+              <div v-else class="w-44 h-44 rounded-xl bg-gradient-to-tr from-sky-50 to-sky-100/60 dark:from-sky-950/50 dark:to-sky-900/30 p-3 flex flex-col items-center justify-center border border-sky-200/60 dark:border-sky-700/40 relative overflow-hidden">
+                <div class="w-full h-full flex flex-col items-center justify-center border-2 border-dashed border-sky-300/80 dark:border-sky-700/60 rounded-lg bg-white/95 dark:bg-bg-dark-elevated/95 p-4">
                   <div class="w-10 h-10 rounded-full bg-sky-500 text-white flex items-center justify-center mb-2 shadow-sm">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                       <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
                       <polyline points="22,6 12,13 2,6"></polyline>
                     </svg>
                   </div>
-                  <span class="text-xs font-bold text-sky-800">支付宝扫码投喂</span>
-                  <span class="text-[10px] text-sky-600/80 mt-1 font-mono">感谢您的每一次善意</span>
+                  <span class="text-xs font-bold text-sky-800 dark:text-sky-300">支付宝扫码投喂</span>
+                  <span class="text-[10px] text-sky-600/80 dark:text-sky-400/80 mt-1 font-mono">可在后台设置中上传收款码</span>
                 </div>
               </div>
-              <p class="text-[11px] text-gray-500 mt-2 font-mono">打开支付宝 [扫一扫]</p>
+              <p class="text-[11px] text-txt-muted dark:text-txt-dark-muted mt-2 font-mono">打开支付宝 [扫一扫]</p>
             </div>
           </div>
 
-          <div class="text-center">
+          <div class="text-center" v-if="settings.email">
             <span class="text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">
-              博主邮箱: jycicy412@163.com
+              博主邮箱: {{ settings.email }}
             </span>
           </div>
         </div>
@@ -116,6 +121,10 @@ defineProps({
 defineEmits(['update:modelValue'])
 
 const activeMethod = ref('wechat')
+const { settings, refreshSettings } = useSiteSettings()
+onMounted(() => {
+  refreshSettings()
+})
 </script>
 
 <style scoped>

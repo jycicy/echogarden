@@ -12,12 +12,10 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.CacheManager;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.ai.vectorstore.VectorStore;
-import org.springframework.ai.document.Document;
-import org.springframework.ai.transformer.splitter.TokenTextSplitter;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -36,20 +34,22 @@ public class NotionSyncService {
     private final NotionClient notionClient;
     private final ArticleMapper articleMapper;
     private final ImageService imageService;
-    private final VectorStore vectorStore;
+    private final VectorIndexService vectorIndexService;
     private final JdbcTemplate jdbcTemplate;
+    private final CacheManager cacheManager;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Value("${notion.database-id:}")
     private String databaseId;
 
     public NotionSyncService(NotionClient notionClient, ArticleMapper articleMapper, ImageService imageService,
-                             VectorStore vectorStore, JdbcTemplate jdbcTemplate) {
+                             VectorIndexService vectorIndexService, JdbcTemplate jdbcTemplate, CacheManager cacheManager) {
         this.notionClient = notionClient;
         this.articleMapper = articleMapper;
         this.imageService = imageService;
-        this.vectorStore = vectorStore;
+        this.vectorIndexService = vectorIndexService;
         this.jdbcTemplate = jdbcTemplate;
+        this.cacheManager = cacheManager;
     }
 
     /**
@@ -102,23 +102,21 @@ public class NotionSyncService {
 
         } while (startCursor != null);
 
-        // 清理已在 Notion 库中删除的本地文章与向量
+        // 清理已在 Notion 库中删除的本地 Notion 导入文章与向量（不删除后台本地自建文章）
         int deleted = 0;
-        List<Article> localArticles = articleMapper.selectList(new QueryWrapper<Article>());
+        List<Article> localArticles = articleMapper.selectList(
+                new QueryWrapper<Article>().isNotNull("notion_id")
+        );
         for (Article localArticle : localArticles) {
             if (!syncedNotionIds.contains(localArticle.getNotionId())) {
                 log.info("Deleting local article no longer in Notion database: {}", localArticle.getTitle());
-                // 清理向量数据
-                try {
-                    jdbcTemplate.update("DELETE FROM vector_store WHERE (metadata->>'article_id')::bigint = ?", localArticle.getId());
-                } catch (Exception e) {
-                    log.error("Failed to delete vector for article ID: {}", localArticle.getId(), e);
-                }
-                // 删除文章图片由外键 CASCADE 级联删除，只用删除 article 主表
+                vectorIndexService.deleteArticleVector(localArticle.getId());
                 articleMapper.deleteById(localArticle.getId());
                 deleted++;
             }
         }
+
+        evictArticleCaches();
 
         Map<String, Object> result = new HashMap<>();
         result.put("created", created);
@@ -173,11 +171,19 @@ public class NotionSyncService {
             existing.setSlug(slug);
             existing.setSummary(summary);
             existing.setIsPublished(isPublished);
+            existing.setStatus(isPublished ? "PUBLISHED" : "DRAFT");
+            existing.setSource("notion");
             existing.setTags(tags);
             existing.setNotionUpdated(parseOffsetDateTime(notionUpdated));
+            if (existing.getPublishedAt() == null) {
+                existing.setPublishedAt(existing.getNotionCreated() != null ? existing.getNotionCreated() : OffsetDateTime.now());
+            }
             String rawMd = fetchPageMarkdown(notionId);
             String localMd = imageService.replaceImageUrls(rawMd, existing.getId());
             existing.setContentMd(localMd);
+            int words = ArticleService.calculateWordCount(localMd);
+            existing.setWordCount(words);
+            existing.setReadingTime(Math.max(1, (int) Math.ceil(words / 350.0)));
             
             // 获取并保存原始 JSON 块数据，并替换其中的图片 URL
             String rawJson = fetchPageBlocksJson(notionId);
@@ -187,7 +193,7 @@ public class NotionSyncService {
             articleMapper.updateById(existing);
 
             // 同步更新向量库
-            updateArticleVector(existing);
+            vectorIndexService.rebuildArticleVector(existing);
 
             return SyncResult.UPDATED;
         }
@@ -199,12 +205,20 @@ public class NotionSyncService {
         article.setSlug(slug != null && !slug.isEmpty() ? slug : generateSlug(title));
         article.setSummary(summary);
         article.setIsPublished(isPublished);
+        article.setStatus(isPublished ? "PUBLISHED" : "DRAFT");
+        article.setSource("notion");
+        article.setIsPinned(false);
         article.setTags(tags);
-        article.setNotionCreated(parseOffsetDateTime(notionCreated));
+        OffsetDateTime createdAtTime = parseOffsetDateTime(notionCreated);
+        article.setNotionCreated(createdAtTime);
         article.setNotionUpdated(parseOffsetDateTime(notionUpdated));
+        article.setPublishedAt(createdAtTime);
         // 先插入拿到 ID，再处理图片
         String rawMd = fetchPageMarkdown(notionId);
         article.setContentMd(rawMd);
+        int words = ArticleService.calculateWordCount(rawMd);
+        article.setWordCount(words);
+        article.setReadingTime(Math.max(1, (int) Math.ceil(words / 350.0)));
         
         // 获取并保存原始 JSON 块数据
         String rawJson = fetchPageBlocksJson(notionId);
@@ -224,46 +238,17 @@ public class NotionSyncService {
         articleMapper.updateById(article);
 
         // 同步导入向量库
-        updateArticleVector(article);
+        vectorIndexService.rebuildArticleVector(article);
 
         return SyncResult.CREATED;
     }
 
-    /**
-     * 更新或导入文章的向量嵌入
-     */
-    private void updateArticleVector(Article article) {
-        try {
-            // 1. 清除已有向量
-            jdbcTemplate.update("DELETE FROM vector_store WHERE (metadata->>'article_id')::bigint = ?", article.getId());
-            log.info("Cleared old vector chunks for article: {}", article.getTitle());
-
-            // 如果文章未发布，则不进行向量化
-            if (article.getIsPublished() == null || !article.getIsPublished()) {
-                return;
+    private void evictArticleCaches() {
+        for (String name : List.of("articleList", "articleNav", "articleDetail", "articleTags")) {
+            var cache = cacheManager.getCache(name);
+            if (cache != null) {
+                cache.clear();
             }
-
-            String content = article.getContentMd();
-            if (content == null || content.trim().isEmpty()) {
-                return;
-            }
-
-            // 2. 将文章分段（Chunks）
-            TokenTextSplitter splitter = new TokenTextSplitter(600, 120, 5, 10000, true);
-            Document doc = new Document(content, Map.of(
-                    "article_id", article.getId(),
-                    "title", article.getTitle(),
-                    "slug", article.getSlug()
-            ));
-            List<Document> chunks = splitter.apply(List.of(doc));
-
-            if (!chunks.isEmpty()) {
-                // 3. 将 Chunks 写入向量表
-                vectorStore.add(chunks);
-                log.info("Successfully vectorized and imported {} chunks for article: {}", chunks.size(), article.getTitle());
-            }
-        } catch (Exception e) {
-            log.error("Failed to update vector for article {}: {}", article.getTitle(), e.getMessage(), e);
         }
     }
 

@@ -1,76 +1,45 @@
 package com.echogarden.controller;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.echogarden.dto.ArticleNavDTO;
 import com.echogarden.entity.Article;
-import com.echogarden.mapper.ArticleMapper;
+import com.echogarden.service.ArticleService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 
 /**
- * 文章控制器
+ * 前台公开文章控制器
  */
 @RestController
 @RequestMapping("/api/articles")
 public class ArticleController {
 
-    private final ArticleMapper articleMapper;
+    private final ArticleService articleService;
 
-    public ArticleController(ArticleMapper articleMapper) {
-        this.articleMapper = articleMapper;
+    public ArticleController(ArticleService articleService) {
+        this.articleService = articleService;
     }
 
     /**
-     * 获取文章列表（分页）
+     * 获取文章摘要列表（分页 + 标签筛选 + 关键词搜索，不返回正文）
      */
     @GetMapping
     public ResponseEntity<Map<String, Object>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "100") int size,
-            @RequestParam(required = false) String tag) {
-
-        Page<Article> pageParam = new Page<>(page, size);
-        LambdaQueryWrapper<Article> wrapper = new LambdaQueryWrapper<Article>()
-                .eq(Article::getIsPublished, true)
-                .orderByDesc(Article::getCreatedAt);
-
-        if (tag != null && !tag.isEmpty() && !tag.equals("全部")) {
-            wrapper.apply("{0} = ANY(tags)", tag);
-        }
-
-        IPage<Article> result = articleMapper.selectPage(pageParam, wrapper);
-
-        Map<String, Object> response = new HashMap<>();
-        response.put("articles", result.getRecords());
-        response.put("total", result.getTotal());
-        response.put("pages", result.getPages());
-        response.put("current", result.getCurrent());
-
-        return ResponseEntity.ok(response);
+            @RequestParam(required = false) String tag,
+            @RequestParam(required = false) String q) {
+        return ResponseEntity.ok(articleService.listPublished(page, size, tag, q));
     }
 
     /**
-     * 根据 slug 获取文章
+     * 获取极轻量文章目录列表（用于文章页侧边抽屉与上下篇导航）
      */
-    @GetMapping("/{slug}")
-    public ResponseEntity<Article> getBySlug(@PathVariable String slug) {
-        Article article = articleMapper.selectOne(
-                new LambdaQueryWrapper<Article>()
-                        .eq(Article::getSlug, slug)
-                        .eq(Article::getIsPublished, true));
-
-        if (article == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        // 增加阅读量
-        article.setViewCount(article.getViewCount() + 1);
-        articleMapper.updateById(article);
-
-        return ResponseEntity.ok(article);
+    @GetMapping("/nav")
+    public ResponseEntity<List<ArticleNavDTO>> nav() {
+        return ResponseEntity.ok(articleService.listNavItems());
     }
 
     /**
@@ -78,22 +47,18 @@ public class ArticleController {
      */
     @GetMapping("/tags")
     public ResponseEntity<List<String>> getTags() {
-        List<Article> articles = articleMapper.selectList(
-                new LambdaQueryWrapper<Article>()
-                        .select(Article::getTags)
-                        .eq(Article::getIsPublished, true));
+        return ResponseEntity.ok(articleService.getAllTags());
+    }
 
-        Set<String> tags = new TreeSet<>();
-        for (Article article : articles) {
-            if (article.getTags() != null) {
-                tags.addAll(Arrays.asList(article.getTags()));
-            }
+    /**
+     * 根据 slug 获取文章详情
+     */
+    @GetMapping("/{slug}")
+    public ResponseEntity<Article> getBySlug(@PathVariable String slug) {
+        Article article = articleService.getPublishedBySlug(slug);
+        if (article == null) {
+            return ResponseEntity.notFound().build();
         }
-
-        List<String> result = new ArrayList<>();
-        result.add("全部");
-        result.addAll(tags);
-
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok(article);
     }
 }

@@ -8,11 +8,11 @@
       <div class="flex items-start justify-between gap-4 mb-5">
         <div class="relative">
           <img
-            src="/avatar.jpg"
-            alt="jycicy avatar"
+            :src="settings.authorAvatar || '/avatar.jpg'"
+            :alt="`${settings.authorName} avatar`"
             class="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover ring-2 ring-accent/25 dark:ring-accent-dark/30 shadow-md group-hover:scale-105 apple-spring-fast"
           />
-          <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#1b1916] flex items-center justify-center shadow-xs">
+          <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-bg-dark-elevated flex items-center justify-center shadow-xs">
             <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
           </span>
         </div>
@@ -26,15 +26,15 @@
       <!-- Identity -->
       <div class="mb-4">
         <div class="flex items-center gap-2 mb-1">
-          <h3 class="font-serif text-xl sm:text-2xl font-bold text-txt dark:text-txt-dark">jycicy</h3>
+          <h3 class="font-serif text-xl sm:text-2xl font-bold text-txt dark:text-txt-dark">{{ settings.authorName }}</h3>
           <span class="text-[10px] uppercase tracking-wider font-mono px-2 py-0.5 rounded-md bg-black/[0.04] dark:bg-white/[0.06] text-txt-muted dark:text-txt-dark-muted font-semibold">Curator</span>
         </div>
-        <p class="text-xs font-mono text-accent dark:text-accent-dark font-medium">全栈工程师 · AI 架构探索者</p>
+        <p class="text-xs font-mono text-accent dark:text-accent-dark font-medium">{{ settings.authorRole }}</p>
       </div>
 
       <!-- Bio Quote -->
       <p class="text-xs sm:text-sm text-txt-secondary dark:text-txt-dark-secondary leading-relaxed font-serif italic mb-6">
-        “把想法种进土里，等它长出回声。在系统架构、算法与真实世界的缝隙中播种探索。”
+        {{ settings.authorBio }}
       </p>
     </div>
 
@@ -44,7 +44,8 @@
       <div class="flex items-center gap-2">
         <!-- GitHub -->
         <a
-          href="https://github.com/jycicy"
+          v-if="settings.githubUrl"
+          :href="settings.githubUrl"
           target="_blank"
           rel="noopener"
           class="w-9 h-9 rounded-full bg-black/[0.03] dark:bg-white/[0.05] hover:bg-accent/10 dark:hover:bg-accent-dark/20 text-txt-secondary dark:text-txt-dark-secondary hover:text-accent dark:hover:text-accent-dark flex items-center justify-center apple-spring-fast"
@@ -57,7 +58,8 @@
 
         <!-- Mail -->
         <a
-          href="mailto:jycicy412@163.com"
+          v-if="settings.email"
+          :href="`mailto:${settings.email}`"
           class="w-9 h-9 rounded-full bg-black/[0.03] dark:bg-white/[0.05] hover:bg-accent/10 dark:hover:bg-accent-dark/20 text-txt-secondary dark:text-txt-dark-secondary hover:text-accent dark:hover:text-accent-dark flex items-center justify-center apple-spring-fast"
           title="发送邮件"
         >
@@ -87,4 +89,8 @@
 
 <script setup>
 defineEmits(['open-sponsor'])
+const { settings, refreshSettings } = useSiteSettings()
+onMounted(() => {
+  refreshSettings()
+})
 </script>

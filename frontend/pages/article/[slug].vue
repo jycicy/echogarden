@@ -6,9 +6,18 @@
       :style="{ width: `${readingProgress}%` }"
     ></div>
 
+    <!-- Mobile Drawer Backdrop -->
+    <Transition name="modal-fade">
+      <div
+        v-if="drawerOpen"
+        @click="drawerOpen = false"
+        class="fixed inset-0 z-30 bg-black/25 backdrop-blur-[1px] lg:hidden"
+      ></div>
+    </Transition>
+
     <!-- Left drawer (List of all articles) -->
     <aside
-      :class="['fixed left-0 top-20 z-40 border-r overflow-y-auto apple-spring shadow-sm bg-bg-elevated/90 dark:bg-bg-dark-elevated/90 backdrop-blur-xl w-[260px] h-[calc(100vh-80px)] border-border/40 dark:border-border-dark/40', drawerOpen ? 'translate-x-0' : '-translate-x-full']"
+      :class="['fixed left-0 top-20 z-40 border-r overflow-y-auto apple-spring shadow-sm bg-bg-elevated/92 dark:bg-bg-dark-elevated/92 backdrop-blur-xl w-[260px] h-[calc(100vh-80px)] border-border/40 dark:border-border-dark/40', drawerOpen ? 'translate-x-0' : '-translate-x-full']"
     >
       <div class="p-4 pt-4">
         <p class="text-[10px] uppercase tracking-wider font-semibold mb-3 text-txt-muted dark:text-txt-dark-muted pl-3">全站文章</p>
@@ -46,7 +55,13 @@
     </button>
 
     <!-- Main content area -->
-    <div :style="{ marginLeft: drawerOpen ? '260px' : '0', marginRight: headings.length > 0 ? '224px' : '0', transition: 'margin 0.3s cubic-bezier(0.25, 0.8, 0.25, 1)' }">
+    <div
+      :class="[
+        'transition-all duration-300',
+        drawerOpen ? 'lg:pl-[260px]' : 'lg:pl-0',
+        headings.length > 0 ? 'lg:pr-56' : 'lg:pr-0'
+      ]"
+    >
 
       <!-- Article header -->
       <header class="max-w-4xl mx-auto px-6 pt-20 pb-10 text-center animate-fade-in-up">
@@ -63,10 +78,14 @@
               {{ tag }}
             </span>
           </div>
-          <div class="flex items-center justify-center gap-4 text-xs font-mono text-txt-muted dark:text-txt-dark-muted">
-            <time>{{ formatDate(article.createdAt) }}</time>
+          <div class="flex items-center justify-center gap-3 sm:gap-4 text-xs font-mono text-txt-muted dark:text-txt-dark-muted flex-wrap">
+            <time>{{ formatDate(article.publishedAt || article.createdAt) }}</time>
             <span>·</span>
             <span>{{ article.viewCount || 0 }} 阅读</span>
+            <template v-if="article.readingTime">
+              <span>·</span>
+              <span>约 {{ article.readingTime }} 分钟</span>
+            </template>
           </div>
         </div>
         <!-- Skeleton loader -->
@@ -84,10 +103,10 @@
 
       <!-- Article content -->
       <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-        <article class="max-w-3xl mx-auto p-6 sm:p-10 md:p-12 rounded-[32px] bg-white dark:bg-[#1c1916] shadow-[0_12px_40px_-12px_rgba(0,0,0,0.07)] border border-border/70 dark:border-border-dark/70">
+        <article class="max-w-3xl mx-auto p-6 sm:p-10 md:p-12 rounded-[32px] bg-bg-elevated dark:bg-bg-dark-elevated shadow-[0_12px_40px_-12px_rgba(0,0,0,0.07)] border border-border/70 dark:border-border-dark/70">
           <div v-if="article" class="animate-fade-in-up">
             <NotionRenderer v-if="article.contentJson" :blocks="parsedBlocks" />
-            <div v-else class="prose-article" v-html="renderedContent"></div>
+            <MarkdownRenderer v-else :content="article.content || ''" @headings="headings = $event" />
 
             <!-- End of Essay Divider & Ceremony -->
             <div class="mt-16 pt-10 border-t border-border/50 dark:border-border-dark/50">
@@ -109,7 +128,9 @@
                   @click="showAiChat = true"
                   class="group inline-flex items-center gap-2 px-4 py-2 rounded-full border border-accent/25 dark:border-accent-dark/30 bg-accent/5 dark:bg-accent-dark/10 hover:bg-accent/10 dark:hover:bg-accent-dark/20 text-accent dark:text-accent-dark text-xs font-medium apple-spring-fast hover:scale-105 active:scale-95 cursor-pointer shadow-sm"
                 >
-                  <span class="text-sm group-hover:rotate-12 transition-transform duration-300">✨</span>
+                  <svg class="w-3.5 h-3.5 group-hover:rotate-12 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/>
+                  </svg>
                   <span>问 AI 精读助手</span>
                   <span class="relative flex h-2 w-2">
                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
@@ -122,7 +143,9 @@
                   @click="showSponsorModal = true"
                   class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-amber-500/25 dark:border-amber-400/30 bg-amber-500/5 dark:bg-amber-400/10 hover:bg-amber-500/10 dark:hover:bg-amber-400/20 text-amber-700 dark:text-amber-300 text-xs font-medium apple-spring-fast hover:scale-105 active:scale-95 cursor-pointer shadow-sm"
                 >
-                  <span class="text-sm">☕️</span>
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/>
+                  </svg>
                   <span>投喂咖啡</span>
                 </button>
 
@@ -221,7 +244,10 @@
             v-else
             class="p-5 rounded-2xl border border-dashed border-border/50 dark:border-border-dark/50 bg-white/40 dark:bg-white/[0.01] flex flex-col justify-center items-start text-txt-muted dark:text-txt-dark-muted text-xs"
           >
-            <span class="font-mono text-[11px] uppercase tracking-wider mb-1">🌱 起点</span>
+            <span class="font-mono text-[11px] uppercase tracking-wider mb-1 flex items-center gap-1.5 text-accent dark:text-accent-dark">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>
+              <span>ORIGIN · 起点</span>
+            </span>
             <span>已经是最初的一篇啦</span>
           </div>
 
@@ -247,7 +273,10 @@
             to="/"
             class="group p-5 rounded-2xl border border-dashed border-border/60 dark:border-border-dark/60 hover:border-accent/40 dark:hover:border-accent-dark/40 bg-white/40 dark:bg-white/[0.01] flex flex-col justify-center items-end text-txt-secondary dark:text-txt-dark-secondary hover:text-accent dark:hover:text-accent-dark apple-spring-fast text-xs"
           >
-            <span class="font-mono text-[11px] uppercase tracking-wider mb-1">🚀 探索</span>
+            <span class="font-mono text-[11px] uppercase tracking-wider mb-1 flex items-center gap-1.5">
+              <span>EXPLORE · 探索</span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+            </span>
             <span>已读完最新篇，去首页逛逛 →</span>
           </NuxtLink>
         </div>
@@ -276,7 +305,12 @@
     </div>
 
     <!-- Footer -->
-    <footer class="border-t border-border/60 dark:border-border-dark/60 mt-24 bg-bg-elevated/10 dark:bg-bg-dark-elevated/10 transition-all duration-300" :style="{ marginLeft: drawerOpen ? '260px' : '0', transition: 'margin-left 0.3s cubic-bezier(0.25, 0.8, 0.25, 1)' }">
+    <footer
+      :class="[
+        'border-t border-border/60 dark:border-border-dark/60 mt-24 bg-bg-elevated/10 dark:bg-bg-dark-elevated/10 transition-all duration-300',
+        drawerOpen ? 'lg:pl-[260px]' : 'lg:pl-0'
+      ]"
+    >
       <div class="max-w-5xl mx-auto px-6 py-10">
         <div class="flex flex-col md:flex-row items-center justify-between gap-4">
           <div class="flex items-center gap-1 font-serif font-semibold">
@@ -304,7 +338,7 @@
     <!-- AI Floating Bubble (FAB) -->
     <div
       v-if="!showAiChat"
-      class="fixed bottom-6 right-6 w-12 h-12 rounded-full flex items-center justify-center cursor-pointer shadow-lg transition-premium hover:scale-110 active:scale-95 bg-accent dark:bg-accent-dark text-white border-transparent animate-pulse-glow z-35"
+      class="fixed bottom-6 right-6 w-12 h-12 rounded-full flex items-center justify-center cursor-pointer shadow-lg transition-premium hover:scale-110 active:scale-95 bg-accent dark:bg-accent-dark text-white border-transparent animate-pulse-glow z-30"
       @click="showAiChat = true"
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -352,8 +386,10 @@
       <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-4 chat-scrollbar" ref="aiMessagesRef">
         <!-- AI Welcome Message -->
         <div v-if="aiMessages.length === 0" class="text-center py-8">
-          <div class="w-10 h-10 rounded-2xl bg-accent/10 dark:bg-accent-dark/10 text-accent dark:text-accent-dark text-xl flex items-center justify-center mx-auto mb-4 animate-float">
-            📖
+          <div class="w-11 h-11 rounded-2xl bg-accent/10 dark:bg-accent-dark/15 text-accent dark:text-accent-dark flex items-center justify-center mx-auto mb-4 animate-float border border-accent/15 dark:border-accent-dark/20">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+            </svg>
           </div>
           <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary px-4">
             我是这篇文章的 AI 精读助手。您可以针对本篇文章的逻辑、代码或疑问向我提问，我将全力为您解答。
@@ -502,14 +538,16 @@ function handleScroll() {
   if (docHeight > 0) {
     readingProgress.value = Math.min(100, Math.max(0, (scrollTop / docHeight) * 100))
   }
+  onScroll()
 }
 
 const drawerOpen = useState('drawerOpen', () => {
   if (process.client) {
     const saved = localStorage.getItem('drawerOpen')
-    return saved !== null ? saved === 'true' : true
+    if (saved !== null) return saved === 'true'
+    return window.innerWidth >= 1024
   }
-  return true
+  return false
 })
 
 watch(drawerOpen, (val) => {
@@ -809,11 +847,11 @@ onMounted(async () => {
   try {
     const [_, listRes] = await Promise.all([
       loadArticle(route.params.slug),
-      fetch(`${apiBase}/articles`)
+      fetch(`${apiBase}/articles/nav`)
     ])
     if (listRes.ok) {
       const data = await listRes.json()
-      allArticles.value = (data.articles || []).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+      allArticles.value = Array.isArray(data) ? data : (data.articles || [])
     }
   } catch (e) { console.error('加载失败:', e) }
 })

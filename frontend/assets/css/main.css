@@ -354,7 +354,7 @@
 /* Apple & Google Tonal Card with Isolation Halo & Ambient Glow */
 .tonal-card {
   position: relative;
-  background: #FFFFFF;
+  background: var(--bg-elevated);
   border-radius: 1.75rem; /* 28px squircle */
   transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   border: 1px solid rgba(232, 226, 218, 0.75);
@@ -365,7 +365,7 @@
 }
 
 .dark .tonal-card {
-  background: #1b1916;
+  background: var(--bg-elevated);
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 
     0 0 0 1px rgba(255, 255, 255, 0.03),

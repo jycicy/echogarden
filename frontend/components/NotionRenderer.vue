@@ -42,21 +42,21 @@
         </ClientOnly>
         <div v-else class="my-6 border border-border dark:border-border-dark rounded-xl overflow-hidden shadow-sm">
           <!-- Code Block Header -->
-          <div class="flex items-center justify-between px-4 py-2 bg-accent-light/10 border-b border-border dark:border-border-dark">
-            <span class="text-[10px] text-muted uppercase font-mono tracking-wider select-none font-semibold">
+          <div class="flex items-center justify-between px-4 py-2 bg-accent-light/30 dark:bg-white/[0.03] border-b border-border dark:border-border-dark">
+            <span class="text-[10px] text-txt-muted dark:text-txt-dark-muted uppercase font-mono tracking-wider select-none font-semibold">
               {{ block.code.language }}
             </span>
             <button 
               @click="copyCode(block)" 
-              class="text-xs text-muted hover:text-accent dark:hover:text-accent-dark transition-colors flex items-center gap-1 focus:outline-none"
+              class="text-xs text-txt-muted dark:text-txt-dark-muted hover:text-accent dark:hover:text-accent-dark transition-colors flex items-center gap-1.5 focus:outline-none cursor-pointer"
               title="复制代码"
             >
               <template v-if="copiedBlockId === block.id">
-                <span class="text-green-500">✓</span>
-                <span class="text-[11px] text-green-500 font-medium">已复制</span>
+                <svg class="w-3.5 h-3.5 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span class="text-[11px] text-emerald-500 font-medium">已复制</span>
               </template>
               <template v-else>
-                <span>📋</span>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                 <span class="text-[11px] font-medium">复制</span>
               </template>
             </button>
@@ -69,14 +69,14 @@
       <!-- 6. Quote Block -->
       <blockquote 
         v-else-if="block.type === 'quote'" 
-        class="border-l-4 border-accent pl-4 my-6 italic text-muted leading-relaxed"
+        class="border-l-4 border-accent dark:border-accent-dark pl-4 my-6 italic text-txt-secondary dark:text-txt-dark-secondary leading-relaxed"
         v-html="renderRichText(block.quote.rich_text)"
       ></blockquote>
 
       <!-- 7. Callout Block -->
       <div 
         v-else-if="block.type === 'callout'" 
-        class="flex items-start gap-3.5 p-4 my-6 rounded-xl bg-accent-light/10 border border-accent/20 backdrop-blur-[2px]"
+        class="flex items-start gap-3.5 p-4 my-6 rounded-xl bg-accent-light/40 dark:bg-accent-dark/10 border border-accent/20 dark:border-accent-dark/25 backdrop-blur-[2px]"
       >
         <span class="text-xl flex-shrink-0 select-none" v-if="block.callout.icon?.emoji">
           {{ block.callout.icon.emoji }}
@@ -85,12 +85,12 @@
       </div>
 
       <!-- 8. Divider -->
-      <hr v-else-if="block.type === 'divider'" class="my-8 border-border" />
+      <hr v-else-if="block.type === 'divider'" class="my-8 border-border dark:border-border-dark" />
 
       <!-- 8.5 Math Equation Block -->
       <div 
         v-else-if="block.type === 'equation'" 
-        class="my-6 overflow-x-auto py-3 px-4 flex justify-center bg-accent-light/5 rounded-xl border border-border/40"
+        class="my-6 overflow-x-auto py-3 px-4 flex justify-center bg-accent-light/25 dark:bg-white/[0.02] rounded-xl border border-border/50 dark:border-border-dark/60"
         v-html="renderMath(block.equation.expression, true)"
       ></div>
 
@@ -99,19 +99,19 @@
         <img 
           :src="getImageUrl(block)" 
           alt="Article Image" 
-          class="rounded-xl border border-border max-w-full h-auto max-h-[550px] shadow-sm object-contain"
+          class="rounded-xl border border-border dark:border-border-dark max-w-full h-auto max-h-[550px] shadow-sm object-contain"
         />
         <figcaption 
           v-if="block.image.caption && block.image.caption.length" 
-          class="text-xs text-muted mt-2 text-center"
+          class="text-xs text-txt-muted dark:text-txt-dark-muted mt-2 text-center"
           v-html="renderRichText(block.image.caption)"
         ></figcaption>
       </figure>
 
       <!-- 10. Table Block -->
-      <div v-else-if="block.type === 'table'" class="my-6 overflow-x-auto border border-border rounded-xl">
+      <div v-else-if="block.type === 'table'" class="my-6 overflow-x-auto border border-border dark:border-border-dark rounded-xl">
         <table class="w-full text-left text-sm border-collapse">
-          <thead v-if="block.table?.has_column_header && block.children && block.children.length" class="bg-accent-light/10 border-b border-border">
+          <thead v-if="block.table?.has_column_header && block.children && block.children.length" class="bg-accent-light/30 dark:bg-white/[0.03] border-b border-border dark:border-border-dark">
             <tr>
               <th 
                 v-for="(cell, cIndex) in block.children[0].table_row.cells" 
@@ -125,7 +125,7 @@
             <tr 
               v-for="(row, rIndex) in getTableBodyRows(block)" 
               :key="row.id || rIndex"
-              class="border-b border-border last:border-0 hover:bg-accent-light/5 transition-colors"
+              class="border-b border-border dark:border-border-dark last:border-0 hover:bg-accent-light/20 dark:hover:bg-white/[0.02] transition-colors"
             >
               <td 
                 v-for="(cell, cIndex) in row.table_row.cells" 
@@ -144,9 +144,9 @@
           type="checkbox" 
           :checked="block.to_do.checked" 
           disabled 
-          class="w-4 h-4 rounded border-border text-accent focus:ring-accent accent-accent flex-shrink-0 cursor-not-allowed"
+          class="w-4 h-4 rounded border-border dark:border-border-dark text-accent dark:text-accent-dark focus:ring-accent accent-accent flex-shrink-0 cursor-not-allowed"
         />
-        <span :class="{ 'line-through text-muted dark:text-txt-dark-muted': block.to_do.checked }" v-html="renderRichText(block.to_do.rich_text)"></span>
+        <span :class="{ 'line-through text-txt-muted dark:text-txt-dark-muted': block.to_do.checked }" v-html="renderRichText(block.to_do.rich_text)"></span>
       </div>
 
       <!-- 12. Toggle Block -->
@@ -162,12 +162,13 @@
         <a 
           :href="block.bookmark.url" 
           target="_blank" 
-          class="flex flex-col sm:flex-row items-stretch justify-between border border-border dark:border-border-dark hover:border-accent/40 rounded-xl overflow-hidden bg-bg-elevated dark:bg-bg-elevated-dark hover:bg-accent-light/5 transition-all duration-200"
+          rel="noopener noreferrer"
+          class="flex flex-col sm:flex-row items-stretch justify-between border border-border dark:border-border-dark hover:border-accent/40 dark:hover:border-accent-dark/40 rounded-xl overflow-hidden bg-bg-elevated dark:bg-bg-dark-elevated hover:bg-accent-light/20 dark:hover:bg-white/[0.03] transition-all duration-200"
         >
           <div class="p-4 flex flex-col justify-between flex-grow min-w-0">
             <div class="text-[14px] font-semibold truncate text-txt dark:text-txt-dark" v-html="renderRichText(block.bookmark.caption || [{ plain_text: block.bookmark.url }])"></div>
-            <div class="text-[11px] text-accent dark:text-accent-dark mt-2 flex items-center gap-1">
-              <span>🔗</span>
+            <div class="text-[11px] text-accent dark:text-accent-dark mt-2 flex items-center gap-1.5 font-mono">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
               <span class="truncate">{{ block.bookmark.url }}</span>
             </div>
           </div>
@@ -179,9 +180,10 @@
         <a 
           :href="block.embed.url" 
           target="_blank" 
-          class="inline-flex items-center gap-2 px-4 py-2 border border-border rounded-xl hover:bg-accent-light/10 text-sm text-txt-secondary hover:text-accent transition-all duration-200"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 px-4 py-2 border border-border dark:border-border-dark rounded-xl hover:bg-accent-light/25 dark:hover:bg-white/[0.04] text-sm text-txt-secondary dark:text-txt-dark-secondary hover:text-accent dark:hover:text-accent-dark transition-all duration-200"
         >
-          <span>📦</span>
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           <span>查看外部嵌入内容 ({{ block.embed.url }})</span>
         </a>
       </div>
@@ -304,7 +306,7 @@ function renderRichText(richText) {
     }
 
     if (t.href) {
-      text = `<a href="${t.href}" target="_blank" class="text-accent underline hover:text-accent/80 transition-colors duration-200">${text}</a>`
+      text = `<a href="${t.href}" target="_blank" rel="noopener noreferrer" class="text-accent dark:text-accent-dark underline hover:opacity-80 transition-colors duration-200">${text}</a>`
     }
 
     return text
@@ -342,7 +344,7 @@ function getTableBodyRows(block) {
 // Map Notion rich text colors to Tailwind CSS classes
 function getColorClass(color) {
   switch (color) {
-    case 'gray': return 'text-muted'
+    case 'gray': return 'text-txt-muted dark:text-txt-dark-muted'
     case 'brown': return 'text-amber-800 dark:text-amber-300'
     case 'orange': return 'text-orange-500 dark:text-orange-400'
     case 'yellow': return 'text-yellow-600 dark:text-yellow-400'

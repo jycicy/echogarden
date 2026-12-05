@@ -37,6 +37,18 @@ export default defineNuxtConfig({
       '/api/chat': {
         target: 'http://localhost:8080/api/chat',
         changeOrigin: true
+      },
+      '/api/site': {
+        target: 'http://localhost:8080/api/site',
+        changeOrigin: true
+      },
+      '/api/admin': {
+        target: 'http://localhost:8080/api/admin',
+        changeOrigin: true
+      },
+      '/api/sync': {
+        target: 'http://localhost:8080/api/sync',
+        changeOrigin: true
       }
     }
   },

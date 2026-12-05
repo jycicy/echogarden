@@ -232,8 +232,8 @@ function autoResize(e) {
   const el = e.target
   el.style.height = 'auto'
   const scrollH = el.scrollHeight
-  if (scrollH <= 48) {
-    el.style.height = '48px'
+  if (scrollH <= 42) {
+    el.style.height = '42px'
     el.style.overflowY = 'hidden'
   } else if (scrollH <= 140) {
     el.style.height = scrollH + 'px'
@@ -274,7 +274,7 @@ async function sendMessage(text) {
   if (!msg) return
   messages.value.push({ role: 'user', text: msg })
   input.value = ''
-  nextTick(() => { if (inputRef.value) inputRef.value.style.height = '48px' })
+  nextTick(() => { if (inputRef.value) inputRef.value.style.height = '42px' })
   typing.value = true
   thinking.value = true
   scrollToBottom()

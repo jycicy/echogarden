@@ -73,22 +73,19 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 
-const articles = ref([])
-
-onMounted(async () => {
+const { data: articleData } = await useAsyncData('archive-articles', async () => {
   try {
-    const res = await $fetch('/api/articles')
-    if (Array.isArray(res)) {
-      articles.value = res
-    } else {
-      articles.value = res?.articles || []
-    }
+    const res = await $fetch(useApiUrl('/articles'))
+    return Array.isArray(res) ? res : (res?.articles || [])
   } catch (e) {
     console.error('加载文章失败:', e)
+    return []
   }
 })
+
+const articles = computed(() => articleData.value || [])
 
 const selectedTag = ref('')
 

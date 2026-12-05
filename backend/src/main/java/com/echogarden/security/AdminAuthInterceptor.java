@@ -13,6 +13,7 @@ public class AdminAuthInterceptor implements HandlerInterceptor {
 
     public static final String ATTR_ADMIN_USER_ID = "adminUserId";
     public static final String ATTR_ADMIN_USERNAME = "adminUsername";
+    public static final String ATTR_USER_ROLE = "userRole";
 
     private final JwtUtil jwtUtil;
 
@@ -26,23 +27,27 @@ public class AdminAuthInterceptor implements HandlerInterceptor {
             return true;
         }
 
-        String authHeader = request.getHeader("Authorization");
-        String token = null;
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            token = authHeader.substring(7).trim();
+        JwtUtil.Claims claims = jwtUtil.extractFromAuthorizationHeader(request.getHeader("Authorization"));
+        if (claims == null) {
+            writeError(response, HttpStatus.UNAUTHORIZED, "未登录或登录已过期，请重新登录");
+            return false;
         }
 
-        JwtUtil.Claims claims = jwtUtil.verifyToken(token);
-        if (claims == null) {
-            response.setStatus(HttpStatus.UNAUTHORIZED.value());
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            response.setCharacterEncoding("UTF-8");
-            response.getWriter().write("{\"error\":\"未登录或登录已过期，请重新登录\"}");
+        if (!"ADMIN".equalsIgnoreCase(claims.role())) {
+            writeError(response, HttpStatus.FORBIDDEN, "需要管理员权限");
             return false;
         }
 
         request.setAttribute(ATTR_ADMIN_USER_ID, claims.userId());
         request.setAttribute(ATTR_ADMIN_USERNAME, claims.username());
+        request.setAttribute(ATTR_USER_ROLE, claims.role());
         return true;
+    }
+
+    private void writeError(HttpServletResponse response, HttpStatus status, String message) throws Exception {
+        response.setStatus(status.value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().write("{\"error\":\"" + message + "\"}");
     }
 }

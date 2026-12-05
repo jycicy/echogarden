@@ -1,82 +1,294 @@
 <template>
-  <!-- Apple-style Floating Island Navigation Capsule -->
-  <header class="fixed top-4 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
-    <nav class="pointer-events-auto w-full max-w-4xl h-14 rounded-full apple-glass px-3.5 sm:px-6 flex items-center justify-between apple-spring">
-      <!-- Logo -->
-      <NuxtLink to="/" class="flex items-center gap-2 group shrink-0">
-        <div class="w-7 h-7 rounded-full bg-accent/15 dark:bg-accent-dark/20 flex items-center justify-center text-accent dark:text-accent-dark group-hover:scale-110 apple-spring-fast">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
-            <path d="M12 12 2.1 12a10.1 10.1 0 0 0 9.9 10"></path>
-          </svg>
-        </div>
-        <div class="font-serif text-base font-semibold tracking-tight text-txt dark:text-txt-dark flex items-center">
-          <span>Echo</span>
-          <span class="text-accent dark:text-accent-dark font-sans font-bold ml-0.5">Garden</span>
-        </div>
-      </NuxtLink>
-
-      <!-- Center Nav Links: iOS Pill Style -->
-      <div class="flex items-center gap-0.5 sm:gap-1 bg-black/[0.03] dark:bg-white/[0.04] p-1 rounded-full border border-black/[0.04] dark:border-white/[0.04]">
-        <NuxtLink
-          to="/"
-          class="px-3 sm:px-4 py-1.5 text-xs font-medium rounded-full apple-spring-fast"
-          :class="route.path === '/' ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
-        >
-          首页
-        </NuxtLink>
-        <NuxtLink
-          to="/articles"
-          class="px-3 sm:px-4 py-1.5 text-xs font-medium rounded-full apple-spring-fast"
-          :class="route.path === '/articles' ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
-        >
-          归档
-        </NuxtLink>
-        <NuxtLink
-          to="/chat"
-          class="px-3 sm:px-4 py-1.5 text-xs font-medium rounded-full flex items-center gap-1.5 apple-spring-fast"
-          :class="route.path === '/chat' ? 'bg-white dark:bg-bg-dark-elevated text-accent dark:text-accent-dark shadow-sm font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
-        >
-          <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark animate-pulse"></span>
-          <span>AI 导师</span>
-        </NuxtLink>
-      </div>
-
-      <!-- Right: Actions -->
-      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-        <!-- Dark mode toggle with circular sweep wave animation -->
-        <button
-          @click="toggleTheme($event)"
-          class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.08] apple-spring-fast text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark cursor-pointer"
-          aria-label="Toggle dark mode"
-        >
-          <svg v-if="isDark" class="w-4 h-4 transform rotate-0 hover:rotate-45 transition-transform duration-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
-          </svg>
-          <svg v-else class="w-4 h-4 transform rotate-0 hover:-rotate-12 transition-transform duration-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-          </svg>
-        </button>
-
-        <!-- User Avatar Pill with Clickable Sponsor Action -->
-        <button
-          @click="$emit('open-sponsor')"
-          class="flex items-center gap-2 pl-2 border-l border-border/50 dark:border-border-dark/50 hover:opacity-80 apple-spring-fast cursor-pointer"
-          title="查看博主赞赏 / 投喂"
-        >
-          <div class="relative flex-shrink-0">
-            <img src="/avatar.jpg" alt="jycicy avatar" class="w-7 h-7 rounded-full object-cover ring-2 ring-accent/20 dark:ring-accent-dark/30" />
-            <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-accent dark:bg-accent-dark ring-2 ring-bg dark:ring-bg-dark"></span>
+  <div>
+    <!-- Apple-style Floating Island Navigation Capsule -->
+    <header class="fixed top-4 left-0 right-0 z-50 flex justify-center px-3 sm:px-4 pointer-events-none">
+      <nav class="pointer-events-auto w-full max-w-6xl h-14 rounded-full apple-glass px-3.5 sm:px-5 flex items-center justify-between gap-2 apple-spring">
+        <!-- Logo -->
+        <NuxtLink to="/" class="flex items-center gap-2 group shrink-0">
+          <div class="w-7 h-7 rounded-full bg-accent/15 dark:bg-accent-dark/20 flex items-center justify-center text-accent dark:text-accent-dark group-hover:scale-110 apple-spring-fast">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
+              <path d="M12 12 2.1 12a10.1 10.1 0 0 0 9.9 10"></path>
+            </svg>
           </div>
-          <span class="hidden sm:inline-block text-xs font-semibold text-txt-secondary dark:text-txt-dark-secondary font-mono tracking-wide">jycicy</span>
-        </button>
+          <div class="font-serif text-base font-semibold tracking-tight text-txt dark:text-txt-dark flex items-center">
+            <span>Echo</span>
+            <span class="text-accent dark:text-accent-dark font-sans font-bold ml-0.5">Garden</span>
+          </div>
+        </NuxtLink>
+
+        <!-- Desktop Center Nav Links -->
+        <div class="hidden lg:flex items-center gap-0.5 bg-black/[0.03] dark:bg-white/[0.04] p-1 rounded-full border border-black/[0.04] dark:border-white/[0.04]">
+          <NuxtLink
+            to="/"
+            class="px-3.5 py-1.5 text-xs font-medium rounded-full apple-spring-fast whitespace-nowrap"
+            :class="route.path === '/' ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
+          >
+            首页
+          </NuxtLink>
+          <NuxtLink
+            to="/channel/dev"
+            class="px-3.5 py-1.5 text-xs font-medium rounded-full apple-spring-fast whitespace-nowrap"
+            :class="route.path === '/channel/dev' ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
+          >
+            开发调优
+          </NuxtLink>
+          <NuxtLink
+            to="/channel/algo"
+            class="px-3.5 py-1.5 text-xs font-medium rounded-full apple-spring-fast whitespace-nowrap"
+            :class="route.path === '/channel/algo' ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
+          >
+            算法
+          </NuxtLink>
+          <NuxtLink
+            to="/acg"
+            class="px-3.5 py-1.5 text-xs font-medium rounded-full apple-spring-fast whitespace-nowrap"
+            :class="route.path === '/acg' ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
+          >
+            二次元
+          </NuxtLink>
+
+          <!-- Social Dropdown: 谈天说地 & 留言板 -->
+          <div class="relative" @mouseenter="socialMenuOpen = true" @mouseleave="socialMenuOpen = false">
+            <button
+              type="button"
+              @click="socialMenuOpen = !socialMenuOpen"
+              class="px-3.5 py-1.5 text-xs font-medium rounded-full apple-spring-fast flex items-center gap-1 whitespace-nowrap cursor-pointer"
+              :class="(route.path === '/moments' || route.path === '/guestbook') ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
+            >
+              <span>茶室·留言</span>
+              <svg class="w-3 h-3 transition-transform" :class="{ 'rotate-180': socialMenuOpen }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+
+            <Transition name="dropdown-fade">
+              <div
+                v-if="socialMenuOpen"
+                class="absolute left-1/2 -translate-x-1/2 top-full pt-2 w-40 z-50"
+              >
+                <div class="rounded-2xl apple-glass p-1.5 shadow-xl border border-white/60 dark:border-white/10 flex flex-col gap-0.5">
+                  <NuxtLink
+                    to="/moments"
+                    @click="socialMenuOpen = false"
+                    class="px-3 py-2 rounded-xl text-xs font-medium flex items-center justify-between hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors"
+                    :class="route.path === '/moments' ? 'text-accent dark:text-accent-dark font-semibold' : 'text-txt dark:text-txt-dark'"
+                  >
+                    <span>谈天说地</span>
+                    <span class="text-[10px] font-mono text-txt-muted dark:text-txt-dark-muted">Moments</span>
+                  </NuxtLink>
+                  <NuxtLink
+                    to="/guestbook"
+                    @click="socialMenuOpen = false"
+                    class="px-3 py-2 rounded-xl text-xs font-medium flex items-center justify-between hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors"
+                    :class="route.path === '/guestbook' ? 'text-accent dark:text-accent-dark font-semibold' : 'text-txt dark:text-txt-dark'"
+                  >
+                    <span>留言板</span>
+                    <span class="text-[10px] font-mono text-txt-muted dark:text-txt-dark-muted">Wall</span>
+                  </NuxtLink>
+                </div>
+              </div>
+            </Transition>
+          </div>
+
+          <NuxtLink
+            to="/chat"
+            class="px-3.5 py-1.5 text-xs font-medium rounded-full flex items-center gap-1.5 apple-spring-fast whitespace-nowrap"
+            :class="route.path === '/chat' ? 'bg-white dark:bg-bg-dark-elevated text-accent dark:text-accent-dark shadow-sm font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark animate-pulse"></span>
+            <span>AI</span>
+          </NuxtLink>
+
+          <NuxtLink
+            to="/about"
+            class="px-3.5 py-1.5 text-xs font-medium rounded-full apple-spring-fast whitespace-nowrap"
+            :class="route.path === '/about' ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
+          >
+            关于我
+          </NuxtLink>
+        </div>
+
+        <!-- Right: Theme Toggle, Auth, Mobile Menu -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <!-- Dark mode toggle -->
+          <button
+            @click="toggleTheme($event)"
+            class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.08] apple-spring-fast text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark cursor-pointer"
+            aria-label="Toggle dark mode"
+            title="切换明暗主题"
+          >
+            <svg v-if="isDark" class="w-4 h-4 transform rotate-0 hover:rotate-45 transition-transform duration-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+            </svg>
+            <svg v-else class="w-4 h-4 transform rotate-0 hover:-rotate-12 transition-transform duration-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+
+          <!-- Auth Section -->
+          <div v-if="isAuthenticated" class="relative" ref="userMenuRef">
+            <button
+              @click="userMenuOpen = !userMenuOpen"
+              class="flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-full border border-border/60 dark:border-border-dark/60 hover:border-accent/50 dark:hover:border-accent-dark/50 bg-white/50 dark:bg-white/[0.04] apple-spring-fast cursor-pointer"
+            >
+              <img
+                :src="user?.avatarUrl || '/avatar.jpg'"
+                :alt="user?.displayName"
+                class="w-6 h-6 rounded-full object-cover ring-1 ring-accent/30"
+              />
+              <span class="hidden sm:inline text-xs font-medium text-txt dark:text-txt-dark max-w-[80px] truncate">
+                {{ user?.displayName || user?.username }}
+              </span>
+              <span v-if="isAdmin" class="hidden md:inline px-1.5 py-0.2 rounded text-[9px] font-mono bg-accent/15 text-accent dark:text-accent-dark font-semibold">ADMIN</span>
+            </button>
+
+            <Transition name="dropdown-fade">
+              <div
+                v-if="userMenuOpen"
+                class="absolute right-0 top-full mt-2 w-48 rounded-2xl apple-glass p-1.5 shadow-xl border border-white/60 dark:border-white/10 flex flex-col gap-0.5 z-50"
+              >
+                <div class="px-3 py-2 border-b border-border/40 dark:border-border-dark/40 mb-0.5">
+                  <p class="text-xs font-semibold text-txt dark:text-txt-dark truncate">{{ user?.displayName }}</p>
+                  <p class="text-[10px] font-mono text-txt-muted dark:text-txt-dark-muted truncate">@{{ user?.username }}</p>
+                </div>
+                <NuxtLink
+                  v-if="isAdmin"
+                  to="/admin"
+                  @click="userMenuOpen = false"
+                  class="px-3 py-2 rounded-xl text-xs font-semibold text-accent dark:text-accent-dark hover:bg-accent/10 transition-colors flex items-center justify-between"
+                >
+                  <span>进入 EchoStudio 后台</span>
+                  <span>→</span>
+                </NuxtLink>
+                <NuxtLink
+                  to="/profile"
+                  @click="userMenuOpen = false"
+                  class="px-3 py-2 rounded-xl text-xs text-txt dark:text-txt-dark hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors"
+                >
+                  个人资料设置
+                </NuxtLink>
+                <button
+                  @click="$emit('open-sponsor'); userMenuOpen = false"
+                  class="px-3 py-2 rounded-xl text-xs text-left text-txt dark:text-txt-dark hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+                >
+                  赞赏博主
+                </button>
+                <button
+                  @click="handleLogout"
+                  class="px-3 py-2 rounded-xl text-xs text-left text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
+                >
+                  退出登录
+                </button>
+              </div>
+            </Transition>
+          </div>
+
+          <div v-else class="flex items-center gap-1.5 pl-1 border-l border-border/40 dark:border-border-dark/40">
+            <button
+              @click="openAuthModal('login')"
+              class="px-3 py-1.5 rounded-full text-xs font-medium text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark hover:bg-black/[0.04] dark:hover:bg-white/[0.06] apple-spring-fast cursor-pointer"
+            >
+              登录
+            </button>
+            <button
+              @click="openAuthModal('register')"
+              class="hidden sm:inline-flex px-3.5 py-1.5 rounded-full text-xs font-semibold bg-accent dark:bg-accent-dark text-white hover:opacity-90 active:scale-95 apple-spring-fast shadow-xs cursor-pointer"
+            >
+              注册
+            </button>
+          </div>
+
+          <!-- Mobile Hamburger -->
+          <button
+            @click="mobileMenuOpen = !mobileMenuOpen"
+            class="lg:hidden w-8 h-8 flex items-center justify-center rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.08] text-txt-secondary dark:text-txt-dark-secondary cursor-pointer"
+            aria-label="Menu"
+          >
+            <svg v-if="mobileMenuOpen" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <svg v-else class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Mobile Dropdown Sheet -->
+    <Transition name="dropdown-fade">
+      <div v-if="mobileMenuOpen" class="fixed inset-x-4 top-20 z-40 lg:hidden rounded-3xl apple-glass p-4 shadow-2xl border border-white/60 dark:border-white/10">
+        <div class="grid grid-cols-2 gap-2">
+          <NuxtLink
+            v-for="item in mobileLinks"
+            :key="item.to"
+            :to="item.to"
+            @click="mobileMenuOpen = false"
+            class="px-4 py-2.5 rounded-2xl text-xs font-medium flex items-center justify-between transition-colors"
+            :class="route.path === item.to ? 'bg-accent/15 dark:bg-accent-dark/20 text-accent dark:text-accent-dark font-semibold' : 'bg-black/[0.02] dark:bg-white/[0.03] text-txt dark:text-txt-dark'"
+          >
+            <span>{{ item.label }}</span>
+            <span class="text-[10px] font-mono opacity-60">{{ item.tag }}</span>
+          </NuxtLink>
+        </div>
       </div>
-    </nav>
-  </header>
+    </Transition>
+
+    <!-- Global Login / Register Modal -->
+    <AuthModal />
+  </div>
 </template>
 
 <script setup>
 defineEmits(['open-sponsor'])
 const route = useRoute()
 const { isDark, toggleTheme } = useThemeToggle()
+const { user, isAuthenticated, isAdmin, openAuthModal, fetchMe, logout } = useAuth()
+
+const socialMenuOpen = ref(false)
+const userMenuOpen = ref(false)
+const mobileMenuOpen = ref(false)
+const userMenuRef = ref(null)
+
+const mobileLinks = [
+  { label: '首页', tag: 'Home', to: '/' },
+  { label: '开发调优', tag: 'Dev', to: '/channel/dev' },
+  { label: '算法笔记', tag: 'Algo', to: '/channel/algo' },
+  { label: '二次元', tag: 'ACG', to: '/acg' },
+  { label: '谈天说地', tag: 'Talk', to: '/moments' },
+  { label: '留言板', tag: 'Wall', to: '/guestbook' },
+  { label: 'AI 导师', tag: 'AI', to: '/chat' },
+  { label: '关于我', tag: 'About', to: '/about' }
+]
+
+onMounted(() => {
+  fetchMe()
+  if (import.meta.client) {
+    window.addEventListener('click', handleOutsideClick)
+  }
+})
+
+onBeforeUnmount(() => {
+  if (import.meta.client) {
+    window.removeEventListener('click', handleOutsideClick)
+  }
+})
+
+function handleOutsideClick(e) {
+  if (userMenuRef.value && !userMenuRef.value.contains(e.target)) {
+    userMenuOpen.value = false
+  }
+}
+
+function handleLogout() {
+  userMenuOpen.value = false
+  logout()
+}
 </script>
+
+<style scoped>
+.dropdown-fade-enter-active,
+.dropdown-fade-leave-active {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.dropdown-fade-enter-from,
+.dropdown-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+}
+</style>

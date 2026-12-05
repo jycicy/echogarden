@@ -18,7 +18,8 @@ public class CacheConfig {
                 "articleNav",
                 "articleDetail",
                 "articleTags",
-                "siteSettings"
+                "siteSettings",
+                "portalOverview"
         );
         manager.setCaffeine(
                 Caffeine.newBuilder()

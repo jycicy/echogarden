@@ -92,6 +92,9 @@
             >
               置顶
             </span>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-accent/10 text-accent dark:text-accent-dark">
+              {{ a.channel === 'algo' ? '算法' : (a.channel === 'notes' ? '随笔' : '开发调优') }}
+            </span>
             <span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-black/[0.04] dark:bg-white/[0.06] text-txt-muted dark:text-txt-dark-muted">
               {{ a.source === 'notion' ? 'Notion' : '本地' }}
             </span>

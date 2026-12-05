@@ -1,6 +1,7 @@
 package com.echogarden.config;
 
 import com.echogarden.security.AdminAuthInterceptor;
+import com.echogarden.security.UserAuthInterceptor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -11,9 +12,11 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebConfig implements WebMvcConfigurer {
 
     private final AdminAuthInterceptor adminAuthInterceptor;
+    private final UserAuthInterceptor userAuthInterceptor;
 
-    public WebConfig(AdminAuthInterceptor adminAuthInterceptor) {
+    public WebConfig(AdminAuthInterceptor adminAuthInterceptor, UserAuthInterceptor userAuthInterceptor) {
         this.adminAuthInterceptor = adminAuthInterceptor;
+        this.userAuthInterceptor = userAuthInterceptor;
     }
 
     @Override
@@ -31,6 +34,9 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(adminAuthInterceptor)
                 .addPathPatterns("/api/admin/**")
                 .excludePathPatterns("/api/admin/login");
+
+        registry.addInterceptor(userAuthInterceptor)
+                .addPathPatterns("/api/auth/me", "/api/auth/profile", "/api/auth/password", "/api/auth/avatar");
     }
 
     @Override

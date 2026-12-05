@@ -27,6 +27,13 @@
             文章
           </NuxtLink>
           <NuxtLink
+            to="/admin/acg"
+            class="px-3 sm:px-4 py-1.5 text-xs font-medium rounded-full apple-spring-fast"
+            :class="route.path === '/admin/acg' ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
+          >
+            二次元
+          </NuxtLink>
+          <NuxtLink
             to="/admin/media"
             class="px-3 sm:px-4 py-1.5 text-xs font-medium rounded-full apple-spring-fast"
             :class="route.path === '/admin/media' ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"

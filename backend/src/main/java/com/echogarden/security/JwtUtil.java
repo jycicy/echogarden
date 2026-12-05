@@ -31,7 +31,7 @@ public class JwtUtil {
         this.ttlSeconds = ttlHours * 3600L;
     }
 
-    public String generateToken(Long userId, String username) {
+    public String generateToken(Long userId, String username, String role) {
         try {
             long now = Instant.now().getEpochSecond();
             long exp = now + ttlSeconds;
@@ -40,6 +40,7 @@ public class JwtUtil {
             String payloadJson = MAPPER.writeValueAsString(Map.of(
                     "sub", String.valueOf(userId),
                     "username", username,
+                    "role", role != null ? role : "USER",
                     "iat", now,
                     "exp", exp
             ));
@@ -80,10 +81,18 @@ public class JwtUtil {
 
             Long userId = Long.parseLong(String.valueOf(payload.get("sub")));
             String username = String.valueOf(payload.get("username"));
-            return new Claims(userId, username);
+            String role = payload.get("role") != null ? String.valueOf(payload.get("role")) : "USER";
+            return new Claims(userId, username, role);
         } catch (Exception e) {
             return null;
         }
+    }
+
+    public Claims extractFromAuthorizationHeader(String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return null;
+        }
+        return verifyToken(authHeader.substring(7).trim());
     }
 
     private String sign(String data) throws Exception {
@@ -93,6 +102,6 @@ public class JwtUtil {
         return B64_ENC.encodeToString(raw);
     }
 
-    public record Claims(Long userId, String username) {
+    public record Claims(Long userId, String username, String role) {
     }
 }

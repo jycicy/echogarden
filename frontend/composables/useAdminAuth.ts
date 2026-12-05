@@ -1,30 +1,15 @@
 export function useAdminAuth() {
-  const token = useCookie<string | null>('echogarden_admin_token', {
-    maxAge: 60 * 60 * 24 * 7,
-    sameSite: 'lax'
-  })
-  const adminUser = useState<{ id: number; username: string; displayName: string } | null>('adminUser', () => null)
+  const { token, user, isAdmin, authFetch, fetchMe, login: unifiedLogin, logout: unifiedLogout } = useAuth()
   const router = useRouter()
 
-  const isAuthenticated = computed(() => Boolean(token.value))
+  const isAuthenticated = computed(() => Boolean(token.value) && isAdmin.value)
 
   async function adminFetch<T = any>(path: string, options: any = {}): Promise<T> {
-    const headers: Record<string, string> = {
-      ...(options.headers || {})
-    }
-    if (token.value) {
-      headers.Authorization = `Bearer ${token.value}`
-    }
-
     try {
-      return await $fetch<T>(useApiUrl(path), {
-        ...options,
-        headers
-      })
+      return await authFetch<T>(path, options)
     } catch (err: any) {
-      if (err?.statusCode === 401 || err?.response?.status === 401) {
-        token.value = null
-        adminUser.value = null
+      const code = err?.statusCode || err?.response?.status
+      if (code === 401 || code === 403) {
         if (import.meta.client) {
           router.push('/admin/login')
         }
@@ -34,15 +19,12 @@ export function useAdminAuth() {
   }
 
   async function login(username: string, password: string) {
-    const res = await $fetch<{ token: string; user: { id: number; username: string; displayName: string } }>(
-      useApiUrl('/admin/login'),
-      {
-        method: 'POST',
-        body: { username, password }
-      }
-    )
+    const res = await $fetch<{ token: string; user: any }>(useApiUrl('/admin/login'), {
+      method: 'POST',
+      body: { username, password }
+    })
     token.value = res.token
-    adminUser.value = res.user
+    user.value = res.user
     return res
   }
 
@@ -51,25 +33,22 @@ export function useAdminAuth() {
       if (import.meta.client) router.replace('/admin/login')
       return false
     }
-    if (!adminUser.value) {
-      try {
-        adminUser.value = await adminFetch('/admin/me')
-      } catch {
-        return false
-      }
+    const profile = user.value || (await fetchMe())
+    if (!profile || profile.role?.toUpperCase() !== 'ADMIN') {
+      if (import.meta.client) router.replace('/admin/login')
+      return false
     }
     return true
   }
 
   function logout() {
-    token.value = null
-    adminUser.value = null
+    unifiedLogout()
     router.push('/admin/login')
   }
 
   return {
     token,
-    adminUser,
+    adminUser: user,
     isAuthenticated,
     adminFetch,
     login,

@@ -29,10 +29,10 @@ public class ArticleService {
     }
 
     /**
-     * 前台文章列表（只查询摘要字段，剥离正文 contentMd / contentJson）
+     * 前台文章列表（只查询摘要字段，剥离正文 contentMd / contentJson，支持按 channel 筛选）
      */
-    @Cacheable(value = "articleList", key = "#page + '_' + #size + '_' + (#tag ?: '') + '_' + (#query ?: '')")
-    public Map<String, Object> listPublished(int page, int size, String tag, String query) {
+    @Cacheable(value = "articleList", key = "#page + '_' + #size + '_' + (#channel ?: '') + '_' + (#tag ?: '') + '_' + (#query ?: '')")
+    public Map<String, Object> listPublished(int page, int size, String channel, String tag, String query) {
         Page<Article> pageParam = new Page<>(page, size);
         LambdaQueryWrapper<Article> wrapper = new LambdaQueryWrapper<Article>()
                 .select(
@@ -41,6 +41,7 @@ public class ArticleService {
                         Article::getSlug,
                         Article::getSummary,
                         Article::getCoverImage,
+                        Article::getChannel,
                         Article::getTags,
                         Article::getViewCount,
                         Article::getIsPublished,
@@ -57,6 +58,10 @@ public class ArticleService {
                 .orderByDesc(Article::getIsPinned)
                 .orderByDesc(Article::getPublishedAt)
                 .orderByDesc(Article::getCreatedAt);
+
+        if (channel != null && !channel.isBlank() && !"all".equalsIgnoreCase(channel.trim())) {
+            wrapper.eq(Article::getChannel, channel.trim().toLowerCase());
+        }
 
         if (tag != null && !tag.isBlank() && !"全部".equals(tag.trim())) {
             wrapper.apply("{0} = ANY(tags)", tag.trim());
@@ -118,15 +123,17 @@ public class ArticleService {
     }
 
     /**
-     * 获取所有已发布文章的标签
+     * 获取所有已发布文章的标签（可按 channel 过滤）
      */
-    @Cacheable("articleTags")
-    public List<String> getAllTags() {
-        List<Article> articles = articleMapper.selectList(
-                new LambdaQueryWrapper<Article>()
-                        .select(Article::getTags)
-                        .eq(Article::getIsPublished, true)
-        );
+    @Cacheable(value = "articleTags", key = "#channel ?: 'all'")
+    public List<String> getAllTags(String channel) {
+        LambdaQueryWrapper<Article> wrapper = new LambdaQueryWrapper<Article>()
+                .select(Article::getTags)
+                .eq(Article::getIsPublished, true);
+        if (channel != null && !channel.isBlank() && !"all".equalsIgnoreCase(channel.trim())) {
+            wrapper.eq(Article::getChannel, channel.trim().toLowerCase());
+        }
+        List<Article> articles = articleMapper.selectList(wrapper);
 
         Set<String> tags = new TreeSet<>();
         for (Article article : articles) {
@@ -157,6 +164,7 @@ public class ArticleService {
                         Article::getSlug,
                         Article::getSummary,
                         Article::getCoverImage,
+                        Article::getChannel,
                         Article::getTags,
                         Article::getViewCount,
                         Article::getIsPublished,
@@ -209,7 +217,8 @@ public class ArticleService {
             @CacheEvict(value = "articleList", allEntries = true),
             @CacheEvict(value = "articleNav", allEntries = true),
             @CacheEvict(value = "articleDetail", allEntries = true),
-            @CacheEvict(value = "articleTags", allEntries = true)
+            @CacheEvict(value = "articleTags", allEntries = true),
+            @CacheEvict(value = "portalOverview", allEntries = true)
     })
     public Article createArticle(ArticleSaveRequest req) {
         Article article = new Article();
@@ -227,7 +236,8 @@ public class ArticleService {
             @CacheEvict(value = "articleList", allEntries = true),
             @CacheEvict(value = "articleNav", allEntries = true),
             @CacheEvict(value = "articleDetail", allEntries = true),
-            @CacheEvict(value = "articleTags", allEntries = true)
+            @CacheEvict(value = "articleTags", allEntries = true),
+            @CacheEvict(value = "portalOverview", allEntries = true)
     })
     public Article updateArticle(Long id, ArticleSaveRequest req) {
         Article article = getAdminById(id);
@@ -247,7 +257,8 @@ public class ArticleService {
             @CacheEvict(value = "articleList", allEntries = true),
             @CacheEvict(value = "articleNav", allEntries = true),
             @CacheEvict(value = "articleDetail", allEntries = true),
-            @CacheEvict(value = "articleTags", allEntries = true)
+            @CacheEvict(value = "articleTags", allEntries = true),
+            @CacheEvict(value = "portalOverview", allEntries = true)
     })
     public void deleteArticle(Long id) {
         Article existing = getAdminById(id);
@@ -260,7 +271,8 @@ public class ArticleService {
             @CacheEvict(value = "articleList", allEntries = true),
             @CacheEvict(value = "articleNav", allEntries = true),
             @CacheEvict(value = "articleDetail", allEntries = true),
-            @CacheEvict(value = "articleTags", allEntries = true)
+            @CacheEvict(value = "articleTags", allEntries = true),
+            @CacheEvict(value = "portalOverview", allEntries = true)
     })
     public Article togglePublish(Long id) {
         Article article = getAdminById(id);
@@ -280,7 +292,8 @@ public class ArticleService {
     @Caching(evict = {
             @CacheEvict(value = "articleList", allEntries = true),
             @CacheEvict(value = "articleNav", allEntries = true),
-            @CacheEvict(value = "articleDetail", allEntries = true)
+            @CacheEvict(value = "articleDetail", allEntries = true),
+            @CacheEvict(value = "portalOverview", allEntries = true)
     })
     public Article togglePin(Long id) {
         Article article = getAdminById(id);
@@ -310,6 +323,12 @@ public class ArticleService {
         }
         article.setSummary(summary);
         article.setCoverImage(req.getCoverImage() != null && !req.getCoverImage().isBlank() ? req.getCoverImage().trim() : null);
+
+        if (req.getChannel() != null && !req.getChannel().isBlank()) {
+            article.setChannel(req.getChannel().trim().toLowerCase());
+        } else if (isNew || article.getChannel() == null || article.getChannel().isBlank()) {
+            article.setChannel("dev");
+        }
 
         if (req.getTags() != null) {
             String[] cleanedTags = req.getTags().stream()

@@ -31,6 +31,8 @@ public class Article {
     @TableField("cover_image")
     private String coverImage;
 
+    private String channel;
+
     @TableField(typeHandler = StringArrayTypeHandler.class)
     private String[] tags;
 

@@ -12,6 +12,7 @@ public class ArticleSummaryDTO {
     private String slug;
     private String summary;
     private String coverImage;
+    private String channel;
     private String[] tags;
     private Integer viewCount;
     private Boolean isPublished;
@@ -31,6 +32,7 @@ public class ArticleSummaryDTO {
         dto.setSlug(article.getSlug());
         dto.setSummary(article.getSummary());
         dto.setCoverImage(article.getCoverImage());
+        dto.setChannel(article.getChannel() != null ? article.getChannel() : "dev");
         dto.setTags(article.getTags());
         dto.setViewCount(article.getViewCount() != null ? article.getViewCount() : 0);
         dto.setIsPublished(Boolean.TRUE.equals(article.getIsPublished()));

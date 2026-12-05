@@ -19,6 +19,8 @@ public class ArticleSaveRequest {
 
     private String coverImage;
 
+    private String channel;
+
     private List<String> tags;
 
     private Boolean isPublished;

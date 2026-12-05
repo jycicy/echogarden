@@ -23,7 +23,7 @@ public class AdminAuthController {
 
     @PostMapping("/login")
     public ResponseEntity<Map<String, Object>> login(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(adminAuthService.login(request.getUsername(), request.getPassword()));
+        return ResponseEntity.ok(adminAuthService.loginAdminOnly(request.getUsername(), request.getPassword()));
     }
 
     @GetMapping("/me")

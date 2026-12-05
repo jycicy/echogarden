@@ -40,7 +40,7 @@
     <!-- Metadata Card -->
     <div class="tonal-card p-5 sm:p-6 mb-5">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-        <div class="md:col-span-6">
+        <div class="md:col-span-4">
           <label class="block text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted mb-1">文章标题 *</label>
           <input
             v-model="form.title"
@@ -48,6 +48,18 @@
             placeholder="输入文章标题..."
             class="w-full px-3.5 py-2 rounded-xl text-sm font-serif font-semibold bg-bg/70 dark:bg-bg-dark/60 border border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark outline-none focus:border-accent dark:focus:border-accent-dark"
           />
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted mb-1">所属频道 *</label>
+          <select
+            v-model="form.channel"
+            class="w-full px-3 py-2 rounded-xl text-xs bg-bg/70 dark:bg-bg-dark/60 border border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark outline-none focus:border-accent dark:focus:border-accent-dark"
+          >
+            <option value="dev">开发调优</option>
+            <option value="algo">算法笔记</option>
+            <option value="notes">随笔思考</option>
+          </select>
         </div>
 
         <div class="md:col-span-3">
@@ -165,6 +177,7 @@ const errorMsg = ref('')
 
 const form = reactive({
   title: '',
+  channel: 'dev',
   slug: '',
   summary: '',
   content: '',
@@ -190,6 +203,7 @@ onMounted(async () => {
     try {
       const data = await adminFetch(`/admin/articles/${route.params.id}`)
       form.title = data.title || ''
+      form.channel = data.channel || 'dev'
       form.slug = data.slug || ''
       form.summary = data.summary || ''
       form.content = data.content || ''
@@ -215,6 +229,7 @@ async function saveArticle(publishFlag) {
   try {
     const payload = {
       title: form.title.trim(),
+      channel: form.channel,
       slug: form.slug.trim(),
       summary: form.summary.trim(),
       content: form.content,

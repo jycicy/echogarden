@@ -1,0 +1,269 @@
+<template>
+  <div class="max-w-3xl mx-auto px-6 pt-6 pb-24">
+    <!-- Header -->
+    <header class="mb-8 animate-fade-in-up">
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium mb-3 bg-accent/10 dark:bg-accent-dark/15 text-accent dark:text-accent-dark border border-accent/20">
+            <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark animate-pulse"></span>
+            <span>MOMENTS · 谈天说地</span>
+          </div>
+          <h1 class="font-serif text-3.5xl font-bold text-txt dark:text-txt-dark">谈天说地</h1>
+          <p class="text-sm text-txt-secondary dark:text-txt-dark-secondary mt-1.5">
+            不适合写成长文的灵光一现、日常吐槽与生活碎片。
+          </p>
+        </div>
+
+        <NuxtLink to="/guestbook" class="px-4 py-2 rounded-full border border-border/80 dark:border-border-dark/80 text-xs font-medium text-txt-secondary dark:text-txt-dark-secondary hover:text-accent dark:hover:text-accent-dark apple-spring-fast shrink-0">
+          去留言板 →
+        </NuxtLink>
+      </div>
+    </header>
+
+    <!-- Admin Quick Composer -->
+    <div v-if="isAdmin" class="tonal-card p-5 sm:p-6 mb-8 animate-fade-in-up">
+      <textarea
+        v-model="draft.content"
+        rows="3"
+        placeholder="记下一段此刻的思考或日常..."
+        class="w-full bg-transparent text-sm text-txt dark:text-txt-dark outline-none resize-none placeholder:text-txt-muted dark:placeholder:text-txt-dark-muted mb-3"
+      ></textarea>
+
+      <!-- Uploaded Image Thumbnails -->
+      <div v-if="draft.images.length" class="flex flex-wrap gap-2 mb-3">
+        <div v-for="(img, idx) in draft.images" :key="idx" class="relative w-20 h-20 rounded-xl overflow-hidden border border-border dark:border-border-dark group">
+          <img :src="img" class="w-full h-full object-cover" />
+          <button @click="draft.images.splice(idx, 1)" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white text-[10px] flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-border/40 dark:border-border-dark/40 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="px-3 py-1 rounded-full bg-black/[0.04] dark:bg-white/[0.06] text-xs text-txt-secondary dark:text-txt-dark-secondary hover:text-accent cursor-pointer flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <span>{{ uploading ? '上传中...' : '配图' }}</span>
+            <input type="file" accept="image/*" multiple class="hidden" @change="uploadMomentImages" />
+          </label>
+          <input
+            v-model="draft.mood"
+            type="text"
+            placeholder="心情/标签 (如: 深夜编码)"
+            class="px-3 py-1 rounded-full text-xs bg-black/[0.03] dark:bg-white/[0.05] text-txt dark:text-txt-dark outline-none w-36"
+          />
+          <label class="inline-flex items-center gap-1 text-xs text-txt-muted cursor-pointer">
+            <input type="checkbox" v-model="draft.isPinned" class="accent-accent" />
+            <span>置顶</span>
+          </label>
+        </div>
+
+        <button
+          @click="publishMoment"
+          :disabled="publishing || !draft.content.trim()"
+          class="px-5 py-1.5 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+        >
+          {{ publishing ? '发布中...' : '发布动态' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Moments Timeline -->
+    <div v-if="moments.length" class="space-y-6">
+      <article v-for="m in moments" :key="m.id" class="tonal-card p-6 animate-fade-in-up">
+        <div class="flex items-start justify-between gap-3 mb-3.5">
+          <div class="flex items-center gap-3">
+            <img :src="m.authorAvatar || '/avatar.jpg'" class="w-10 h-10 rounded-full object-cover ring-2 ring-accent/20" />
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-semibold text-txt dark:text-txt-dark">{{ m.authorName }}</span>
+                <span v-if="m.isPinned" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-accent/15 text-accent dark:text-accent-dark">置顶</span>
+                <span v-if="m.mood" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-black/[0.04] dark:bg-white/[0.06] text-txt-secondary dark:text-txt-dark-secondary">{{ m.mood }}</span>
+              </div>
+              <span class="text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">{{ formatTime(m.createdAt) }}</span>
+            </div>
+          </div>
+
+          <button
+            v-if="isAdmin"
+            @click="deleteMoment(m.id)"
+            class="text-xs text-txt-muted hover:text-red-500 cursor-pointer"
+          >
+            删除
+          </button>
+        </div>
+
+        <p class="text-sm leading-relaxed text-txt dark:text-txt-dark whitespace-pre-wrap mb-4">
+          {{ m.content }}
+        </p>
+
+        <!-- Images Grid -->
+        <div
+          v-if="m.images?.length"
+          class="grid gap-2.5 mb-4"
+          :class="m.images.length === 1 ? 'grid-cols-1 max-w-md' : 'grid-cols-2'"
+        >
+          <img
+            v-for="(img, idx) in m.images"
+            :key="idx"
+            :src="img"
+            class="rounded-2xl border border-border/50 dark:border-border-dark/50 w-full max-h-72 object-cover"
+          />
+        </div>
+
+        <!-- Like & Comment Bar -->
+        <div class="pt-3 border-t border-border/35 dark:border-border-dark/35 flex items-center justify-between text-xs text-txt-secondary dark:text-txt-dark-secondary">
+          <div class="flex items-center gap-4">
+            <button @click="likeMoment(m)" class="inline-flex items-center gap-1.5 hover:text-accent dark:hover:text-accent-dark transition-colors cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              <span class="font-mono">{{ m.likesCount || 0 }}</span>
+            </button>
+            <button @click="toggleCommentBox(m.id)" class="inline-flex items-center gap-1.5 hover:text-accent dark:hover:text-accent-dark transition-colors cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span class="font-mono">{{ m.comments?.length || 0 }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Comments List -->
+        <div v-if="m.comments?.length || activeCommentId === m.id" class="mt-4 pt-3 border-t border-border/30 dark:border-border-dark/30 space-y-2.5">
+          <div v-for="c in m.comments" :key="c.id" class="flex items-start justify-between gap-2 text-xs bg-black/[0.02] dark:bg-white/[0.03] px-3.5 py-2.5 rounded-xl">
+            <div class="min-w-0">
+              <span class="font-semibold text-txt dark:text-txt-dark">{{ c.authorName }}</span>
+              <span v-if="c.isAdmin" class="ml-1.5 px-1.5 py-0.2 rounded text-[9px] font-mono bg-accent/15 text-accent dark:text-accent-dark">博主</span>
+              <span class="text-txt-secondary dark:text-txt-dark-secondary ml-2">{{ c.content }}</span>
+            </div>
+            <button v-if="isAdmin" @click="deleteComment(c.id)" class="text-[10px] text-txt-muted hover:text-red-500 shrink-0 cursor-pointer">删</button>
+          </div>
+
+          <form v-if="activeCommentId === m.id" @submit.prevent="submitComment(m.id)" class="flex flex-col sm:flex-row gap-2 pt-1">
+            <input
+              v-if="!isAuthenticated"
+              v-model="commentAuthor"
+              type="text"
+              placeholder="昵称(选填)"
+              class="sm:w-32 px-3 py-1.5 rounded-xl text-xs bg-bg dark:bg-bg-dark border border-border/70 dark:border-border-dark/70 outline-none focus:border-accent"
+            />
+            <input
+              v-model="commentInput"
+              type="text"
+              required
+              placeholder="说点什么..."
+              class="flex-1 px-3 py-1.5 rounded-xl text-xs bg-bg dark:bg-bg-dark border border-border/70 dark:border-border-dark/70 outline-none focus:border-accent"
+            />
+            <button type="submit" class="px-4 py-1.5 rounded-xl bg-accent dark:bg-accent-dark text-white text-xs font-semibold cursor-pointer">
+              发送
+            </button>
+          </form>
+        </div>
+      </article>
+    </div>
+
+    <div v-else class="tonal-card p-14 text-center">
+      <p class="font-serif text-lg text-txt-secondary dark:text-txt-dark-secondary">茶室还很安静，等待第一条日常碎片</p>
+    </div>
+  </div>
+</template>
+
+<script setup>
+const { isAuthenticated, isAdmin, authFetch } = useAuth()
+
+const { data: momentsData, refresh } = await useAsyncData('moments-list', async () => {
+  try {
+    return await $fetch(useApiUrl('/moments?page=1&size=30'))
+  } catch {
+    return { items: [] }
+  }
+})
+
+const moments = computed(() => momentsData.value?.items || [])
+
+const draft = reactive({
+  content: '',
+  images: [],
+  mood: '',
+  isPinned: false
+})
+const uploading = ref(false)
+const publishing = ref(false)
+
+const activeCommentId = ref(null)
+const commentInput = ref('')
+const commentAuthor = ref('')
+
+async function uploadMomentImages(e) {
+  const files = Array.from(e.target?.files || [])
+  if (!files.length) return
+  uploading.value = true
+  try {
+    for (const f of files.slice(0, 4 - draft.images.length)) {
+      const fd = new FormData()
+      fd.append('file', f)
+      const asset = await authFetch('/admin/media/upload', { method: 'POST', body: fd })
+      draft.images.push(asset.url)
+    }
+  } finally {
+    uploading.value = false
+    e.target.value = ''
+  }
+}
+
+async function publishMoment() {
+  if (!draft.content.trim()) return
+  publishing.value = true
+  try {
+    await authFetch('/admin/moments', {
+      method: 'POST',
+      body: {
+        content: draft.content,
+        images: draft.images,
+        mood: draft.mood,
+        isPinned: draft.isPinned
+      }
+    })
+    draft.content = ''
+    draft.images = []
+    draft.mood = ''
+    draft.isPinned = false
+    await refresh()
+  } finally {
+    publishing.value = false
+  }
+}
+
+async function deleteMoment(id) {
+  await authFetch(`/admin/moments/${id}`, { method: 'DELETE' })
+  await refresh()
+}
+
+async function likeMoment(m) {
+  const res = await $fetch(useApiUrl(`/moments/${m.id}/like`), { method: 'POST' })
+  m.likesCount = res.likesCount
+}
+
+function toggleCommentBox(id) {
+  activeCommentId.value = activeCommentId.value === id ? null : id
+}
+
+async function submitComment(momentId) {
+  if (!commentInput.value.trim()) return
+  await authFetch(`/moments/${momentId}/comments`, {
+    method: 'POST',
+    body: {
+      authorName: commentAuthor.value,
+      content: commentInput.value
+    }
+  })
+  commentInput.value = ''
+  await refresh()
+}
+
+async function deleteComment(commentId) {
+  await authFetch(`/admin/moments/comments/${commentId}`, { method: 'DELETE' })
+  await refresh()
+}
+
+function formatTime(d) {
+  if (!d) return ''
+  const dt = new Date(d)
+  return `${dt.getFullYear()}.${String(dt.getMonth() + 1).padStart(2, '0')}.${String(dt.getDate()).padStart(2, '0')} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`
+}
+</script>

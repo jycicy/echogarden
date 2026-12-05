@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS article (
     content_md      TEXT,
     content_json    TEXT,
     cover_image     TEXT,
+    channel         VARCHAR(32) NOT NULL DEFAULT 'dev',
     tags            VARCHAR(500)[],
     view_count      INT NOT NULL DEFAULT 0,
     is_published    BOOLEAN NOT NULL DEFAULT TRUE,
@@ -36,11 +37,14 @@ ALTER TABLE article ADD COLUMN IF NOT EXISTS source VARCHAR(20) NOT NULL DEFAULT
 ALTER TABLE article ADD COLUMN IF NOT EXISTS word_count INT NOT NULL DEFAULT 0;
 ALTER TABLE article ADD COLUMN IF NOT EXISTS reading_time INT NOT NULL DEFAULT 1;
 ALTER TABLE article ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ;
+ALTER TABLE article ADD COLUMN IF NOT EXISTS channel VARCHAR(32) NOT NULL DEFAULT 'dev';
 
 UPDATE article SET published_at = COALESCE(notion_created, created_at) WHERE published_at IS NULL;
 UPDATE article SET status = CASE WHEN is_published THEN 'PUBLISHED' ELSE 'DRAFT' END WHERE status IS NULL;
+UPDATE article SET channel = 'algo' WHERE (channel IS NULL OR channel = 'dev') AND tags IS NOT NULL AND ('算法' = ANY(tags) OR 'LeetCode' = ANY(tags) OR 'Algorithm' = ANY(tags));
 
 CREATE INDEX IF NOT EXISTS idx_article_published ON article(is_published, is_pinned DESC, published_at DESC);
+CREATE INDEX IF NOT EXISTS idx_article_channel ON article(channel, is_published);
 CREATE INDEX IF NOT EXISTS idx_article_tags ON article USING GIN(tags);
 
 -- Article images mapping table (kept for legacy Notion image localization)
@@ -97,5 +101,82 @@ CREATE TABLE IF NOT EXISTS ai_conversation (
 );
 
 CREATE INDEX IF NOT EXISTS idx_conv_session ON ai_conversation(session_id, created_at);
+
+-- Unified blog user table (ADMIN + USER roles)
+CREATE TABLE IF NOT EXISTS blog_user (
+    id              BIGSERIAL PRIMARY KEY,
+    username        VARCHAR(64) NOT NULL UNIQUE,
+    email           VARCHAR(120),
+    password_hash   VARCHAR(255) NOT NULL,
+    display_name    VARCHAR(100) NOT NULL,
+    avatar_url      TEXT,
+    bio             TEXT,
+    role            VARCHAR(20) NOT NULL DEFAULT 'USER',
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- ACG collection table
+CREATE TABLE IF NOT EXISTS acg_item (
+    id              BIGSERIAL PRIMARY KEY,
+    title           VARCHAR(255) NOT NULL,
+    category        VARCHAR(32) NOT NULL DEFAULT 'ANIME',
+    cover_url       TEXT,
+    status          VARCHAR(32) NOT NULL DEFAULT 'COMPLETED',
+    rating          INT NOT NULL DEFAULT 8,
+    comment         TEXT,
+    tags            VARCHAR(255)[],
+    link_url        TEXT,
+    article_slug    VARCHAR(200),
+    is_featured     BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Moments (谈天说地)
+CREATE TABLE IF NOT EXISTS moment (
+    id              BIGSERIAL PRIMARY KEY,
+    user_id         BIGINT REFERENCES blog_user(id) ON DELETE SET NULL,
+    author_name     VARCHAR(100) NOT NULL DEFAULT 'jycicy',
+    author_avatar   TEXT DEFAULT '/avatar.jpg',
+    content         TEXT NOT NULL,
+    images          VARCHAR(1000)[],
+    mood            VARCHAR(50),
+    location        VARCHAR(100),
+    likes_count     INT NOT NULL DEFAULT 0,
+    is_pinned       BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS moment_comment (
+    id              BIGSERIAL PRIMARY KEY,
+    moment_id       BIGINT NOT NULL REFERENCES moment(id) ON DELETE CASCADE,
+    user_id         BIGINT REFERENCES blog_user(id) ON DELETE SET NULL,
+    author_name     VARCHAR(100) NOT NULL,
+    author_avatar   TEXT,
+    is_admin        BOOLEAN NOT NULL DEFAULT FALSE,
+    content         TEXT NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_moment_created ON moment(is_pinned DESC, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_moment_comment_mid ON moment_comment(moment_id, created_at ASC);
+
+-- Guestbook (留言板)
+CREATE TABLE IF NOT EXISTS guestbook_message (
+    id              BIGSERIAL PRIMARY KEY,
+    parent_id       BIGINT REFERENCES guestbook_message(id) ON DELETE CASCADE,
+    user_id         BIGINT REFERENCES blog_user(id) ON DELETE SET NULL,
+    author_name     VARCHAR(100) NOT NULL,
+    author_email    VARCHAR(120),
+    author_avatar   TEXT,
+    is_admin        BOOLEAN NOT NULL DEFAULT FALSE,
+    content         TEXT NOT NULL,
+    likes_count     INT NOT NULL DEFAULT 0,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_guestbook_created ON guestbook_message(created_at DESC);
 
 -- Note: vector_store table will be created automatically by Spring AI PgVectorStore

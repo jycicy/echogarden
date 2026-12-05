@@ -1,0 +1,80 @@
+package com.echogarden.controller;
+
+import com.echogarden.dto.ChangePasswordRequest;
+import com.echogarden.dto.LoginRequest;
+import com.echogarden.dto.RegisterRequest;
+import com.echogarden.entity.MediaAsset;
+import com.echogarden.security.AdminAuthInterceptor;
+import com.echogarden.service.AdminAuthService;
+import com.echogarden.service.MediaService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Map;
+
+/**
+ * 统一用户认证与个人资料接口（支持普通用户注册登录与管理员登录）
+ */
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+    private final AdminAuthService authService;
+    private final MediaService mediaService;
+
+    public AuthController(AdminAuthService authService, MediaService mediaService) {
+        this.authService = authService;
+        this.mediaService = mediaService;
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<Map<String, Object>> register(@Valid @RequestBody RegisterRequest request) {
+        return ResponseEntity.ok(authService.register(request));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<Map<String, Object>> login(@Valid @RequestBody LoginRequest request) {
+        return ResponseEntity.ok(authService.login(request.getUsername(), request.getPassword()));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<Map<String, Object>> me(HttpServletRequest request) {
+        Long userId = (Long) request.getAttribute(AdminAuthInterceptor.ATTR_ADMIN_USER_ID);
+        return ResponseEntity.ok(authService.getProfile(userId));
+    }
+
+    @PutMapping("/profile")
+    public ResponseEntity<Map<String, Object>> updateProfile(
+            HttpServletRequest request,
+            @RequestBody Map<String, String> body) {
+        Long userId = (Long) request.getAttribute(AdminAuthInterceptor.ATTR_ADMIN_USER_ID);
+        return ResponseEntity.ok(authService.updateProfile(
+                userId,
+                body.get("displayName"),
+                body.get("email"),
+                body.get("avatarUrl"),
+                body.get("bio")
+        ));
+    }
+
+    @PostMapping("/avatar")
+    public ResponseEntity<Map<String, Object>> uploadAvatar(
+            HttpServletRequest request,
+            @RequestParam("file") MultipartFile file) {
+        Long userId = (Long) request.getAttribute(AdminAuthInterceptor.ATTR_ADMIN_USER_ID);
+        MediaAsset asset = mediaService.uploadImage(file);
+        return ResponseEntity.ok(authService.updateProfile(userId, null, null, asset.getUrl(), null));
+    }
+
+    @PutMapping("/password")
+    public ResponseEntity<Map<String, Object>> changePassword(
+            HttpServletRequest request,
+            @Valid @RequestBody ChangePasswordRequest body) {
+        Long userId = (Long) request.getAttribute(AdminAuthInterceptor.ATTR_ADMIN_USER_ID);
+        authService.changePassword(userId, body.getOldPassword(), body.getNewPassword());
+        return ResponseEntity.ok(Map.of("message", "密码修改成功"));
+    }
+}

@@ -88,6 +88,20 @@
             </template>
           </div>
         </div>
+        <!-- Locked / Not found / Skeleton header -->
+        <div v-else-if="requiresAuth" class="max-w-2xl mx-auto">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-medium mb-4 bg-accent/10 dark:bg-accent-dark/15 text-accent dark:text-accent-dark border border-accent/20">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>MEMBERS ONLY · 需登录阅读</span>
+          </span>
+          <h1 class="font-serif text-3xl md:text-4xl font-bold text-txt dark:text-txt-dark">
+            花园笔记已上锁
+          </h1>
+        </div>
+        <div v-else-if="notFound" class="max-w-2xl mx-auto">
+          <span class="text-xs font-mono text-txt-muted dark:text-txt-dark-muted">404 · NOT FOUND</span>
+          <h1 class="font-serif text-3xl font-bold text-txt dark:text-txt-dark mt-2">未找到这篇文章</h1>
+        </div>
         <!-- Skeleton loader -->
         <div v-else class="max-w-2xl mx-auto">
           <div class="h-4 w-20 rounded bg-border/40 dark:bg-border-dark/40 mx-auto mb-4 animate-pulse"></div>
@@ -210,6 +224,45 @@
                 </div>
               </div>
             </div>
+          </div>
+          <!-- Login Gate Card -->
+          <div v-else-if="requiresAuth" class="py-10 px-4 text-center max-w-md mx-auto animate-fade-in-up">
+            <div class="w-16 h-16 rounded-3xl bg-accent/12 dark:bg-accent-dark/15 text-accent dark:text-accent-dark flex items-center justify-center mx-auto mb-5 border border-accent/20 dark:border-accent-dark/25">
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+            </div>
+            <h2 class="font-serif text-2xl font-bold text-txt dark:text-txt-dark mb-2.5">登录后查看完整笔记</h2>
+            <p class="text-sm text-txt-secondary dark:text-txt-dark-secondary leading-relaxed mb-7">
+              为了保护沉淀内容与未来的互动交流体验，笔记正文仅对登录成员开放。登录后将自动为你展开全文。
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <button
+                @click="openAuthModal('login')"
+                class="px-6 py-2.5 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast shadow-md cursor-pointer"
+              >
+                立即登录
+              </button>
+              <button
+                @click="openAuthModal('register')"
+                class="px-5 py-2.5 rounded-full border border-border dark:border-border-dark text-xs font-medium text-txt dark:text-txt-dark hover:border-accent dark:hover:border-accent-dark apple-spring-fast cursor-pointer"
+              >
+                免费注册
+              </button>
+            </div>
+            <div class="mt-6 pt-5 border-t border-border/40 dark:border-border-dark/40">
+              <NuxtLink to="/channel/dev" class="text-xs font-mono text-txt-muted dark:text-txt-dark-muted hover:text-accent dark:hover:text-accent-dark">
+                ← 返回频道目录
+              </NuxtLink>
+            </div>
+          </div>
+          <!-- Not Found -->
+          <div v-else-if="notFound" class="py-12 text-center">
+            <p class="text-sm text-txt-secondary dark:text-txt-dark-secondary mb-5">这篇文章可能已被移除或设为草稿。</p>
+            <NuxtLink to="/" class="inline-flex px-5 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold">
+              返回首页
+            </NuxtLink>
           </div>
           <!-- Content Skeleton -->
           <div v-else class="space-y-4 max-w-3xl mx-auto animate-pulse">
@@ -337,7 +390,7 @@
 
     <!-- AI Floating Bubble (FAB) -->
     <div
-      v-if="!showAiChat"
+      v-if="!showAiChat && !requiresAuth && article"
       class="fixed bottom-6 right-6 w-12 h-12 rounded-full flex items-center justify-center cursor-pointer shadow-lg transition-premium hover:scale-110 active:scale-95 bg-accent dark:bg-accent-dark text-white border-transparent animate-pulse-glow z-30"
       @click="showAiChat = true"
     >
@@ -510,11 +563,14 @@ definePageMeta({ layout: 'article' })
 const route = useRoute()
 const config = useRuntimeConfig()
 const apiBase = config.public.apiBase
+const { token, isAuthenticated, openAuthModal } = useAuth()
 
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
 
 const article = ref(null)
+const requiresAuth = ref(false)
+const notFound = ref(false)
 const allArticles = ref([])
 const renderedContent = ref('')
 const parsedBlocks = computed(() => {
@@ -805,8 +861,31 @@ function renderMarkdown(text) {
 
 async function loadArticle(slug) {
   if (!slug) return
+  requiresAuth.value = false
+  notFound.value = false
+  if (!token.value) {
+    article.value = null
+    headings.value = []
+    requiresAuth.value = true
+    return
+  }
   try {
-    const res = await fetch(`${apiBase}/articles/${slug}`)
+    const res = await fetch(`${apiBase}/articles/${slug}`, {
+      headers: {
+        Authorization: `Bearer ${token.value}`
+      }
+    })
+    if (res.status === 401) {
+      article.value = null
+      headings.value = []
+      requiresAuth.value = true
+      return
+    }
+    if (res.status === 404) {
+      article.value = null
+      notFound.value = true
+      return
+    }
     if (res.ok) {
       article.value = await res.json()
       renderedContent.value = renderMarkdownToHtml(article.value.content || '')
@@ -859,6 +938,21 @@ onMounted(async () => {
 watch(aiMessages, (newVal) => {
   localStorage.setItem(`echogarden_article_history_${route.params.slug}`, JSON.stringify(newVal))
 }, { deep: true })
+
+watch(isAuthenticated, (authed) => {
+  if (authed && requiresAuth.value) {
+    loadArticle(route.params.slug)
+  }
+})
+
+watch(token, (val) => {
+  if (!val) {
+    article.value = null
+    headings.value = []
+    requiresAuth.value = true
+    showAiChat.value = false
+  }
+})
 
 watch(() => route.params.slug, async (newSlug) => {
   if (newSlug) {

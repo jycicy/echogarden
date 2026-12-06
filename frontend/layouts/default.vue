@@ -11,7 +11,7 @@
     </main>
 
     <!-- Footer: Clean Apple/Google Tone -->
-    <footer class="mt-20 border-t border-border/40 dark:border-border-dark/40 py-12 transition-colors duration-300">
+    <footer class="mt-16 border-t border-border/40 dark:border-border-dark/40 py-12 transition-colors duration-300">
       <div class="max-w-5xl mx-auto px-6">
         <div class="flex flex-col md:flex-row items-center justify-between gap-6">
           <div class="flex items-center gap-2">
@@ -22,16 +22,21 @@
             </div>
             <span class="font-serif text-sm font-semibold text-txt dark:text-txt-dark">EchoGarden</span>
           </div>
-          <p class="text-xs text-txt-muted dark:text-txt-dark-muted font-serif italic text-center">
-            在知识的花园里，播种每一次真诚的思考
-          </p>
-          <div class="flex items-center gap-4 text-xs font-mono text-txt-muted dark:text-txt-dark-muted">
+
+          <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-txt-secondary dark:text-txt-dark-secondary">
+            <NuxtLink to="/channel/dev" class="hover:text-accent dark:hover:text-accent-dark transition-colors">开发调优</NuxtLink>
+            <NuxtLink to="/channel/algo" class="hover:text-accent dark:hover:text-accent-dark transition-colors">算法</NuxtLink>
+            <NuxtLink to="/acg" class="hover:text-accent dark:hover:text-accent-dark transition-colors">二次元</NuxtLink>
+            <NuxtLink to="/moments" class="hover:text-accent dark:hover:text-accent-dark transition-colors">谈天说地</NuxtLink>
+            <NuxtLink to="/guestbook" class="hover:text-accent dark:hover:text-accent-dark transition-colors">留言板</NuxtLink>
             <NuxtLink to="/about" class="hover:text-accent dark:hover:text-accent-dark transition-colors">关于</NuxtLink>
+          </div>
+
+          <div class="flex items-center gap-3 text-xs font-mono text-txt-muted dark:text-txt-dark-muted">
+            <span>© {{ new Date().getFullYear() }} Jycicy</span>
             <span>·</span>
-            <span>© {{ new Date().getFullYear() }}</span>
-            <span>·</span>
-            <span class="flex items-center gap-1">
-              <span class="w-1.5 h-1.5 rounded-full bg-accent/80 dark:bg-accent-dark/80"></span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
               All Systems Nominal
             </span>
           </div>

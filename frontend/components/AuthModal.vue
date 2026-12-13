@@ -6,7 +6,7 @@
         class="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/50 dark:bg-black/70 backdrop-blur-md"
         @click.self="close"
       >
-        <div class="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto overflow-x-hidden rounded-[32px] apple-glass p-7 border border-white/60 dark:border-white/10 shadow-2xl relative scale-up-anim">
+        <div class="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto overflow-x-hidden rounded-[32px] apple-glass p-5 sm:p-7 border border-white/60 dark:border-white/10 shadow-2xl relative scale-up-anim">
           <div class="absolute -top-16 -right-16 w-36 h-36 bg-accent/20 dark:bg-accent-dark/20 rounded-full blur-2xl pointer-events-none"></div>
 
           <button
@@ -126,12 +126,12 @@
                   inputmode="numeric"
                   autocomplete="off"
                   placeholder="答案"
-                  class="w-24 px-3 py-2.5 rounded-xl text-sm bg-bg-elevated/90 dark:bg-bg-dark-elevated/90 border border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark outline-none focus:border-accent dark:focus:border-accent-dark"
+                  class="w-20 sm:w-24 shrink-0 min-w-0 px-3 py-2.5 rounded-xl text-sm bg-bg-elevated/90 dark:bg-bg-dark-elevated/90 border border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark outline-none focus:border-accent dark:focus:border-accent-dark"
                 />
                 <button
                   type="button"
                   class="shrink-0 text-[11px] text-accent dark:text-accent-dark hover:underline cursor-pointer"
-                  @click="refreshCaptcha"
+                  @click="refreshCaptcha()"
                 >
                   换一题
                 </button>
@@ -200,6 +200,7 @@ const showRegPassword = ref(false)
 
 const captcha = ref<{ challengeId: string; question: string } | null>(null)
 const captchaLoading = ref(false)
+let captchaRequest: Promise<void> | null = null
 
 function clearErrors() {
   errorMsg.value = ''
@@ -209,38 +210,56 @@ function clearErrors() {
 function close() {
   showAuthModal.value = false
   clearErrors()
+  // Drop the question so the next time the register tab opens it fetches
+  // exactly one fresh challenge (the old one may be consumed/expired).
+  captcha.value = null
+  regForm.captchaAnswer = ''
 }
 
 function switchTab(tab: 'login' | 'register') {
+  // The watcher below reacts to the tab change; fetching here as well
+  // would request the captcha twice.
   authModalTab.value = tab
   clearErrors()
-  if (tab === 'register' && !captcha.value) {
+}
+
+/**
+ * Fetch a new math captcha. Concurrent calls share one in-flight request.
+ * `preserveError` keeps an existing captcha field error visible: after a
+ * failed registration we must swap in a new question (the old one is
+ * consumed) without wiping the "wrong answer" message the user just got.
+ */
+function refreshCaptcha(options: { preserveError?: boolean } = {}): Promise<void> {
+  if (captchaRequest) return captchaRequest
+  if (!options.preserveError) delete fieldErrors.captchaAnswer
+  captchaLoading.value = true
+  captchaRequest = (async () => {
+    try {
+      captcha.value = await $fetch(useApiUrl('/auth/captcha'))
+      regForm.captchaAnswer = ''
+    } catch {
+      captcha.value = null
+    } finally {
+      captchaLoading.value = false
+      captchaRequest = null
+    }
+  })()
+  return captchaRequest
+}
+
+/** Fetch a captcha only if we do not already have a usable question. */
+function ensureCaptcha() {
+  if (!captcha.value && !captchaLoading.value) {
     refreshCaptcha()
   }
 }
 
-async function refreshCaptcha() {
-  captchaLoading.value = true
-  delete fieldErrors.captchaAnswer
-  try {
-    captcha.value = await $fetch(useApiUrl('/auth/captcha'))
-    regForm.captchaAnswer = ''
-  } catch {
-    captcha.value = null
-  } finally {
-    captchaLoading.value = false
-  }
-}
-
-watch(showAuthModal, (open) => {
-  if (open) {
-    clearErrors()
-    if (authModalTab.value === 'register') refreshCaptcha()
-  }
-})
-
-watch(authModalTab, (tab) => {
-  if (tab === 'register') refreshCaptcha()
+// Single watcher for open + tab so opening straight into the register tab
+// triggers exactly one captcha request.
+watch([showAuthModal, authModalTab], ([open, tab]) => {
+  if (!open) return
+  clearErrors()
+  if (tab === 'register') ensureCaptcha()
 })
 
 async function submitLogin() {
@@ -259,9 +278,10 @@ async function submitLogin() {
     showAuthModal.value = false
     loginForm.password = ''
   } catch (e: any) {
-    const message = e?.data?.error || '用户名或密码错误'
-    if (message.includes('密码')) fieldErrors.password = message
-    else errorMsg.value = message
+    // Backend credential errors ("用户名或密码错误", "该账号已被停用") are
+    // shown as a general error; a network failure must not be reported
+    // as a wrong password.
+    errorMsg.value = getErrorMessage(e, '登录失败，请稍后重试')
   } finally {
     loading.value = false
   }
@@ -276,7 +296,7 @@ async function submitRegister() {
     fieldErrors.username = '用户名需 3-32 位，仅支持字母、数字、下划线、点或短横线'
     return
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) {
     fieldErrors.email = '请输入正确的邮箱地址'
     return
   }
@@ -284,8 +304,8 @@ async function submitRegister() {
     fieldErrors.captchaAnswer = '请填写验证码答案'
     return
   }
-  if (regForm.password.length < 8) {
-    fieldErrors.password = '密码至少 8 位'
+  if (regForm.password.length < 8 || regForm.password.length > 64) {
+    fieldErrors.password = '密码长度需在 8 到 64 位之间'
     return
   }
   if (regForm.password !== regForm.confirmPassword) {
@@ -311,20 +331,30 @@ async function submitRegister() {
     regForm.password = ''
     regForm.confirmPassword = ''
     regForm.captchaAnswer = ''
+    captcha.value = null
   } catch (e: any) {
-    const message = e?.data?.error || '注册失败，请检查输入'
-    if (message.includes('验证码')) {
-      fieldErrors.captchaAnswer = message
-      refreshCaptcha()
-    } else if (message.includes('用户名')) {
-      fieldErrors.username = message
-    } else if (message.includes('邮箱')) {
-      fieldErrors.email = message
-    } else if (message.includes('密码')) {
-      fieldErrors.confirmPassword = message
+    const backendMessage = getBackendError(e)
+    const message = backendMessage || getErrorMessage(e, '注册失败，请稍后重试')
+    if (backendMessage?.includes('验证码')) {
+      fieldErrors.captchaAnswer = backendMessage
+    } else if (backendMessage?.includes('不一致') || backendMessage?.includes('再次输入')) {
+      fieldErrors.confirmPassword = backendMessage
+    } else if (backendMessage?.includes('密码')) {
+      // e.g. "密码长度需在 8 到 64 位之间" belongs to the password field,
+      // not the confirm-password field.
+      fieldErrors.password = backendMessage
+    } else if (backendMessage?.includes('用户名')) {
+      fieldErrors.username = backendMessage
+    } else if (backendMessage?.includes('邮箱')) {
+      fieldErrors.email = backendMessage
     } else {
       errorMsg.value = message
     }
+    // Any failed registration attempt consumes/invalidates the question
+    // server-side (or may have), so always swap in a fresh one — while
+    // preserving the error message set above.
+    captcha.value = null
+    await refreshCaptcha({ preserveError: true })
   } finally {
     loading.value = false
   }
@@ -334,6 +364,8 @@ async function submitRegister() {
 <style scoped>
 .auth-input {
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 0.625rem 1rem;
   border-radius: 0.75rem;
   font-size: 0.875rem;

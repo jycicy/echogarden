@@ -18,6 +18,8 @@ import java.util.*;
 public class ArticleCommentService {
 
     private static final int MAX_CONTENT_LENGTH = 1000;
+    /** 每条根评论最多返回的回复数（多取 1 条判断是否截断）。 */
+    private static final int MAX_REPLIES_PER_ROOT = 100;
 
     private final ArticleCommentMapper commentMapper;
     private final BlogUserMapper userMapper;
@@ -39,11 +41,12 @@ public class ArticleCommentService {
         int safeSize = Math.min(Math.max(size, 1), 50);
 
         IPage<ArticleComment> roots = commentMapper.selectPage(
-                new Page<>(Math.max(page, 1), safeSize),
+                new Page<>(ArticleService.clampPage(page), safeSize),
                 new LambdaQueryWrapper<ArticleComment>()
                         .eq(ArticleComment::getArticleId, article.getId())
                         .isNull(ArticleComment::getParentId)
-                        .ne(ArticleComment::getStatus, "HIDDEN")
+                        .and(w -> w.isNull(ArticleComment::getStatus)
+                                .or().ne(ArticleComment::getStatus, "HIDDEN"))
                         .orderByAsc(ArticleComment::getCreatedAt)
         );
 
@@ -51,15 +54,19 @@ public class ArticleCommentService {
         List<Long> rootIds = rootRecords.stream().map(ArticleComment::getId).toList();
 
         Map<Long, List<ArticleComment>> repliesMap = new HashMap<>();
+        Set<Long> truncatedRoots = new HashSet<>();
         if (!rootIds.isEmpty()) {
-            List<ArticleComment> replies = commentMapper.selectList(
-                    new LambdaQueryWrapper<ArticleComment>()
-                            .in(ArticleComment::getParentId, rootIds)
-                            .ne(ArticleComment::getStatus, "HIDDEN")
-                            .orderByAsc(ArticleComment::getCreatedAt)
-            );
+            // 窗口函数限每根最多 MAX+1 条，子评论再多也不会一次全拉出来
+            List<ArticleComment> replies = commentMapper.selectRepliesBounded(
+                    rootIds, MAX_REPLIES_PER_ROOT + 1);
             for (ArticleComment reply : replies) {
-                repliesMap.computeIfAbsent(reply.getParentId(), k -> new ArrayList<>()).add(reply);
+                List<ArticleComment> bucket =
+                        repliesMap.computeIfAbsent(reply.getParentId(), k -> new ArrayList<>());
+                if (bucket.size() < MAX_REPLIES_PER_ROOT) {
+                    bucket.add(reply);
+                } else {
+                    truncatedRoots.add(reply.getParentId());
+                }
             }
         }
 
@@ -84,6 +91,7 @@ public class ArticleCommentService {
                 replies.add(toRow(reply, users, likedIds));
             }
             row.put("replies", replies);
+            row.put("repliesTruncated", truncatedRoots.contains(root.getId()));
             items.add(row);
         }
 
@@ -114,8 +122,15 @@ public class ArticleCommentService {
             if (parent == null || !article.getId().equals(parent.getArticleId())) {
                 throw new IllegalArgumentException("所回复的评论不存在");
             }
+            if (isHidden(parent)) {
+                throw new IllegalArgumentException("所回复的评论不存在");
+            }
             if (parent.getParentId() != null) {
                 // 只支持一层回复，自动挂到根评论下
+                ArticleComment root = commentMapper.selectById(parent.getParentId());
+                if (root == null || isHidden(root)) {
+                    throw new IllegalArgumentException("所回复的评论不存在");
+                }
                 parentId = parent.getParentId();
             }
         }
@@ -136,17 +151,78 @@ public class ArticleCommentService {
         return row;
     }
 
+    /**
+     * 删除评论：本人或管理员。文章取消发布后仍可删（管理/清理场景），
+     * 所以这里只校验 slug 对应文章存在、评论属于该文章，不要求已发布。
+     * 同时清理该评论及其回复的点赞记录。
+     */
+    @Transactional
     @CacheEvict(value = "portalOverview", allEntries = true)
     public void delete(String slug, Long commentId, Long currentUserId, boolean isAdmin) {
-        Article article = requirePublishedArticle(slug);
-        ArticleComment existing = commentMapper.selectById(commentId);
-        if (existing == null || !article.getId().equals(existing.getArticleId())) {
-            throw new IllegalArgumentException("评论不存在");
-        }
+        ArticleComment existing = requireCommentOfArticle(slug, commentId);
         if (!isAdmin && (currentUserId == null || !currentUserId.equals(existing.getUserId()))) {
             throw new IllegalArgumentException("无权删除此评论");
         }
+        List<Long> ids = new ArrayList<>();
+        List<Long> frontier = List.of(existing.getId());
+        while (!frontier.isEmpty()) {
+            ids.addAll(frontier);
+            frontier = commentMapper.selectList(new LambdaQueryWrapper<ArticleComment>()
+                            .select(ArticleComment::getId)
+                            .in(ArticleComment::getParentId, frontier))
+                    .stream().map(ArticleComment::getId)
+                    .filter(id2 -> !ids.contains(id2)).toList();
+        }
+        contentLikeService.deleteLikesFor(ContentLikeService.TYPE_ARTICLE_COMMENT, ids);
         commentMapper.deleteById(commentId);
+    }
+
+    /**
+     * 文章评论点赞：必须校验 slug 是已发布文章、评论属于该文章且未被隐藏
+     * （含其根评论未被隐藏），不能拿别的文章/草稿的评论 id 直接刷赞。
+     */
+    public Map<String, Object> like(String slug, Long commentId, Long userId) {
+        Article article = requirePublishedArticle(slug);
+        ArticleComment comment = commentMapper.selectById(commentId);
+        if (comment == null || !article.getId().equals(comment.getArticleId()) || isHidden(comment)) {
+            throw new IllegalArgumentException("评论不存在");
+        }
+        if (comment.getParentId() != null) {
+            ArticleComment root = commentMapper.selectById(comment.getParentId());
+            if (root == null || isHidden(root)) {
+                throw new IllegalArgumentException("评论不存在");
+            }
+        }
+        return contentLikeService.toggle(userId, ContentLikeService.TYPE_ARTICLE_COMMENT, commentId);
+    }
+
+    /** 管理员隐藏 / 恢复评论（事后处理垃圾评论；文章取消发布后也可操作）。 */
+    @Transactional
+    @CacheEvict(value = "portalOverview", allEntries = true)
+    public Map<String, Object> setHidden(String slug, Long commentId, boolean isAdmin, boolean hidden) {
+        if (!isAdmin) {
+            throw new IllegalArgumentException("无权操作此评论");
+        }
+        ArticleComment existing = requireCommentOfArticle(slug, commentId);
+        existing.setStatus(hidden ? "HIDDEN" : "PUBLISHED");
+        commentMapper.updateById(existing);
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("id", existing.getId());
+        res.put("status", existing.getStatus());
+        return res;
+    }
+
+    private ArticleComment requireCommentOfArticle(String slug, Long commentId) {
+        Article article = articleService.getBySlugAnyStatus(slug);
+        ArticleComment existing = commentId != null ? commentMapper.selectById(commentId) : null;
+        if (article == null || existing == null || !article.getId().equals(existing.getArticleId())) {
+            throw new IllegalArgumentException("评论不存在");
+        }
+        return existing;
+    }
+
+    private boolean isHidden(ArticleComment comment) {
+        return "HIDDEN".equalsIgnoreCase(comment.getStatus());
     }
 
     private Article requirePublishedArticle(String slug) {

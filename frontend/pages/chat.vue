@@ -197,7 +197,8 @@ const suggestions = [
 marked.setOptions({ breaks: true, gfm: true })
 
 function renderMarkdown(text) {
-  return text ? marked.parse(text) : ''
+  // Chat bubbles go through v-html: sanitize the markdown output.
+  return text ? sanitizeHtml(marked.parse(text)) : ''
 }
 
 function scrollToBottom() {
@@ -435,7 +436,7 @@ textarea::-webkit-scrollbar-thumb {
   margin: 0.75rem 0;
 }
 .prose-markdown :deep(code) {
-  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.85em;
   padding: 0.15em 0.35em;
   background: var(--accent-light);

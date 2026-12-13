@@ -1,5 +1,6 @@
 package com.echogarden.security;
 
+import com.echogarden.entity.BlogUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpMethod;
@@ -11,10 +12,10 @@ import org.springframework.web.servlet.HandlerInterceptor;
 @Component
 public class UserAuthInterceptor implements HandlerInterceptor {
 
-    private final JwtUtil jwtUtil;
+    private final CurrentUserResolver currentUserResolver;
 
-    public UserAuthInterceptor(JwtUtil jwtUtil) {
-        this.jwtUtil = jwtUtil;
+    public UserAuthInterceptor(CurrentUserResolver currentUserResolver) {
+        this.currentUserResolver = currentUserResolver;
     }
 
     @Override
@@ -23,19 +24,17 @@ public class UserAuthInterceptor implements HandlerInterceptor {
             return true;
         }
 
-        JwtUtil.Claims claims = jwtUtil.extractFromAuthorizationHeader(request.getHeader("Authorization"));
-        if (claims != null) {
-            request.setAttribute(AdminAuthInterceptor.ATTR_ADMIN_USER_ID, claims.userId());
-            request.setAttribute(AdminAuthInterceptor.ATTR_ADMIN_USERNAME, claims.username());
-            request.setAttribute(AdminAuthInterceptor.ATTR_USER_ROLE, claims.role());
-        }
+        // 身份以 DB 当前状态为准：停用/删除的账号旧 token 不再生效，
+        // 角色也取 DB 当前值（降权后立刻失去管理员删除等权限）。
+        BlogUser user = currentUserResolver.resolveActiveUser(request);
 
-        // 阅读类接口公开：游客可读，登录用户带上身份（用于 likedByMe）
+        // 阅读类接口公开：游客可读，登录用户带上身份（用于 likedByMe）；
+        // token 已失效时按游客处理，不拦阅读。
         if (isPublicRead(request)) {
             return true;
         }
 
-        if (claims == null) {
+        if (user == null) {
             reject(response);
             return false;
         }

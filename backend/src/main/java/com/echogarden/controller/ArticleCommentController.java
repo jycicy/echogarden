@@ -2,7 +2,6 @@ package com.echogarden.controller;
 
 import com.echogarden.security.AdminAuthInterceptor;
 import com.echogarden.service.ArticleCommentService;
-import com.echogarden.service.ContentLikeService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,12 +17,9 @@ import java.util.Map;
 public class ArticleCommentController {
 
     private final ArticleCommentService commentService;
-    private final ContentLikeService contentLikeService;
 
-    public ArticleCommentController(ArticleCommentService commentService,
-                                    ContentLikeService contentLikeService) {
+    public ArticleCommentController(ArticleCommentService commentService) {
         this.commentService = commentService;
-        this.contentLikeService = contentLikeService;
     }
 
     @GetMapping
@@ -73,8 +69,34 @@ public class ArticleCommentController {
         if (userId == null) {
             return unauthorized();
         }
-        return ResponseEntity.ok(contentLikeService.toggle(
-                userId, ContentLikeService.TYPE_ARTICLE_COMMENT, id));
+        return ResponseEntity.ok(commentService.like(slug, id, userId));
+    }
+
+    /** 管理员隐藏评论（事后处理垃圾评论）。 */
+    @PostMapping("/{id}/hide")
+    public ResponseEntity<Object> hide(
+            @PathVariable String slug,
+            @PathVariable Long id,
+            HttpServletRequest request) {
+        return setHidden(slug, id, request, true);
+    }
+
+    /** 管理员恢复被隐藏的评论。 */
+    @PostMapping("/{id}/restore")
+    public ResponseEntity<Object> restore(
+            @PathVariable String slug,
+            @PathVariable Long id,
+            HttpServletRequest request) {
+        return setHidden(slug, id, request, false);
+    }
+
+    private ResponseEntity<Object> setHidden(String slug, Long id, HttpServletRequest request, boolean hidden) {
+        Long userId = currentUserId(request);
+        if (userId == null) {
+            return unauthorized();
+        }
+        boolean isAdmin = "ADMIN".equalsIgnoreCase(currentRole(request));
+        return ResponseEntity.ok(commentService.setHidden(slug, id, isAdmin, hidden));
     }
 
     private Long currentUserId(HttpServletRequest request) {

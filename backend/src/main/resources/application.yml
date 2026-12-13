@@ -70,6 +70,9 @@ blog:
     password: ${ADMIN_PASSWORD:}
     jwt-secret: ${JWT_SECRET:}
     token-ttl-hours: 168
+  # 可信反向代理（追加到默认 loopback 之外）：只有 remoteAddr 在此列表内时
+  # 才解析 X-Forwarded-For / X-Real-IP。逗号分隔，支持 IP 与 CIDR。
+  trusted-proxies: ${TRUSTED_PROXIES:}
 
 # DashScope Configuration for Embeddings
 dashscope:

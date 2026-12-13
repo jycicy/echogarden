@@ -10,6 +10,7 @@ import com.echogarden.mapper.MomentCommentMapper;
 import com.echogarden.mapper.MomentMapper;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
@@ -17,6 +18,7 @@ import java.util.*;
 public class MomentService {
 
     private static final int MAX_CONTENT_LENGTH = 1000;
+    private static final int MAX_COMMENTS_PER_MOMENT = 100;
 
     private final MomentMapper momentMapper;
     private final MomentCommentMapper commentMapper;
@@ -31,7 +33,8 @@ public class MomentService {
     }
 
     public Map<String, Object> list(int page, int size, Long currentUserId) {
-        Page<Moment> pageParam = new Page<>(page, size);
+        Page<Moment> pageParam = new Page<>(
+                ArticleService.clampPage(page), ArticleService.clampSize(size, 50));
         IPage<Moment> res = momentMapper.selectPage(
                 pageParam,
                 new LambdaQueryWrapper<Moment>()
@@ -43,14 +46,18 @@ public class MomentService {
         List<Long> ids = records.stream().map(Moment::getId).toList();
         Map<Long, List<MomentComment>> commentsMap = new HashMap<>();
 
+        Set<Long> truncatedMoments = new HashSet<>();
         if (!ids.isEmpty()) {
-            List<MomentComment> comments = commentMapper.selectList(
-                    new LambdaQueryWrapper<MomentComment>()
-                            .in(MomentComment::getMomentId, ids)
-                            .orderByAsc(MomentComment::getCreatedAt)
-            );
+            List<MomentComment> comments = commentMapper.selectCommentsBounded(
+                    ids, MAX_COMMENTS_PER_MOMENT + 1);
             for (MomentComment c : comments) {
-                commentsMap.computeIfAbsent(c.getMomentId(), k -> new ArrayList<>()).add(c);
+                List<MomentComment> bucket =
+                        commentsMap.computeIfAbsent(c.getMomentId(), k -> new ArrayList<>());
+                if (bucket.size() < MAX_COMMENTS_PER_MOMENT) {
+                    bucket.add(c);
+                } else {
+                    truncatedMoments.add(c.getMomentId());
+                }
             }
         }
 
@@ -94,6 +101,7 @@ public class MomentService {
                 commentRows.add(cr);
             }
             row.put("comments", commentRows);
+            row.put("commentsTruncated", truncatedMoments.contains(m.getId()));
             items.add(row);
         }
 
@@ -157,11 +165,21 @@ public class MomentService {
         return comment;
     }
 
+    @Transactional
     @CacheEvict(value = "portalOverview", allEntries = true)
     public void deleteMoment(Long id) {
+        // 评论随外键级联删除；先清动态本身与全部评论的点赞记录防孤儿行
+        List<Long> commentIds = commentMapper.selectList(
+                        new LambdaQueryWrapper<MomentComment>()
+                                .select(MomentComment::getId)
+                                .eq(MomentComment::getMomentId, id))
+                .stream().map(MomentComment::getId).toList();
+        contentLikeService.deleteLikesFor(ContentLikeService.TYPE_MOMENT_COMMENT, commentIds);
+        contentLikeService.deleteLikesFor(ContentLikeService.TYPE_MOMENT, List.of(id));
         momentMapper.deleteById(id);
     }
 
+    @Transactional
     @CacheEvict(value = "portalOverview", allEntries = true)
     public void deleteComment(Long commentId, Long currentUserId, boolean isAdmin) {
         MomentComment existing = commentMapper.selectById(commentId);
@@ -171,6 +189,8 @@ public class MomentService {
         if (!isAdmin && (currentUserId == null || !currentUserId.equals(existing.getUserId()))) {
             throw new IllegalArgumentException("无权删除此评论");
         }
+        contentLikeService.deleteLikesFor(
+                ContentLikeService.TYPE_MOMENT_COMMENT, List.of(commentId));
         commentMapper.deleteById(commentId);
     }
 }

@@ -154,6 +154,7 @@
           <!-- Article comments (guests can read, login required to post) -->
           <ArticleComments
             v-if="article"
+            :key="String(route.params.slug)"
             :slug="String(route.params.slug)"
             :article-id="article.id"
           />
@@ -765,7 +766,8 @@ function confirmClear() {
 }
 
 function renderMarkdown(text) {
-  return text ? marked.parse(text) : ''
+  // AI/user chat bubbles go through v-html: sanitize the markdown output.
+  return text ? sanitizeHtml(marked.parse(text)) : ''
 }
 
 async function loadArticle(slug) {
@@ -930,7 +932,7 @@ textarea::-webkit-scrollbar-thumb {
   margin: 0.5rem 0;
 }
 .prose-markdown :deep(code) {
-  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.85em;
   padding: 0.1em 0.3em;
   background: var(--accent-light);

@@ -67,6 +67,19 @@
       <div class="h-16 rounded-2xl bg-border/25 dark:bg-border-dark/25 animate-pulse"></div>
     </div>
 
+    <!-- Load error (distinct from empty; old data is kept when present) -->
+    <div v-else-if="loadError && !comments.length" class="py-10 text-center">
+      <p class="text-sm text-red-500 mb-3 [overflow-wrap:anywhere]">{{ loadError }}</p>
+      <button
+        type="button"
+        :disabled="loading"
+        class="px-4 py-1.5 rounded-full border border-border/70 dark:border-border-dark/70 text-xs text-txt-secondary dark:text-txt-dark-secondary hover:text-accent dark:hover:text-accent-dark apple-spring-fast disabled:opacity-50 cursor-pointer"
+        @click="retryLoad"
+      >
+        {{ loading ? '加载中…' : '重新加载评论' }}
+      </button>
+    </div>
+
     <!-- Empty -->
     <div v-else-if="!comments.length" class="py-10 text-center">
       <p class="text-sm text-txt-secondary dark:text-txt-dark-secondary">还没有评论，来留下第一条回声吧。</p>
@@ -74,6 +87,15 @@
 
     <!-- List -->
     <div v-else class="space-y-5">
+      <div v-if="loadError" class="flex flex-wrap items-center justify-between gap-2 text-xs text-red-500 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">
+        <span class="[overflow-wrap:anywhere]">{{ loadError }}</span>
+        <button type="button" :disabled="loading" class="shrink-0 font-semibold hover:underline disabled:opacity-50 cursor-pointer" @click="retryLoad">
+          {{ loading ? '加载中…' : '重试' }}
+        </button>
+      </div>
+      <p v-if="errorMsg && !isAuthenticated" class="text-xs text-red-500 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2 [overflow-wrap:anywhere]">
+        {{ errorMsg }}
+      </p>
       <div v-for="c in comments" :key="c.id">
         <div class="flex items-start gap-3">
           <img
@@ -88,16 +110,17 @@
 
           <div class="flex-1 min-w-0">
             <div class="flex flex-wrap items-center gap-2 text-xs">
-              <span class="font-semibold text-txt dark:text-txt-dark">{{ c.authorName }}</span>
+              <span class="font-semibold text-txt dark:text-txt-dark truncate max-w-[9rem] sm:max-w-[14rem]" :title="c.authorName">{{ c.authorName }}</span>
               <span v-if="c.isAdmin" class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-accent/15 text-accent dark:text-accent-dark font-semibold">园丁</span>
               <span class="text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">{{ formatTime(c.createdAt) }}</span>
             </div>
-            <p class="mt-1.5 text-sm leading-relaxed text-txt dark:text-txt-dark whitespace-pre-wrap">{{ c.content }}</p>
+            <p class="mt-1.5 text-sm leading-relaxed text-txt dark:text-txt-dark whitespace-pre-wrap [overflow-wrap:anywhere]">{{ c.content }}</p>
 
             <div class="mt-2 flex items-center gap-4 text-[11px] text-txt-muted dark:text-txt-dark-muted">
               <button
                 type="button"
-                class="inline-flex items-center gap-1 hover:text-accent dark:hover:text-accent-dark transition-colors cursor-pointer"
+                :disabled="likePending.has(c.id)"
+                class="inline-flex items-center gap-1 hover:text-accent dark:hover:text-accent-dark transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 :class="c.likedByMe ? 'text-accent dark:text-accent-dark' : ''"
                 @click="toggleLike(c)"
               >
@@ -116,10 +139,11 @@
               <button
                 v-if="canDelete(c)"
                 type="button"
-                class="hover:text-red-500 transition-colors cursor-pointer"
+                :disabled="deletePending.has(c.id)"
+                class="hover:text-red-500 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 @click="removeComment(c)"
               >
-                删除
+                {{ deletePending.has(c.id) ? '删除中…' : '删除' }}
               </button>
             </div>
 
@@ -135,12 +159,12 @@
                 maxlength="1000"
                 required
                 :placeholder="`回复 ${c.authorName}…`"
-                class="flex-1 px-3.5 py-2 rounded-xl text-xs bg-bg-elevated/80 dark:bg-bg-dark-elevated/80 border border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark outline-none focus:border-accent dark:focus:border-accent-dark"
+                class="flex-1 min-w-0 px-3.5 py-2 rounded-xl text-xs bg-bg-elevated/80 dark:bg-bg-dark-elevated/80 border border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark outline-none focus:border-accent dark:focus:border-accent-dark"
               />
               <button
                 type="submit"
                 :disabled="replySubmitting || !replyDraft.trim()"
-                class="px-4 py-2 rounded-xl bg-accent dark:bg-accent-dark text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+                class="px-4 py-2 rounded-xl bg-accent dark:bg-accent-dark text-white text-xs font-semibold disabled:opacity-50 cursor-pointer shrink-0"
               >
                 {{ replySubmitting ? '发送中…' : '发送' }}
               </button>
@@ -160,12 +184,13 @@
                 </div>
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                    <span class="font-semibold text-txt dark:text-txt-dark">{{ r.authorName }}</span>
+                    <span class="font-semibold text-txt dark:text-txt-dark truncate max-w-[8rem] sm:max-w-[12rem]" :title="r.authorName">{{ r.authorName }}</span>
                     <span v-if="r.isAdmin" class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-accent/15 text-accent dark:text-accent-dark font-semibold">园丁</span>
                     <span class="font-mono text-txt-muted dark:text-txt-dark-muted">{{ formatTime(r.createdAt) }}</span>
                     <button
                       type="button"
-                      class="inline-flex items-center gap-0.5 hover:text-accent dark:hover:text-accent-dark cursor-pointer"
+                      :disabled="likePending.has(r.id)"
+                      class="inline-flex items-center gap-0.5 hover:text-accent dark:hover:text-accent-dark cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       :class="r.likedByMe ? 'text-accent dark:text-accent-dark' : 'text-txt-muted'"
                       @click="toggleLike(r)"
                     >
@@ -177,13 +202,14 @@
                     <button
                       v-if="canDelete(r)"
                       type="button"
-                      class="text-txt-muted hover:text-red-500 cursor-pointer"
+                      :disabled="deletePending.has(r.id)"
+                      class="text-txt-muted hover:text-red-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       @click="removeComment(r)"
                     >
-                      删除
+                      {{ deletePending.has(r.id) ? '删除中…' : '删除' }}
                     </button>
                   </div>
-                  <p class="mt-1 text-sm leading-relaxed text-txt-secondary dark:text-txt-dark-secondary whitespace-pre-wrap">{{ r.content }}</p>
+                  <p class="mt-1 text-sm leading-relaxed text-txt-secondary dark:text-txt-dark-secondary whitespace-pre-wrap [overflow-wrap:anywhere]">{{ r.content }}</p>
                 </div>
               </div>
             </div>
@@ -215,6 +241,8 @@ const total = ref(0)
 const page = ref(1)
 const pages = ref(0)
 const loading = ref(false)
+/** Load failure, kept separate from the empty state and action errors. */
+const loadError = ref('')
 const errorMsg = ref('')
 
 const draft = ref('')
@@ -222,6 +250,11 @@ const submitting = ref(false)
 const replyTo = ref<number | null>(null)
 const replyDraft = ref('')
 const replySubmitting = ref(false)
+const likePending = reactive(new Set<number>())
+const deletePending = reactive(new Set<number>())
+
+let loadSeq = 0
+let lastLoadWasReset = true
 
 function formatTime(d: string) {
   if (!d) return ''
@@ -233,33 +266,59 @@ function canDelete(c: any) {
   return isAdmin.value || (user.value && c.userId === user.value.id)
 }
 
-async function load(reset = false) {
+/**
+ * Load comments. On failure the previously loaded comments stay on screen
+ * and `loadError` offers a retry instead of pretending the list is empty.
+ * Returns whether the load succeeded (used to roll back pagination).
+ */
+async function load(reset = false): Promise<boolean> {
+  const seq = ++loadSeq
+  lastLoadWasReset = reset
+  const targetPage = reset ? 1 : page.value
   loading.value = true
-  errorMsg.value = ''
   try {
-    if (reset) {
-      page.value = 1
-      comments.value = []
-    }
-    const res = await authFetch<any>(`/articles/${props.slug}/comments?page=${page.value}&size=20`)
+    const res = await authFetch<any>(`/articles/${props.slug}/comments?page=${targetPage}&size=20`)
+    if (seq !== loadSeq) return false
     const items = res?.items || []
     comments.value = reset ? items : [...comments.value, ...items]
+    page.value = targetPage
     total.value = res?.total || 0
     pages.value = res?.pages || 0
-  } catch (e) {
-    errorMsg.value = '评论加载失败，请稍后重试'
+    loadError.value = ''
+    return true
+  } catch (e: any) {
+    if (seq !== loadSeq) return false
+    loadError.value = getErrorMessage(e, '评论加载失败，请稍后重试')
+    return false
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
 
-function loadMore() {
+function retryLoad() {
+  // A failed reset (or nothing loaded yet) retries from page 1; a failed
+  // "load more" retries that same next page.
+  if (!comments.value.length || lastLoadWasReset) {
+    load(true)
+  } else {
+    loadMore()
+  }
+}
+
+async function loadMore() {
+  if (loading.value) return
+  const previousPage = page.value
   page.value += 1
-  load()
+  const ok = await load()
+  if (!ok) {
+    // Roll the page counter back so retrying fetches the same page.
+    page.value = previousPage
+  }
 }
 
 async function submitComment(parentId: number | null) {
   const isReply = parentId !== null
+  if (isReply ? replySubmitting.value : submitting.value) return
   const text = isReply ? replyDraft.value : draft.value
   if (!text.trim()) return
   if (isReply) replySubmitting.value = true
@@ -278,11 +337,11 @@ async function submitComment(parentId: number | null) {
     }
     await load(true)
   } catch (e: any) {
-    if (e?.status === 401 || e?.response?.status === 401) {
-      openAuthModal('login')
+    if (getErrorStatus(e) === 401) {
+      // authFetch already cleared the session and opened the login modal.
       errorMsg.value = '登录后即可发表评论'
     } else {
-      errorMsg.value = e?.data?.error || '发送失败，请稍后重试'
+      errorMsg.value = getErrorMessage(e, '发送失败，请稍后重试')
     }
   } finally {
     submitting.value = false
@@ -295,12 +354,18 @@ async function toggleLike(c: any) {
     openAuthModal('login')
     return
   }
+  if (likePending.has(c.id)) return
+  likePending.add(c.id)
   try {
     const res = await authFetch<any>(`/articles/${props.slug}/comments/${c.id}/like`, { method: 'POST' })
     c.likedByMe = res.liked
     c.likesCount = res.likesCount
-  } catch (e) {
-    errorMsg.value = '点赞失败，请稍后重试'
+  } catch (e: any) {
+    errorMsg.value = getErrorStatus(e) === 401
+      ? '登录后即可点赞'
+      : getErrorMessage(e, '点赞失败，请稍后重试')
+  } finally {
+    likePending.delete(c.id)
   }
 }
 
@@ -314,15 +379,41 @@ function startReply(c: any) {
 }
 
 async function removeComment(c: any) {
+  if (deletePending.has(c.id)) return
+  if (!window.confirm('确定要删除这条评论吗？删除后无法恢复。')) return
+  deletePending.add(c.id)
+  errorMsg.value = ''
   try {
     await authFetch(`/articles/${props.slug}/comments/${c.id}`, { method: 'DELETE' })
     await load(true)
   } catch (e: any) {
-    errorMsg.value = e?.data?.error || '删除失败'
+    errorMsg.value = getErrorStatus(e) === 401
+      ? '登录状态已失效，请重新登录'
+      : getErrorMessage(e, '删除失败，请稍后重试')
+  } finally {
+    deletePending.delete(c.id)
   }
 }
 
+function resetForSlug() {
+  // Drafts are per-article: never carry text/reply state across slugs.
+  draft.value = ''
+  replyDraft.value = ''
+  replyTo.value = null
+  errorMsg.value = ''
+  loadError.value = ''
+  comments.value = []
+  total.value = 0
+  page.value = 1
+  pages.value = 0
+}
+
 onMounted(() => load(true))
-watch(() => props.slug, () => load(true))
-watch(isAuthenticated, () => load(true))
+watch(() => props.slug, () => {
+  resetForSlug()
+  load(true)
+})
+// Refresh likedByMe / delete buttons whenever the account identity
+// changes (login, logout, or switching to a different account).
+watch(() => user.value?.id ?? null, () => load(true))
 </script>

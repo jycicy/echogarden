@@ -2,9 +2,7 @@ package com.echogarden.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.echogarden.entity.ContentLike;
-import com.echogarden.entity.MomentComment;
 import com.echogarden.mapper.*;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +38,13 @@ public class ContentLikeService {
         this.guestbookMapper = guestbookMapper;
     }
 
+    /**
+     * 点赞 toggle，全程原子操作、不靠异常控制流程：
+     * 先原子 DELETE（影响行数 1 = 取消点赞），删不到再
+     * INSERT ... ON CONFLICT DO NOTHING（影响行数 1 = 新增点赞，
+     * 0 = 并发下别人已插入、视作已点赞且不重复计数）。
+     * 避免唯一键异常把 PostgreSQL 事务打成 aborted 后后续查询全部失败。
+     */
     @Transactional
     public Map<String, Object> toggle(Long userId, String targetType, Long targetId) {
         if (userId == null) {
@@ -48,31 +53,30 @@ public class ContentLikeService {
         String type = normalizeType(targetType);
         ensureTargetExists(type, targetId);
 
-        int removed = likeMapper.delete(new LambdaQueryWrapper<ContentLike>()
-                .eq(ContentLike::getUserId, userId)
-                .eq(ContentLike::getTargetType, type)
-                .eq(ContentLike::getTargetId, targetId));
-
+        int removed = likeMapper.deleteByUserTarget(userId, type, targetId);
         boolean liked;
         if (removed > 0) {
             changeCount(type, targetId, -1);
             liked = false;
         } else {
-            ContentLike like = new ContentLike();
-            like.setUserId(userId);
-            like.setTargetType(type);
-            like.setTargetId(targetId);
-            try {
-                likeMapper.insert(like);
+            int inserted = likeMapper.insertIgnore(userId, type, targetId);
+            if (inserted > 0) {
                 changeCount(type, targetId, 1);
-            } catch (DuplicateKeyException e) {
-                // 并发重复点赞：记录已存在，视作已点赞，不重复累加
-                liked = true;
-                return result(liked, currentCount(type, targetId));
             }
             liked = true;
         }
         return result(liked, currentCount(type, targetId));
+    }
+
+    /** 目标内容删除时清理其点赞记录（调用方负责在同一事务内调用）。 */
+    public void deleteLikesFor(String targetType, Collection<Long> targetIds) {
+        if (targetIds == null || targetIds.isEmpty()) {
+            return;
+        }
+        List<Long> ids = targetIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (!ids.isEmpty()) {
+            likeMapper.deleteByTargets(normalizeType(targetType), ids);
+        }
     }
 
     /** 当前用户已点赞的 targetId 集合，游客返回空集合。 */
@@ -170,26 +174,15 @@ public class ContentLikeService {
         }
     }
 
+    /** 直接查计数列，避免拿到 MyBatis 一级缓存里的旧实体值。 */
     private int currentCount(String type, Long id) {
-        switch (type) {
-            case TYPE_ARTICLE_COMMENT: {
-                var row = articleCommentMapper.selectById(id);
-                return row != null && row.getLikesCount() != null ? row.getLikesCount() : 0;
-            }
-            case TYPE_MOMENT: {
-                var row = momentMapper.selectById(id);
-                return row != null && row.getLikesCount() != null ? row.getLikesCount() : 0;
-            }
-            case TYPE_MOMENT_COMMENT: {
-                MomentComment row = momentCommentMapper.selectById(id);
-                return row != null && row.getLikesCount() != null ? row.getLikesCount() : 0;
-            }
-            case TYPE_GUESTBOOK_MESSAGE: {
-                var row = guestbookMapper.selectById(id);
-                return row != null && row.getLikesCount() != null ? row.getLikesCount() : 0;
-            }
-            default:
-                return 0;
-        }
+        Integer count = switch (type) {
+            case TYPE_ARTICLE_COMMENT -> articleCommentMapper.selectLikesCount(id);
+            case TYPE_MOMENT -> momentMapper.selectLikesCount(id);
+            case TYPE_MOMENT_COMMENT -> momentCommentMapper.selectLikesCount(id);
+            case TYPE_GUESTBOOK_MESSAGE -> guestbookMapper.selectLikesCount(id);
+            default -> 0;
+        };
+        return count != null ? count : 0;
     }
 }

@@ -10,10 +10,26 @@ export interface BlogUserProfile {
   status?: string
 }
 
+/**
+ * The auth cookie is `secure` whenever the site is actually served over
+ * HTTPS (production behind TLS / reverse proxy). On a plain-HTTP local
+ * preview a secure cookie would silently never be stored and login would
+ * appear broken, so it stays off there.
+ */
+function isHttpsRequest(): boolean {
+  if (import.meta.client) {
+    return window.location.protocol === 'https:'
+  }
+  const headers = useRequestHeaders(['x-forwarded-proto'])
+  return headers['x-forwarded-proto']?.split(',')[0]?.trim() === 'https'
+}
+
 export function useAuth() {
   const token = useCookie<string | null>('echogarden_token', {
     maxAge: 60 * 60 * 24 * 7,
-    sameSite: 'lax'
+    sameSite: 'lax',
+    path: '/',
+    secure: isHttpsRequest()
   })
   const user = useState<BlogUserProfile | null>('blogAuthUser', () => null)
   const showAuthModal = useState<boolean>('showAuthModal', () => false)
@@ -27,17 +43,41 @@ export function useAuth() {
     showAuthModal.value = true
   }
 
+  function clearSession() {
+    token.value = null
+    user.value = null
+  }
+
+  /**
+   * Authenticated request with unified 401 handling: an expired/invalid
+   * token always clears the local session, and write requests (which
+   * require login) additionally open the login modal. Plain GETs are
+   * public reads, so they never pop the modal. Pass
+   * `openAuthOn401: false` to suppress the modal for a write request.
+   */
   async function authFetch<T = any>(path: string, options: any = {}): Promise<T> {
+    const { openAuthOn401, ...fetchOptions } = options
     const headers: Record<string, string> = {
-      ...(options.headers || {})
+      ...(fetchOptions.headers || {})
     }
     if (token.value) {
       headers.Authorization = `Bearer ${token.value}`
     }
-    return await $fetch<T>(useApiUrl(path), {
-      ...options,
-      headers
-    })
+    try {
+      return await $fetch<T>(useApiUrl(path), {
+        ...fetchOptions,
+        headers
+      })
+    } catch (error: any) {
+      if (getErrorStatus(error) === 401) {
+        clearSession()
+        const method = String(fetchOptions.method || 'GET').toUpperCase()
+        if (openAuthOn401 ?? method !== 'GET') {
+          openAuthModal('login')
+        }
+      }
+      throw error
+    }
   }
 
   async function fetchMe(): Promise<BlogUserProfile | null> {
@@ -45,14 +85,24 @@ export function useAuth() {
       user.value = null
       return null
     }
+    const requestedToken = token.value
     try {
-      const profile = await authFetch<BlogUserProfile>('/auth/me')
-      user.value = profile
+      const profile = await authFetch<BlogUserProfile>('/auth/me', { openAuthOn401: false })
+      // Ignore a stale response if the account changed while in flight.
+      if (token.value === requestedToken) {
+        user.value = profile
+      }
       return profile
-    } catch {
-      token.value = null
-      user.value = null
-      return null
+    } catch (error: any) {
+      const status = getErrorStatus(error)
+      if (status === 401 || status === 403) {
+        // Token is invalid/expired or the account is disabled: log out.
+        clearSession()
+        return null
+      }
+      // Network error / 5xx: keep the token and whatever profile we have
+      // so a transient failure does not log the user out.
+      return user.value
     }
   }
 
@@ -84,8 +134,7 @@ export function useAuth() {
   }
 
   function logout() {
-    token.value = null
-    user.value = null
+    clearSession()
   }
 
   return {

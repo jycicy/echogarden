@@ -23,11 +23,11 @@
         </h1>
 
         <!-- Dynamic Looping Subtitle -->
-        <div class="h-7 flex items-center justify-center mb-8 overflow-hidden" @mouseenter="phrasePaused = true" @mouseleave="phrasePaused = false" @focusin="phrasePaused = true" @focusout="phrasePaused = false">
+        <div class="min-h-[3.25rem] sm:min-h-7 flex items-center justify-center mb-8 px-1" @mouseenter="phrasePaused = true" @mouseleave="phrasePaused = false" @focusin="phrasePaused = true" @focusout="phrasePaused = false">
           <Transition name="phrase-slide" mode="out-in">
             <p
               :key="activePhraseIndex"
-              class="text-sm sm:text-base text-txt-secondary dark:text-txt-dark-secondary font-sans font-normal"
+              class="text-sm sm:text-base leading-relaxed text-center text-txt-secondary dark:text-txt-dark-secondary font-sans font-normal [overflow-wrap:anywhere]"
             >
               {{ phrases[activePhraseIndex] }}
             </p>
@@ -146,11 +146,11 @@
                 <span class="inline-block text-[10px] font-mono px-2 py-0.5 rounded bg-accent/10 dark:bg-accent-dark/15 text-accent dark:text-accent-dark mb-2">
                   {{ currentEcho.tag }}
                 </span>
-                <p class="font-sans text-base sm:text-lg text-txt dark:text-txt-dark leading-relaxed">
+                <p class="font-sans text-base sm:text-lg text-txt dark:text-txt-dark leading-relaxed [overflow-wrap:anywhere]">
                   “{{ currentEcho.quote }}”
                 </p>
-                <div class="flex items-center justify-between mt-3 text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">
-                  <span>— {{ currentEcho.source }}</span>
+                <div class="flex items-center justify-between gap-3 mt-3 text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">
+                  <span class="truncate min-w-0">— {{ currentEcho.source }}</span>
                   <NuxtLink :to="currentEcho.to" class="text-accent dark:text-accent-dark hover:underline">
                     去看看 →
                   </NuxtLink>
@@ -301,7 +301,7 @@ const gardenTabs = [
     key: 'ai',
     label: 'AI 分身',
     title: 'Spring AI + pgvector 全站知识库问答',
-    description: '每篇文章发布或更新时自动异步构建向量索引。无论是首页胶囊还是 AI 导师页面，都可以随时检索全站笔记并流式回答你的问题。',
+    description: '每篇文章发布或更新时自动异步构建向量索引。在 AI 导师页面可以随时检索全站笔记，并流式回答你的问题。',
     meta: 'Spring AI · pgvector · Async Indexing',
     to: '/chat',
     cta: '唤醒 AI 导师'

@@ -234,21 +234,53 @@ ALTER TABLE blog_user ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
 ALTER TABLE blog_user ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE';
 ALTER TABLE blog_user ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
 
--- Normalize emails before enforcing uniqueness
-UPDATE blog_user SET email = LOWER(TRIM(email)) WHERE email IS NOT NULL;
+-- Case-insensitive uniqueness for email and username.
+-- Existing duplicate data is NEVER modified or nulled out here: if duplicates
+-- (compared case-insensitively) exist, index creation is skipped with a NOTICE
+-- and the application layer keeps enforcing uniqueness for new writes until an
+-- admin resolves the duplicates manually. Safe to re-run on every startup.
+-- NOTE: written as DO '<plpgsql>' (single-quoted) instead of DO $$ ... $$
+-- because Spring's schema.sql splitter does not understand dollar quoting,
+-- but it does respect semicolons inside single-quoted literals.
+DO '
+DECLARE
+    email_dupes INT;
+    username_dupes INT;
+BEGIN
+    SELECT COUNT(*) INTO email_dupes FROM (
+        SELECT LOWER(TRIM(email)) AS e
+        FROM blog_user
+        WHERE email IS NOT NULL AND TRIM(email) <> ''''
+        GROUP BY LOWER(TRIM(email))
+        HAVING COUNT(*) > 1
+    ) d;
+    IF email_dupes > 0 THEN
+        RAISE NOTICE ''blog_user has % duplicated email group(s) (case-insensitive); skipping unique email index, no data changed. Resolve duplicates manually, then restart to create the index.'', email_dupes;
+    ELSIF NOT EXISTS (
+        SELECT 1 FROM pg_indexes
+        WHERE schemaname = current_schema()
+          AND indexname = ''idx_blog_user_email''
+          AND indexdef ILIKE ''%lower%''
+    ) THEN
+        DROP INDEX IF EXISTS idx_blog_user_email;
+        CREATE UNIQUE INDEX idx_blog_user_email
+            ON blog_user (LOWER(TRIM(email)))
+            WHERE email IS NOT NULL AND TRIM(email) <> '''';
+    END IF;
 
--- Keep the oldest account for a duplicated email and release the others, so the
--- unique index can be created safely on existing data. Re-running is a no-op.
-UPDATE blog_user u
-SET email = NULL
-WHERE u.email IS NOT NULL
-  AND EXISTS (
-      SELECT 1 FROM blog_user x
-      WHERE x.email = u.email AND x.id < u.id
-  );
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_blog_user_email
-    ON blog_user(email)
-    WHERE email IS NOT NULL;
+    SELECT COUNT(*) INTO username_dupes FROM (
+        SELECT LOWER(username) AS u
+        FROM blog_user
+        GROUP BY LOWER(username)
+        HAVING COUNT(*) > 1
+    ) d;
+    IF username_dupes > 0 THEN
+        RAISE NOTICE ''blog_user has % duplicated username group(s) (case-insensitive); skipping unique username index, no data changed. Resolve duplicates manually, then restart to create the index.'', username_dupes;
+    ELSE
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_blog_user_username_lower
+            ON blog_user (LOWER(username));
+    END IF;
+END
+';
 
 -- Note: vector_store table will be created automatically by Spring AI PgVectorStore

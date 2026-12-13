@@ -58,7 +58,7 @@
 
 <script setup>
 const router = useRouter()
-const { user, authFetch, fetchMe, openAuthModal } = useAuth()
+const { token, user, authFetch, fetchMe, openAuthModal } = useAuth()
 
 const form = reactive({ displayName: '', email: '', avatarUrl: '', bio: '' })
 const uploading = ref(false)
@@ -69,7 +69,9 @@ const pwdErr = ref('')
 
 onMounted(async () => {
   const profile = await fetchMe()
-  if (!profile) {
+  // Only bounce to login when there is really no session; a transient
+  // network failure keeps the token and should not kick the user out.
+  if (!profile && !token.value) {
     openAuthModal('login')
     router.replace('/')
     return

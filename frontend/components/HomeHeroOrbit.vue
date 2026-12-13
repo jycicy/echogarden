@@ -23,10 +23,10 @@
     </div>
 
     <!-- Floating Micro Tag Chips around the Orbit -->
-    <div class="absolute -left-5 sm:-left-10 top-8 px-2.5 py-1 rounded-full apple-glass text-[10px] font-mono text-txt-secondary dark:text-txt-dark-secondary shadow-sm animate-float">
+    <div class="absolute left-0 sm:-left-10 top-8 px-2.5 py-1 rounded-full apple-glass text-[10px] font-mono text-txt-secondary dark:text-txt-dark-secondary shadow-sm animate-float">
       Java · Spring
     </div>
-    <div class="absolute -right-5 sm:-right-10 bottom-10 px-2.5 py-1 rounded-full apple-glass text-[10px] font-mono text-accent dark:text-accent-dark shadow-sm animate-float" style="animation-delay: 1.4s;">
+    <div class="absolute right-0 sm:-right-10 bottom-10 px-2.5 py-1 rounded-full apple-glass text-[10px] font-mono text-accent dark:text-accent-dark shadow-sm animate-float" style="animation-delay: 1.4s;">
       AI · RAG
     </div>
     <div class="hidden sm:block absolute -right-8 top-6 px-2.5 py-1 rounded-full apple-glass text-[10px] font-mono text-amber-600 dark:text-amber-400 shadow-sm animate-float" style="animation-delay: 0.7s;">
@@ -44,10 +44,11 @@
         class="w-full h-full rounded-full object-cover ring-2 ring-accent/25 dark:ring-accent-dark/30"
       />
       <span
-        class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-bg-dark-elevated flex items-center justify-center shadow-sm"
-        title="Garden Online"
+        class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-accent dark:bg-accent-dark ring-2 ring-white dark:ring-bg-dark-elevated flex items-center justify-center shadow-sm"
+        title="数字花园"
+        aria-hidden="true"
       >
-        <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+        <span class="w-2 h-2 rounded-full bg-white"></span>
       </span>
     </div>
   </div>

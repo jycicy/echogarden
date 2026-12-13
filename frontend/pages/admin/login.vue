@@ -54,7 +54,7 @@
 
       <div class="mt-6 pt-5 border-t border-border/40 dark:border-border-dark/40 flex items-center justify-between text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">
         <NuxtLink to="/" class="hover:text-accent dark:hover:text-accent-dark transition-colors">← 返回博客首页</NuxtLink>
-        <span>默认账号: admin / admin123</span>
+        <span>请使用部署时设置的管理员账号登录</span>
       </div>
     </div>
   </div>

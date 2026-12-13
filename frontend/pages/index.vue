@@ -23,7 +23,7 @@
         </h1>
 
         <!-- Dynamic Looping Subtitle -->
-        <div class="h-7 flex items-center justify-center mb-8 overflow-hidden">
+        <div class="h-7 flex items-center justify-center mb-8 overflow-hidden" @mouseenter="phrasePaused = true" @mouseleave="phrasePaused = false" @focusin="phrasePaused = true" @focusout="phrasePaused = false">
           <Transition name="phrase-slide" mode="out-in">
             <p
               :key="activePhraseIndex"
@@ -98,7 +98,7 @@
         @click="scrollToDashboard"
         class="mt-6 sm:mt-8 inline-flex flex-col items-center gap-1.5 text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted hover:text-accent dark:hover:text-accent-dark transition-colors cursor-pointer group"
       >
-        <span>SCROLL TO EXPLORE</span>
+        <span>向下探索</span>
         <span class="w-6 h-9 rounded-full border border-border dark:border-border-dark flex items-start justify-center p-1.5 group-hover:border-accent dark:group-hover:border-accent-dark transition-colors">
           <span class="w-1 h-2 rounded-full bg-accent dark:bg-accent-dark animate-bounce"></span>
         </span>
@@ -110,12 +110,9 @@
          ========================================================= -->
     <section id="dashboard" class="max-w-5xl mx-auto px-6 pt-10 pb-12 scroll-mt-24">
       <!-- Telemetry Header Bar -->
-      <div class="tonal-card p-4 sm:px-6 sm:py-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div v-scroll-reveal class="tonal-card p-4 sm:px-6 sm:py-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <span class="relative flex h-2.5 w-2.5">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-          </span>
+<span class="h-2.5 w-2.5 rounded-full bg-accent dark:bg-accent-dark" aria-hidden="true"></span>
           <span class="text-xs font-mono font-semibold tracking-wider text-txt dark:text-txt-dark">
             GARDEN TELEMETRY · 全站状态仪表盘
           </span>
@@ -126,7 +123,7 @@
             {{ timeGreeting }}
           </span>
           <span>·</span>
-          <span>总沉淀 <strong class="text-txt dark:text-txt-dark">{{ totalEntries }}</strong> 项</span>
+          <span>总沉淀 <strong class="text-txt dark:text-txt-dark">{{ totalEntriesText }}</strong> 项</span>
           <span>·</span>
           <span>Spring Boot + Nuxt 3 + pgvector</span>
         </div>
@@ -135,10 +132,11 @@
       <!-- Four-Channel Dashboard Bento -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <NuxtLink
-          v-for="card in dashboardCards"
+          v-for="(card, cardIndex) in dashboardCards"
           :key="card.key"
           :to="card.to"
-          class="tonal-card p-5 sm:p-6 group relative overflow-hidden flex flex-col justify-between min-h-[164px]"
+          v-scroll-reveal="cardIndex * 70"
+          class="tonal-card tonal-card--interactive p-5 sm:p-6 group relative overflow-hidden flex flex-col justify-between min-h-[164px]"
         >
           <div class="absolute -right-8 -top-8 w-24 h-24 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" :class="card.glowClass"></div>
 
@@ -179,7 +177,7 @@
         <!-- Left (7 Cols): Echo Capsule Drawer + Interactive Architecture Tabs -->
         <div class="lg:col-span-7 flex flex-col gap-6">
           <!-- Fun Widget 1: Random Echo Capsule (摇一摇抽灵感) -->
-          <div class="tonal-card p-6 sm:p-7 relative overflow-hidden">
+          <div v-scroll-reveal class="tonal-card p-6 sm:p-7 relative overflow-hidden">
             <div class="flex items-center justify-between mb-4">
               <div class="flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
@@ -218,7 +216,7 @@
           </div>
 
           <!-- Fun Widget 2: Interactive Garden Pillars Switcher -->
-          <div class="tonal-card p-6 sm:p-7 flex-1 flex flex-col justify-between">
+          <div v-scroll-reveal="70" class="tonal-card p-6 sm:p-7 flex-1 flex flex-col justify-between">
             <div>
               <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <span class="text-xs font-mono font-semibold uppercase tracking-wider text-txt-muted dark:text-txt-dark-muted">
@@ -228,6 +226,8 @@
                   <button
                     v-for="(tab, idx) in gardenTabs"
                     :key="tab.key"
+                    type="button"
+                    :aria-pressed="activeTabIdx === idx"
                     @click="activeTabIdx = idx"
                     class="px-3 py-1 text-[11px] font-medium rounded-full apple-spring-fast cursor-pointer"
                     :class="activeTabIdx === idx ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-xs font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary'"
@@ -259,16 +259,16 @@
         </div>
 
         <!-- Right (5 Cols): Author Profile Bento Card -->
-        <div class="lg:col-span-5">
-          <AuthorBentoCard @open-sponsor="showSponsorModal = true" />
+        <div v-scroll-reveal="70" class="lg:col-span-5">
+          <AuthorBentoCard @open-sponsor="openSponsor" />
         </div>
       </div>
 
       <!-- =========================================================
            MARQUEE RIBBON: Tech Stack & Interests (Hover to pause)
            ========================================================= -->
-      <div class="tonal-card py-5 px-2 overflow-hidden marquee-wrap space-y-3">
-        <div class="animate-marquee gap-3">
+      <div v-scroll-reveal class="tonal-card py-5 px-2 overflow-hidden marquee-wrap space-y-3">
+        <div class="animate-marquee gap-3" aria-hidden="true">
           <span
             v-for="(item, idx) in [...techTrack, ...techTrack]"
             :key="`t1-${idx}`"
@@ -277,7 +277,7 @@
             {{ item }}
           </span>
         </div>
-        <div class="animate-marquee-reverse gap-3">
+        <div class="animate-marquee-reverse gap-3" aria-hidden="true">
           <span
             v-for="(item, idx) in [...interestTrack, ...interestTrack]"
             :key="`t2-${idx}`"
@@ -289,7 +289,6 @@
       </div>
     </section>
 
-    <SponsorModal v-model="showSponsorModal" />
   </div>
 </template>
 
@@ -298,12 +297,14 @@ const router = useRouter()
 const { settings, refreshSettings } = useSiteSettings()
 
 const searchQuery = ref('')
-const showSponsorModal = ref(false)
+const { openSponsor } = useSponsorModal()
 const activePhraseIndex = ref(0)
 const echoIndex = ref(0)
 const spinningEcho = ref(false)
 const activeTabIdx = ref(0)
 const timeGreeting = ref('欢迎来到数字花园')
+const phrasePaused = ref(false)
+const { prefersReducedMotion, scrollBehavior } = useReducedMotion()
 
 const phrases = [
   '把想法种进土里，等它长出回声。',
@@ -417,6 +418,7 @@ const { data: portalData } = await useAsyncData('portal-overview', async () => {
   }
 })
 
+const statsAvailable = computed(() => Boolean(portalData.value?.stats))
 const stats = computed(() => portalData.value?.stats || {
   devCount: 0,
   algoCount: 0,
@@ -433,17 +435,22 @@ const totalEntries = computed(() =>
   (stats.value.guestbookCount || 0)
 )
 
+const totalEntriesText = computed(() => statsAvailable.value ? totalEntries.value : '—')
+
 const dashboardCards = computed(() => {
   const total = Math.max(1, totalEntries.value)
-  const socialCount = (stats.value.momentCount || 0) + (stats.value.guestbookCount || 0)
+  const ratioFor = (count) => statsAvailable.value && count > 0
+    ? Math.round((count / total) * 100)
+    : 0
+  const countFor = (count, unit) => statsAvailable.value ? `${count || 0} ${unit}` : '—' 
   return [
     {
       key: 'dev',
       to: '/channel/dev',
       title: '开发调优',
       desc: '系统架构、后端工程与性能调优',
-      countText: `${stats.value.devCount || 0} 篇`,
-      ratio: Math.max(14, Math.round(((stats.value.devCount || 0) / total) * 100)),
+      countText: countFor(stats.value.devCount, '篇'),
+      ratio: ratioFor(stats.value.devCount || 0),
       iconBgClass: 'bg-accent/12 dark:bg-accent-dark/15 text-accent dark:text-accent-dark',
       glowClass: 'bg-accent/25 dark:bg-accent-dark/25',
       barClass: 'bg-accent dark:bg-accent-dark'
@@ -453,8 +460,8 @@ const dashboardCards = computed(() => {
       to: '/channel/algo',
       title: '算法笔记',
       desc: '数据结构、数学推导与算法原理',
-      countText: `${stats.value.algoCount || 0} 篇`,
-      ratio: Math.max(14, Math.round(((stats.value.algoCount || 0) / total) * 100)),
+      countText: countFor(stats.value.algoCount, '篇'),
+      ratio: ratioFor(stats.value.algoCount || 0),
       iconBgClass: 'bg-sky-500/12 text-sky-600 dark:text-sky-400',
       glowClass: 'bg-sky-500/20',
       barClass: 'bg-sky-500'
@@ -464,8 +471,8 @@ const dashboardCards = computed(() => {
       to: '/acg',
       title: '二次元',
       desc: '番剧、游戏、漫画与音乐私藏',
-      countText: `${stats.value.acgCount || 0} 部`,
-      ratio: Math.max(14, Math.round(((stats.value.acgCount || 0) / total) * 100)),
+      countText: countFor(stats.value.acgCount, '部'),
+      ratio: ratioFor(stats.value.acgCount || 0),
       iconBgClass: 'bg-amber-500/12 text-amber-600 dark:text-amber-400',
       glowClass: 'bg-amber-500/20',
       barClass: 'bg-amber-500'
@@ -473,10 +480,10 @@ const dashboardCards = computed(() => {
     {
       key: 'social',
       to: '/moments',
-      title: '茶室与留言',
-      desc: '谈天说地碎碎念与访客留言墙',
-      countText: `${socialCount} 条`,
-      ratio: Math.max(14, Math.round((socialCount / total) * 100)),
+      title: '谈天说地',
+      desc: '碎碎念与日常回声',
+      countText: countFor(stats.value.momentCount, '条'),
+      ratio: ratioFor(stats.value.momentCount || 0),
       iconBgClass: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
       glowClass: 'bg-emerald-500/20',
       barClass: 'bg-emerald-500'
@@ -485,6 +492,30 @@ const dashboardCards = computed(() => {
 })
 
 let phraseTimer = null
+
+function startPhraseTimer() {
+  stopPhraseTimer()
+  if (prefersReducedMotion.value) return
+  phraseTimer = setInterval(() => {
+    if (!phrasePaused.value) {
+      activePhraseIndex.value = (activePhraseIndex.value + 1) % phrases.length
+    }
+  }, 4200)
+}
+
+function stopPhraseTimer() {
+  if (phraseTimer) clearInterval(phraseTimer)
+  phraseTimer = null
+}
+
+watch(prefersReducedMotion, (reduced) => {
+  if (reduced) {
+    stopPhraseTimer()
+    activePhraseIndex.value = 0
+  } else {
+    startPhraseTimer()
+  }
+})
 
 onMounted(() => {
   refreshSettings()
@@ -495,13 +526,11 @@ onMounted(() => {
   else if (h < 18) timeGreeting.value = '午后思考 · Afternoon'
   else timeGreeting.value = '夜晚漫游 · Evening'
 
-  phraseTimer = setInterval(() => {
-    activePhraseIndex.value = (activePhraseIndex.value + 1) % phrases.length
-  }, 4200)
+  startPhraseTimer()
 })
 
 onBeforeUnmount(() => {
-  if (phraseTimer) clearInterval(phraseTimer)
+  stopPhraseTimer()
 })
 
 function drawRandomEcho() {
@@ -516,7 +545,7 @@ function scrollToDashboard() {
   if (!import.meta.client) return
   const el = document.getElementById('dashboard')
   if (el) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    el.scrollIntoView({ behavior: scrollBehavior.value, block: 'start' })
   }
 }
 

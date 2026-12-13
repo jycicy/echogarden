@@ -69,10 +69,15 @@ export DB_PASSWORD=your_password
 export DEEPSEEK_API_KEY=your_api_key
 export NOTION_API_TOKEN=your_notion_token
 export NOTION_DATABASE_ID=your_database_id
+export ADMIN_USERNAME=admin
+export ADMIN_PASSWORD='<at-least-12-characters>'
+export JWT_SECRET='<at-least-32-random-characters>'
 
 # 启动
 ./mvnw spring-boot:run
 ```
+
+`JWT_SECRET` 必填且至少 32 个字符；首次启动创建管理员时 `ADMIN_PASSWORD` 必填且至少 12 个字符。已有管理员的数据库重启时可不再提供 `ADMIN_PASSWORD`，但不要把真实密钥提交到仓库。
 
 后端将在 http://localhost:8080 启动
 

@@ -12,14 +12,14 @@
             :alt="`${settings.authorName} avatar`"
             class="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover ring-2 ring-accent/25 dark:ring-accent-dark/30 shadow-md group-hover:scale-105 apple-spring-fast"
           />
-          <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-bg-dark-elevated flex items-center justify-center shadow-xs">
-            <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+          <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-accent dark:bg-accent-dark ring-2 ring-white dark:ring-bg-dark-elevated flex items-center justify-center shadow-xs" aria-hidden="true">
+            <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
           </span>
         </div>
 
         <div class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-accent dark:text-accent-dark bg-accent/10 dark:bg-accent-dark/15 px-3 py-1 rounded-full border border-accent/20 dark:border-accent-dark/25">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-          <span>Online · 园丁在线</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark" aria-hidden="true"></span>
+          <span>持续更新中</span>
         </div>
       </div>
 
@@ -72,6 +72,7 @@
 
       <!-- Sponsor / Coffee Button -->
       <button
+        type="button"
         @click="$emit('open-sponsor')"
         class="px-3.5 py-1.5 rounded-full bg-accent/15 dark:bg-accent-dark/20 hover:bg-accent dark:hover:bg-accent-dark text-accent dark:text-accent-dark hover:text-white dark:hover:text-white text-xs font-semibold apple-spring-fast flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
       >

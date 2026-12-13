@@ -49,9 +49,13 @@
           </NuxtLink>
 
           <!-- Social Dropdown: 谈天说地 & 留言板 -->
-          <div class="relative" @mouseenter="socialMenuOpen = true" @mouseleave="socialMenuOpen = false">
+          <div class="relative" @mouseenter="socialMenuOpen = true" @mouseleave="socialMenuOpen = false" @focusin="socialMenuOpen = true" @focusout="handleSocialFocusOut" @keydown.esc.stop.prevent="closeSocialMenu">
             <button
+              ref="socialMenuButtonRef"
               type="button"
+              aria-haspopup="true"
+              :aria-expanded="socialMenuOpen"
+              aria-controls="social-menu"
               @click="socialMenuOpen = !socialMenuOpen"
               class="px-3.5 py-1.5 text-xs font-medium rounded-full apple-spring-fast flex items-center gap-1 whitespace-nowrap cursor-pointer"
               :class="(route.path === '/moments' || route.path === '/guestbook') ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
@@ -63,6 +67,7 @@
             <Transition name="dropdown-fade">
               <div
                 v-if="socialMenuOpen"
+                id="social-menu"
                 class="absolute left-1/2 -translate-x-1/2 top-full pt-2 w-40 z-50"
               >
                 <div class="rounded-2xl apple-glass p-1.5 shadow-xl border border-white/60 dark:border-white/10 flex flex-col gap-0.5">
@@ -110,7 +115,7 @@
         <!-- Right: Theme Toggle, Auth, Mobile Menu -->
         <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <!-- Dark mode toggle -->
-          <button
+          <button type="button"
             @click="toggleTheme($event)"
             class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.08] apple-spring-fast text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark cursor-pointer"
             aria-label="Toggle dark mode"
@@ -126,7 +131,9 @@
 
           <!-- Auth Section -->
           <div v-if="isAuthenticated" class="relative" ref="userMenuRef">
-            <button
+            <button type="button"
+              aria-haspopup="true"
+              :aria-expanded="userMenuOpen"
               @click="userMenuOpen = !userMenuOpen"
               class="flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-full border border-border/60 dark:border-border-dark/60 hover:border-accent/50 dark:hover:border-accent-dark/50 bg-white/50 dark:bg-white/[0.04] apple-spring-fast cursor-pointer"
             >
@@ -166,13 +173,13 @@
                 >
                   个人资料设置
                 </NuxtLink>
-                <button
+                <button type="button"
                   @click="$emit('open-sponsor'); userMenuOpen = false"
                   class="px-3 py-2 rounded-xl text-xs text-left text-txt dark:text-txt-dark hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
                 >
                   赞赏博主
                 </button>
-                <button
+                <button type="button"
                   @click="handleLogout"
                   class="px-3 py-2 rounded-xl text-xs text-left text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
                 >
@@ -183,13 +190,13 @@
           </div>
 
           <div v-else class="flex items-center gap-1.5 pl-1 border-l border-border/40 dark:border-border-dark/40">
-            <button
+            <button type="button"
               @click="openAuthModal('login')"
               class="px-3 py-1.5 rounded-full text-xs font-medium text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark hover:bg-black/[0.04] dark:hover:bg-white/[0.06] apple-spring-fast cursor-pointer"
             >
               登录
             </button>
-            <button
+            <button type="button"
               @click="openAuthModal('register')"
               class="hidden sm:inline-flex px-3.5 py-1.5 rounded-full text-xs font-semibold bg-accent dark:bg-accent-dark text-white hover:opacity-90 active:scale-95 apple-spring-fast shadow-xs cursor-pointer"
             >
@@ -199,9 +206,13 @@
 
           <!-- Mobile Hamburger -->
           <button
-            @click="mobileMenuOpen = !mobileMenuOpen"
+            ref="mobileMenuButtonRef"
+            type="button"
+            @click="toggleMobileMenu"
             class="lg:hidden w-8 h-8 flex items-center justify-center rounded-full hover:bg-black/[0.04] dark:hover:bg-white/[0.08] text-txt-secondary dark:text-txt-dark-secondary cursor-pointer"
-            aria-label="Menu"
+            :aria-label="mobileMenuOpen ? '关闭导航菜单' : '打开导航菜单'"
+            :aria-expanded="mobileMenuOpen"
+            aria-controls="mobile-menu"
           >
             <svg v-if="mobileMenuOpen" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             <svg v-else class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
@@ -211,8 +222,20 @@
     </header>
 
     <!-- Mobile Dropdown Sheet -->
+    <div
+      v-if="mobileMenuOpen"
+      class="fixed inset-0 z-30 bg-black/20 backdrop-blur-[1px] lg:hidden"
+      aria-hidden="true"
+      @click="closeMobileMenu"
+    ></div>
     <Transition name="dropdown-fade">
-      <div v-if="mobileMenuOpen" class="fixed inset-x-4 top-20 z-40 lg:hidden rounded-3xl apple-glass p-4 shadow-2xl border border-white/60 dark:border-white/10">
+      <div
+        v-if="mobileMenuOpen"
+        id="mobile-menu"
+        ref="mobileMenuRef"
+        class="fixed inset-x-4 top-20 z-40 lg:hidden rounded-3xl apple-glass p-4 shadow-2xl border border-white/60 dark:border-white/10"
+        @keydown.esc.stop.prevent="closeMobileMenu"
+      >
         <div class="grid grid-cols-2 gap-2">
           <NuxtLink
             v-for="item in mobileLinks"
@@ -244,6 +267,9 @@ const socialMenuOpen = ref(false)
 const userMenuOpen = ref(false)
 const mobileMenuOpen = ref(false)
 const userMenuRef = ref(null)
+const socialMenuButtonRef = ref(null)
+const mobileMenuButtonRef = ref(null)
+const mobileMenuRef = ref(null)
 
 const mobileLinks = [
   { label: '首页', tag: 'Home', to: '/' },
@@ -260,14 +286,47 @@ onMounted(() => {
   fetchMe()
   if (import.meta.client) {
     window.addEventListener('click', handleOutsideClick)
+    window.addEventListener('keydown', handleGlobalKeydown)
   }
 })
 
 onBeforeUnmount(() => {
   if (import.meta.client) {
     window.removeEventListener('click', handleOutsideClick)
+    window.removeEventListener('keydown', handleGlobalKeydown)
   }
 })
+
+function handleSocialFocusOut(event) {
+  if (!event.currentTarget.contains(event.relatedTarget)) {
+    socialMenuOpen.value = false
+  }
+}
+
+function closeSocialMenu() {
+  socialMenuOpen.value = false
+  socialMenuButtonRef.value?.focus()
+}
+
+async function toggleMobileMenu() {
+  mobileMenuOpen.value = !mobileMenuOpen.value
+  if (mobileMenuOpen.value) {
+    await nextTick()
+    mobileMenuRef.value?.querySelector('a')?.focus()
+  }
+}
+
+function closeMobileMenu() {
+  mobileMenuOpen.value = false
+  mobileMenuButtonRef.value?.focus()
+}
+
+function handleGlobalKeydown(event) {
+  if (event.key !== 'Escape') return
+  if (mobileMenuOpen.value) closeMobileMenu()
+  else if (socialMenuOpen.value) closeSocialMenu()
+  else if (userMenuOpen.value) userMenuOpen.value = false
+}
 
 function handleOutsideClick(e) {
   if (userMenuRef.value && !userMenuRef.value.contains(e.target)) {

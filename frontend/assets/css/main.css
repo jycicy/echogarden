@@ -42,57 +42,10 @@
   --page-vignette-overlay: rgba(20, 18, 16, 0.6);
 }
 
-/* ==========================================================================
-   Apple iOS / macOS Typography System: PingFang SC & SF Pro
-   ========================================================================== */
-@font-face {
-  font-family: 'PingFang SC';
-  src: local('PingFang SC Light'), local('PingFangSC-Light'),
-       url('/fonts/pingfang/PingFangSC-Light.woff2') format('woff2');
-  font-weight: 300;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'PingFang SC';
-  src: local('PingFang SC Regular'), local('PingFangSC-Regular'), local('PingFang SC'),
-       url('/fonts/pingfang/PingFangSC-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'PingFang SC';
-  src: local('PingFang SC Medium'), local('PingFangSC-Medium'),
-       url('/fonts/pingfang/PingFangSC-Medium.woff2') format('woff2');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'PingFang SC';
-  src: local('PingFang SC Semibold'), local('PingFangSC-Semibold'),
-       url('/fonts/pingfang/PingFangSC-Semibold.woff2') format('woff2');
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'PingFang SC';
-  src: local('PingFang SC Semibold'), local('PingFangSC-Semibold'),
-       url('/fonts/pingfang/PingFangSC-Semibold.woff2') format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
+/* System font stack only; no self-hosted proprietary font files. */
 @layer base {
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Inter", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Inter", sans-serif;
     color: var(--text);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -438,7 +391,8 @@
     0 12px 30px -6px rgba(0, 0, 0, 0.45);
 }
 
-.tonal-card:hover {
+.tonal-card--interactive:hover,
+.tonal-card--interactive:focus-visible {
   transform: translateY(-4px);
   box-shadow: 
     0 0 0 1px rgba(91, 117, 83, 0.35),
@@ -447,12 +401,18 @@
   border-color: rgba(91, 117, 83, 0.4);
 }
 
-.dark .tonal-card:hover {
+.dark .tonal-card--interactive:hover,
+.dark .tonal-card--interactive:focus-visible {
   box-shadow: 
     0 0 0 1px rgba(122, 154, 112, 0.35),
     0 20px 40px -12px rgba(0, 0, 0, 0.6),
     0 0 25px rgba(122, 154, 112, 0.18);
   border-color: rgba(122, 154, 112, 0.45);
+}
+
+.tonal-card--interactive:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 /* Google-Style Intelligent Interactive Search Capsule */
@@ -579,4 +539,66 @@
 
 ::view-transition-new(root) {
   z-index: 9999;
+}
+
+/* Respect the operating-system reduced-motion preference everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .animate-orbit-cw,
+  .animate-orbit-ccw,
+  .animate-echo-ripple,
+  .animate-float,
+  .animate-marquee,
+  .animate-marquee-reverse,
+  .animate-pulse,
+  .animate-ping,
+  .animate-bounce,
+  .animate-pulse-glow {
+    animation: none !important;
+  }
+
+  .animate-fade-in-up {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Scroll Reveal: content is visible in SSR/no-JS output. The client plugin
+   adds .js-scroll-reveal before mounting, then reveals each item once. */
+.scroll-reveal {
+  transition:
+    opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+}
+
+.js-scroll-reveal .scroll-reveal:not(.is-revealed) {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.js-scroll-reveal .scroll-reveal.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js-scroll-reveal .scroll-reveal,
+  .js-scroll-reveal .scroll-reveal:not(.is-revealed) {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
 }

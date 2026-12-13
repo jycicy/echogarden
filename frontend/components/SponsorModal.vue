@@ -12,9 +12,10 @@
 
           <!-- Close button -->
           <button
+            type="button"
             @click="$emit('update:modelValue', false)"
             class="absolute top-5 right-5 w-8 h-8 rounded-full bg-black/[0.04] dark:bg-white/[0.08] hover:bg-black/[0.08] dark:hover:bg-white/[0.15] flex items-center justify-center text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark apple-spring-fast cursor-pointer"
-            aria-label="Close"
+            aria-label="关闭赞赏弹窗"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
               <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -42,6 +43,8 @@
           <!-- iOS Segmented Control -->
           <div class="ios-segmented-tray flex items-center p-1 mb-6">
             <button
+              type="button"
+              :aria-pressed="activeMethod === 'wechat'"
               @click="activeMethod = 'wechat'"
               class="flex-1 py-1.5 text-xs font-semibold rounded-full apple-spring-fast flex items-center justify-center gap-1.5 cursor-pointer"
               :class="activeMethod === 'wechat' ? 'bg-white dark:bg-bg-dark-elevated text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-txt-secondary dark:text-txt-dark-secondary'"
@@ -49,6 +52,8 @@
               <span>微信支付</span>
             </button>
             <button
+              type="button"
+              :aria-pressed="activeMethod === 'alipay'"
               @click="activeMethod = 'alipay'"
               class="flex-1 py-1.5 text-xs font-semibold rounded-full apple-spring-fast flex items-center justify-center gap-1.5 cursor-pointer"
               :class="activeMethod === 'alipay' ? 'bg-white dark:bg-bg-dark-elevated text-sky-600 dark:text-sky-400 shadow-sm' : 'text-txt-secondary dark:text-txt-dark-secondary'"

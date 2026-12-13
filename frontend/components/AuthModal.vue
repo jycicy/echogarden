@@ -6,7 +6,7 @@
         class="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/50 dark:bg-black/70 backdrop-blur-md"
         @click.self="close"
       >
-        <div class="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[32px] apple-glass p-7 border border-white/60 dark:border-white/10 shadow-2xl relative scale-up-anim">
+        <div class="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto overflow-x-hidden rounded-[32px] apple-glass p-7 border border-white/60 dark:border-white/10 shadow-2xl relative scale-up-anim">
           <div class="absolute -top-16 -right-16 w-36 h-36 bg-accent/20 dark:bg-accent-dark/20 rounded-full blur-2xl pointer-events-none"></div>
 
           <button

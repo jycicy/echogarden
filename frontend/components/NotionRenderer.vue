@@ -192,7 +192,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, inject, provide, ref, watch } from 'vue'
 import katex from 'katex'
 
 const props = defineProps({
@@ -203,7 +203,66 @@ const props = defineProps({
   }
 })
 
+const emit = defineEmits(['headings'])
 const copiedBlockId = ref(null)
+
+// The root renderer owns heading IDs for the whole recursive tree, so nested
+// headings in lists/toggles get the same unique IDs that the TOC receives.
+const parentHeadingContext = inject('echogardenNotionHeadings', null)
+const isHeadingRoot = !parentHeadingContext
+const headingContext = parentHeadingContext || { ids: new Map(), headings: [] }
+if (isHeadingRoot) {
+  provide('echogardenNotionHeadings', headingContext)
+}
+
+function headingText(block) {
+  const richText = block[block.type]?.rich_text
+  if (!richText || !richText.length) return ''
+  return richText.map(t => t.plain_text || '').join('').trim()
+}
+
+function slugifyHeading(text) {
+  return text.toLowerCase().replace(/<[^>]*>/g, '').replace(/[^\w一-鿿]+/g, '-').replace(/^-|-$/g, '') || 'heading'
+}
+
+function collectHeadings(blocks, context, counts) {
+  for (const block of blocks || []) {
+    const level = { heading_1: 1, heading_2: 2, heading_3: 3 }[block.type]
+    if (level) {
+      const text = headingText(block)
+      if (text) {
+        const base = slugifyHeading(text)
+        const seen = counts.get(base) || 0
+        counts.set(base, seen + 1)
+        const id = seen === 0 ? base : `${base}-${seen + 1}`
+        context.ids.set(block.id || block, id)
+        context.headings.push({ id, text, level })
+      }
+    }
+    if (Array.isArray(block.children)) {
+      // Table children are rows, not rendered heading blocks.
+      if (block.type !== 'table') collectHeadings(block.children, context, counts)
+    }
+    if (Array.isArray(block.items)) {
+      for (const item of block.items) {
+        if (Array.isArray(item.children)) collectHeadings(item.children, context, counts)
+      }
+    }
+  }
+}
+
+function refreshHeadings() {
+  if (!isHeadingRoot) return
+  headingContext.ids = new Map()
+  headingContext.headings = []
+  collectHeadings(props.blocks, headingContext, new Map())
+  emit('headings', [...headingContext.headings])
+}
+
+if (isHeadingRoot) {
+  watch(() => props.blocks, refreshHeadings, { immediate: true })
+}
+
 
 async function copyCode(block) {
   const code = getCodeContent(block)
@@ -325,11 +384,7 @@ function escapeHtml(unsafe) {
 
 // Generate matching anchor ID for TOC links
 function getHeadingId(block) {
-  const type = block.type
-  const richText = block[type]?.rich_text
-  if (!richText || !richText.length) return ''
-  const text = richText.map(t => t.plain_text).join('')
-  return text.toLowerCase().replace(/<[^>]*>/g, '').replace(/[^\w一-鿿]+/g, '-').replace(/^-|-$/g, '')
+  return headingContext.ids.get(block.id || block) || slugifyHeading(headingText(block))
 }
 
 // Slice body rows from column header if configured

@@ -12,6 +12,8 @@
     <!-- Tag filter: iOS Segmented Tray -->
     <div class="ios-segmented-tray inline-flex flex-wrap items-center gap-1 mb-10 animate-fade-in-up" v-if="allTags.length">
       <button
+        type="button"
+        :aria-pressed="selectedTag === ''"
         @click="selectedTag = ''"
         class="px-4 py-1.5 text-xs font-medium rounded-full apple-spring-fast cursor-pointer"
         :class="[
@@ -25,6 +27,8 @@
       <button
         v-for="tag in allTags"
         :key="tag"
+        type="button"
+        :aria-pressed="selectedTag === tag"
         @click="selectedTag = selectedTag === tag ? '' : tag"
         class="px-4 py-1.5 text-xs font-medium rounded-full apple-spring-fast cursor-pointer"
         :class="[

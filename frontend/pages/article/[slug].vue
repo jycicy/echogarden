@@ -104,6 +104,10 @@
           <p class="text-[13px] text-txt-muted dark:text-txt-dark-muted">404</p>
           <h1 class="font-serif text-3xl font-bold text-txt dark:text-txt-dark mt-2 tracking-tight">未找到这篇文章</h1>
         </div>
+        <div v-else-if="loadError">
+          <p class="text-[13px] text-txt-muted dark:text-txt-dark-muted">加载失败</p>
+          <h1 class="font-serif text-3xl font-bold text-txt dark:text-txt-dark mt-2 tracking-tight">这篇文章暂时没能打开</h1>
+        </div>
         <div v-else>
           <div class="h-8 w-4/5 rounded bg-border/35 dark:bg-border-dark/35 mb-4 animate-pulse"></div>
           <div class="h-4 w-40 rounded bg-border/35 dark:bg-border-dark/35 animate-pulse"></div>
@@ -114,7 +118,7 @@
       <div class="max-w-[680px] mx-auto px-6 pb-8">
         <article>
           <div v-if="article" class="animate-fade-in-up">
-            <NotionRenderer v-if="article.contentJson" :blocks="parsedBlocks" />
+            <NotionRenderer v-if="article.contentJson" :blocks="parsedBlocks" @headings="headings = $event" />
             <MarkdownRenderer v-else :content="article.content || ''" @headings="headings = $event" />
 
             <!-- Quiet post-article actions -->
@@ -128,7 +132,7 @@
                 </button>
                 <span aria-hidden="true">·</span>
                 <button
-                  @click="showSponsorModal = true"
+                  @click="openSponsor"
                   class="hover:text-accent dark:hover:text-accent-dark transition-colors cursor-pointer"
                 >
                   投喂咖啡
@@ -184,6 +188,22 @@
             <NuxtLink to="/" class="text-sm text-accent dark:text-accent-dark hover:underline">
               返回首页
             </NuxtLink>
+          </div>
+          <!-- Load Error -->
+          <div v-else-if="loadError" class="py-12">
+            <p class="text-sm text-txt-secondary dark:text-txt-dark-secondary mb-5">网络或服务暂时不可用，请稍后重试。</p>
+            <div class="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                @click="loadArticle(route.params.slug)"
+                class="px-5 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast cursor-pointer"
+              >
+                重试
+              </button>
+              <NuxtLink to="/" class="text-sm text-accent dark:text-accent-dark hover:underline">
+                返回首页
+              </NuxtLink>
+            </div>
           </div>
           <!-- Content Skeleton -->
           <div v-else class="space-y-4 animate-pulse pt-2">
@@ -302,15 +322,17 @@
     </button>
 
     <!-- AI Floating Bubble (FAB) -->
-    <div
+    <button
       v-if="!showAiChat && !requiresAuth && article"
-      class="fixed bottom-6 right-6 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer shadow-md transition-premium hover:scale-105 active:scale-95 bg-accent dark:bg-accent-dark text-white border-transparent z-30"
+      type="button"
+      aria-label="打开 AI 精读助手"
+      class="fixed bottom-6 right-6 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer shadow-md transition-premium hover:scale-105 active:scale-95 bg-accent dark:bg-accent-dark text-white border-transparent z-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
       @click="showAiChat = true"
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
       </svg>
-    </div>
+    </button>
 
     <!-- AI Chat Panel (Sliding Drawer) -->
     <div
@@ -333,6 +355,7 @@
             @click="clearAiHistory"
             class="p-1.5 rounded-lg hover:bg-bg/60 dark:hover:bg-bg-dark/60 transition-colors text-txt-muted dark:text-txt-dark-muted hover:text-red-500 dark:hover:text-red-400 cursor-pointer"
             title="清空此文章对话"
+            aria-label="清空此文章对话"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="3 6 5 6 21 6"></polyline>
@@ -342,7 +365,7 @@
             </svg>
           </button>
           <!-- Close Button -->
-          <button @click="showAiChat = false" class="p-1.5 rounded-lg hover:bg-bg/60 dark:hover:bg-bg-dark/60 transition-colors text-txt-muted dark:text-txt-dark-muted hover:text-txt dark:hover:text-txt-dark cursor-pointer">
+          <button type="button" aria-label="关闭 AI 精读助手" @click="showAiChat = false" class="p-1.5 rounded-lg hover:bg-bg/60 dark:hover:bg-bg-dark/60 transition-colors text-txt-muted dark:text-txt-dark-muted hover:text-txt dark:hover:text-txt-dark cursor-pointer">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>
@@ -462,8 +485,6 @@
       </div>
     </Transition>
 
-    <!-- Sponsor Modal -->
-    <SponsorModal v-model="showSponsorModal" />
   </div>
 </template>
 
@@ -484,6 +505,8 @@ const isDark = computed(() => colorMode.value === 'dark')
 const article = ref(null)
 const requiresAuth = ref(false)
 const notFound = ref(false)
+const loadError = ref(false)
+const { scrollBehavior } = useReducedMotion()
 const allArticles = ref([])
 const renderedContent = ref('')
 const parsedBlocks = computed(() => {
@@ -523,7 +546,7 @@ watch(drawerOpen, (val) => {
 })
 
 const showAiChat = ref(false)
-const showSponsorModal = ref(false)
+const { openSponsor } = useSponsorModal()
 const copiedLink = ref(false)
 
 const currentArticleUrl = computed(() => {
@@ -623,7 +646,7 @@ function scrollToHeading(id) {
   if (el) {
     const yOffset = -76
     const y = el.getBoundingClientRect().top + window.pageYOffset + yOffset
-    window.scrollTo({ top: y, behavior: 'smooth' })
+    window.scrollTo({ top: y, behavior: scrollBehavior.value })
   }
   activeHeading.value = id
 }
@@ -644,7 +667,7 @@ function autoResize(e) {
   }
 }
 
-function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }) }
+function scrollToTop() { window.scrollTo({ top: 0, behavior: scrollBehavior.value }) }
 
 function onScroll() {
   showBackTop.value = window.scrollY > 300
@@ -663,7 +686,7 @@ function scrollToAiBottom() {
     if (aiMessagesRef.value) {
       aiMessagesRef.value.scrollTo({
         top: aiMessagesRef.value.scrollHeight,
-        behavior: 'smooth'
+        behavior: scrollBehavior.value
       })
     }
   })
@@ -775,6 +798,7 @@ async function loadArticle(slug) {
   if (!slug) return
   requiresAuth.value = false
   notFound.value = false
+  loadError.value = false
   if (!token.value) {
     article.value = null
     headings.value = []
@@ -800,10 +824,23 @@ async function loadArticle(slug) {
     }
     if (res.ok) {
       article.value = await res.json()
-      renderedContent.value = renderMarkdownToHtml(article.value.content || '')
+      // NotionRenderer emits headings from the blocks it actually renders.
+      // Only derive headings from Markdown for the Markdown rendering path.
+      if (!article.value.contentJson) {
+        renderedContent.value = renderMarkdownToHtml(article.value.content || '')
+      } else {
+        headings.value = []
+      }
+      return
     }
+    article.value = null
+    headings.value = []
+    loadError.value = true
   } catch (e) {
     console.error('加载文章失败:', e)
+    article.value = null
+    headings.value = []
+    loadError.value = true
   }
 }
 
@@ -869,7 +906,7 @@ watch(token, (val) => {
 watch(() => route.params.slug, async (newSlug) => {
   if (newSlug) {
     if (process.client) {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      window.scrollTo({ top: 0, behavior: scrollBehavior.value })
       readingProgress.value = 0
     }
     loadChatHistory(newSlug)

@@ -24,9 +24,12 @@ public class JwtUtil {
     private final long ttlSeconds;
 
     public JwtUtil(
-            @Value("${blog.admin.jwt-secret:echogarden-dev-jwt-secret-key-please-change-in-prod}") String secret,
+            @Value("${blog.admin.jwt-secret:}") String secret,
             @Value("${blog.admin.token-ttl-hours:168}") long ttlHours
     ) {
+        if (secret == null || secret.length() < 32) {
+            throw new IllegalStateException("JWT_SECRET must be set to at least 32 characters");
+        }
         this.secretBytes = secret.getBytes(StandardCharsets.UTF_8);
         this.ttlSeconds = ttlHours * 3600L;
     }

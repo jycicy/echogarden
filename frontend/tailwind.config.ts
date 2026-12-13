@@ -38,6 +38,9 @@ export default <Config>{
           dark: '#2A2723'
         }
       },
+      boxShadow: {
+        xs: '0 1px 2px 0 rgb(0 0 0 / 0.05)'
+      },
       fontSize: {
         '3.5xl': ['2rem', { lineHeight: '2.35rem' }]
       },
@@ -48,7 +51,8 @@ export default <Config>{
           'BlinkMacSystemFont',
           '"SF Pro Text"',
           '"SF Pro Display"',
-          '"PingFang SC"',
+          '"Microsoft YaHei"',
+          '"Noto Sans SC"',
           '"Hiragino Sans GB"',
           'Inter',
           'sans-serif'

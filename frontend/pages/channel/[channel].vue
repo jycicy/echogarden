@@ -77,7 +77,7 @@
         v-for="article in filteredArticles"
         :key="article.id"
         :to="`/article/${article.slug}`"
-        class="tonal-card p-6 flex flex-col justify-between group"
+        class="tonal-card tonal-card--interactive p-6 flex flex-col justify-between group"
       >
         <div>
           <div class="flex items-center justify-between gap-2 mb-3">

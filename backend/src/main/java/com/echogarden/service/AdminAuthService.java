@@ -31,7 +31,7 @@ public class AdminAuthService {
     @Value("${blog.admin.username:admin}")
     private String defaultUsername;
 
-    @Value("${blog.admin.password:admin123}")
+    @Value("${blog.admin.password:}")
     private String defaultPassword;
 
     public AdminAuthService(BlogUserMapper blogUserMapper, AdminUserMapper adminUserMapper, JwtUtil jwtUtil) {
@@ -59,6 +59,10 @@ public class AdminAuthService {
                     }
                     log.info("Migrated {} legacy admin user(s) into blog_user", legacyAdmins.size());
                 } else {
+                    if (defaultPassword == null || defaultPassword.length() < 12) {
+                        throw new IllegalStateException(
+                                "ADMIN_PASSWORD must be set to at least 12 characters before first startup creates the admin user");
+                    }
                     BlogUser admin = new BlogUser();
                     admin.setUsername(defaultUsername);
                     admin.setPasswordHash(passwordEncoder.encode(defaultPassword));
@@ -69,6 +73,8 @@ public class AdminAuthService {
                     log.info("Initialized default ADMIN user in blog_user: {}", defaultUsername);
                 }
             }
+        } catch (IllegalStateException e) {
+            throw e;
         } catch (Exception e) {
             log.warn("Could not initialize blog_user on startup: {}", e.getMessage());
         }

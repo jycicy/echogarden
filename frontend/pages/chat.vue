@@ -176,6 +176,7 @@ const config = useRuntimeConfig()
 const apiBase = config.public.apiBase
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
+const { scrollBehavior } = useReducedMotion()
 
 const messages = ref([])
 const input = ref('')
@@ -204,7 +205,7 @@ function scrollToBottom() {
     if (messagesRef.value) {
       messagesRef.value.scrollTo({
         top: messagesRef.value.scrollHeight,
-        behavior: 'smooth'
+        behavior: scrollBehavior.value
       })
       showScrollBottom.value = false
     }
@@ -350,12 +351,16 @@ onMounted(() => {
   }
   scrollToBottom()
 
-  // Handle query parameter 'q' from homepage search capsule
+  // Handle query parameter 'q' from homepage search capsule. Clear it before
+  // sending so refresh/back/forward cannot submit the same question again.
   const route = useRoute()
-  const q = route.query.q
-  if (q && typeof q === 'string' && q.trim()) {
+  const router = useRouter()
+  const rawQ = Array.isArray(route.query.q) ? route.query.q[0] : route.query.q
+  if (rawQ && typeof rawQ === 'string' && rawQ.trim()) {
+    const question = rawQ.trim()
+    router.replace({ path: '/chat', query: {} })
     nextTick(() => {
-      sendMessage(q.trim())
+      sendMessage(question)
     })
   }
 })

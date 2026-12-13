@@ -30,15 +30,15 @@
       </div>
 
       <div class="lg:col-span-5">
-        <AuthorBentoCard @open-sponsor="showSponsor = true" />
+        <AuthorBentoCard @open-sponsor="openSponsor" />
       </div>
     </div>
 
     <!-- Tech Stack Grid -->
-    <section>
+    <section v-scroll-reveal>
       <h2 class="font-serif text-2xl font-bold mb-5 text-txt dark:text-txt-dark">工程与技术栈</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div v-for="tech in techs" :key="tech.name" class="tonal-card p-5">
+        <div v-for="(tech, techIndex) in techs" :key="tech.name" v-scroll-reveal="techIndex * 70" class="tonal-card p-5">
           <span class="text-[10px] font-mono uppercase tracking-wider text-accent dark:text-accent-dark font-semibold">{{ tech.layer }}</span>
           <h3 class="text-sm font-bold text-txt dark:text-txt-dark mt-1.5">{{ tech.name }}</h3>
           <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mt-1.5 leading-relaxed">{{ tech.desc }}</p>
@@ -47,7 +47,7 @@
     </section>
 
     <!-- Live Garden Snapshot -->
-    <section class="grid md:grid-cols-2 gap-6" v-if="overview">
+    <section v-scroll-reveal class="grid md:grid-cols-2 gap-6" v-if="overview">
       <div class="tonal-card p-6">
         <div class="flex items-center justify-between mb-4">
           <h3 class="font-serif text-lg font-bold text-txt dark:text-txt-dark">最近技术沉淀</h3>
@@ -92,12 +92,11 @@
       </div>
     </section>
 
-    <SponsorModal v-model="showSponsor" />
   </div>
 </template>
 
 <script setup>
-const showSponsor = ref(false)
+const { openSponsor } = useSponsorModal()
 const { settings, refreshSettings } = useSiteSettings()
 
 const { data: overview } = await useAsyncData('about-overview', async () => {

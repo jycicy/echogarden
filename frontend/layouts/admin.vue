@@ -1,6 +1,6 @@
 <template>
   <div class="min-h-screen bg-transparent text-txt dark:text-txt-dark font-sans transition-colors duration-300 flex flex-col relative selection:bg-accent/20 selection:text-accent dark:selection:text-accent-dark">
-    <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] h-[320px] bg-gradient-to-b from-accent/10 via-accent/5 to-transparent dark:from-accent-dark/8 dark:via-accent-dark/3 dark:to-transparent blur-3xl pointer-events-none -z-10"></div>
+    <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] max-w-[100vw] h-[320px] bg-gradient-to-b from-accent/10 via-accent/5 to-transparent dark:from-accent-dark/8 dark:via-accent-dark/3 dark:to-transparent blur-3xl pointer-events-none -z-10"></div>
 
     <!-- Admin Top Floating Capsule -->
     <header class="fixed top-4 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
@@ -12,7 +12,7 @@
                 <path d="M12 2a10 10 0 1 0 10 10H12V2z"/>
               </svg>
             </div>
-            <span class="font-serif text-base font-semibold tracking-tight text-txt dark:text-txt-dark">
+            <span class="font-sans text-base font-semibold tracking-tight text-txt dark:text-txt-dark">
               Echo<span class="text-accent dark:text-accent-dark font-sans font-bold">Studio</span>
             </span>
           </NuxtLink>

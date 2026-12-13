@@ -11,7 +11,7 @@
               <path d="M12 12 2.1 12a10.1 10.1 0 0 0 9.9 10"></path>
             </svg>
           </div>
-          <div class="font-serif text-base font-semibold tracking-tight text-txt dark:text-txt-dark flex items-center">
+          <div class="font-sans text-base font-semibold tracking-tight text-txt dark:text-txt-dark flex items-center">
             <span>Echo</span>
             <span class="text-accent dark:text-accent-dark font-sans font-bold ml-0.5">Garden</span>
           </div>

@@ -34,7 +34,7 @@
                 <line x1="14" y1="1" x2="14" y2="4"></line>
               </svg>
             </div>
-            <h3 class="font-serif text-xl font-bold text-txt dark:text-txt-dark">赞赏投喂</h3>
+            <h3 class="font-sans text-xl font-bold text-txt dark:text-txt-dark">赞赏投喂</h3>
             <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mt-1">
               感谢每一杯支持数字花园持续生长的热咖啡
             </p>

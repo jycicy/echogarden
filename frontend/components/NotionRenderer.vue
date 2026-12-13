@@ -69,7 +69,7 @@
       <!-- 6. Quote Block -->
       <blockquote 
         v-else-if="block.type === 'quote'" 
-        class="border-l-4 border-accent dark:border-accent-dark pl-4 my-6 italic text-txt-secondary dark:text-txt-dark-secondary leading-relaxed"
+        class="border-l-4 border-accent dark:border-accent-dark pl-4 my-6 not-italic text-txt-secondary dark:text-txt-dark-secondary leading-relaxed"
         v-html="renderRichText(block.quote.rich_text)"
       ></blockquote>
 

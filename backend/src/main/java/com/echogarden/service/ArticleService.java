@@ -3,10 +3,13 @@ package com.echogarden.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.echogarden.dto.ArticleDetailDTO;
 import com.echogarden.dto.ArticleNavDTO;
 import com.echogarden.dto.ArticleSaveRequest;
 import com.echogarden.dto.ArticleSummaryDTO;
 import com.echogarden.entity.Article;
+import com.echogarden.entity.ArticleComment;
+import com.echogarden.mapper.ArticleCommentMapper;
 import com.echogarden.mapper.ArticleMapper;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -21,10 +24,15 @@ import java.util.*;
 public class ArticleService {
 
     private final ArticleMapper articleMapper;
+    private final ArticleCommentMapper articleCommentMapper;
+    private final ContentLikeService contentLikeService;
     private final VectorIndexService vectorIndexService;
 
-    public ArticleService(ArticleMapper articleMapper, VectorIndexService vectorIndexService) {
+    public ArticleService(ArticleMapper articleMapper, ArticleCommentMapper articleCommentMapper,
+                          ContentLikeService contentLikeService, VectorIndexService vectorIndexService) {
         this.articleMapper = articleMapper;
+        this.articleCommentMapper = articleCommentMapper;
+        this.contentLikeService = contentLikeService;
         this.vectorIndexService = vectorIndexService;
     }
 
@@ -33,7 +41,7 @@ public class ArticleService {
      */
     @Cacheable(value = "articleList", key = "#page + '_' + #size + '_' + (#channel ?: '') + '_' + (#tag ?: '') + '_' + (#query ?: '')")
     public Map<String, Object> listPublished(int page, int size, String channel, String tag, String query) {
-        Page<Article> pageParam = new Page<>(page, size);
+        Page<Article> pageParam = new Page<>(clampPage(page), clampSize(size, 100));
         LambdaQueryWrapper<Article> wrapper = new LambdaQueryWrapper<Article>()
                 .select(
                         Article::getId,
@@ -101,16 +109,19 @@ public class ArticleService {
     }
 
     /**
-     * 获取已发布文章详情（缓存主体 + 轻量单字段自增阅读量）
+     * 获取已发布文章详情（公开 DTO）。
+     * countView 时原子自增浏览量并返回自增后的准确值（UPDATE ... RETURNING）；
+     * 不计数时（HEAD）直查当前值。缓存实体只读不改，避免并发下计数串扰。
      */
-    public Article getPublishedBySlug(String slug) {
+    public ArticleDetailDTO getPublishedBySlug(String slug, boolean countView) {
         Article cached = getCachedPublishedArticle(slug);
         if (cached == null) {
             return null;
         }
-        articleMapper.incrementViewCount(cached.getId());
-        cached.setViewCount((cached.getViewCount() != null ? cached.getViewCount() : 0) + 1);
-        return cached;
+        Integer viewCount = countView
+                ? articleMapper.incrementViewCountAndGet(cached.getId())
+                : articleMapper.selectViewCount(cached.getId());
+        return ArticleDetailDTO.from(cached, viewCount != null ? viewCount : 0);
     }
 
     @Cacheable(value = "articleDetail", key = "#slug", unless = "#result == null")
@@ -120,6 +131,24 @@ public class ArticleService {
                         .eq(Article::getSlug, slug)
                         .eq(Article::getIsPublished, true)
         );
+    }
+
+    /** 按 slug 查文章（不限发布状态）：评论删除/隐藏等管理操作用。 */
+    public Article getBySlugAnyStatus(String slug) {
+        if (slug == null || slug.isBlank()) {
+            return null;
+        }
+        return articleMapper.selectOne(
+                new LambdaQueryWrapper<Article>().eq(Article::getSlug, slug)
+        );
+    }
+
+    static int clampPage(int page) {
+        return Math.min(Math.max(page, 1), 10_000);
+    }
+
+    static int clampSize(int size, int max) {
+        return Math.min(Math.max(size, 1), max);
     }
 
     /**
@@ -156,7 +185,7 @@ public class ArticleService {
      * 管理后台：获取文章列表（含草稿与已发布，不返回大字段正文）
      */
     public Map<String, Object> listAdmin(int page, int size, String status, String query) {
-        Page<Article> pageParam = new Page<>(page, size);
+        Page<Article> pageParam = new Page<>(clampPage(page), clampSize(size, 100));
         LambdaQueryWrapper<Article> wrapper = new LambdaQueryWrapper<Article>()
                 .select(
                         Article::getId,
@@ -262,6 +291,13 @@ public class ArticleService {
     })
     public void deleteArticle(Long id) {
         Article existing = getAdminById(id);
+        // 文章评论随外键级联删除，先清掉这些评论的点赞记录防孤儿行
+        List<Long> commentIds = articleCommentMapper.selectList(
+                        new LambdaQueryWrapper<ArticleComment>()
+                                .select(ArticleComment::getId)
+                                .eq(ArticleComment::getArticleId, id))
+                .stream().map(ArticleComment::getId).toList();
+        contentLikeService.deleteLikesFor(ContentLikeService.TYPE_ARTICLE_COMMENT, commentIds);
         vectorIndexService.deleteArticleVector(existing.getId());
         articleMapper.deleteById(id);
     }

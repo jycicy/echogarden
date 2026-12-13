@@ -2,7 +2,7 @@
   <div class="max-w-6xl mx-auto px-6 animate-fade-in-up">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
       <div>
-        <h1 class="font-serif text-3xl font-bold text-txt dark:text-txt-dark">二次元管理</h1>
+        <h1 class="font-sans text-3xl font-bold text-txt dark:text-txt-dark">二次元管理</h1>
         <p class="text-xs font-mono text-txt-secondary dark:text-txt-dark-secondary mt-1">
           维护番剧、游戏、漫画与音乐的个人评分和短评档案
         </p>
@@ -18,7 +18,7 @@
     <!-- Form Card -->
     <div v-if="editing" class="tonal-card p-6 mb-8 space-y-4">
       <div class="flex items-center justify-between">
-        <h2 class="font-serif text-lg font-bold text-txt dark:text-txt-dark">{{ editingId ? '编辑作品' : '新增作品' }}</h2>
+        <h2 class="font-sans text-lg font-bold text-txt dark:text-txt-dark">{{ editingId ? '编辑作品' : '新增作品' }}</h2>
         <button @click="editing = false" class="text-xs text-txt-muted hover:text-txt cursor-pointer">取消</button>
       </div>
 
@@ -90,7 +90,7 @@
             <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 font-semibold">★ {{ item.rating }}/10</span>
             <span class="text-txt-muted">{{ item.category }} · {{ item.status }}</span>
           </div>
-          <h3 class="font-serif text-base font-bold text-txt dark:text-txt-dark mb-1">{{ item.title }}</h3>
+          <h3 class="font-sans text-base font-bold text-txt dark:text-txt-dark mb-1">{{ item.title }}</h3>
           <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary line-clamp-2">{{ item.comment }}</p>
         </div>
 

@@ -8,7 +8,7 @@
             <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark"></span>
             <span>ABOUT ME · 关于园丁</span>
           </div>
-          <h1 class="font-serif text-3.5xl font-bold mb-4 text-txt dark:text-txt-dark">
+          <h1 class="font-sans text-3.5xl font-bold mb-4 text-txt dark:text-txt-dark">
             你好，我是 {{ settings.authorName }}
           </h1>
           <p class="text-sm sm:text-base leading-relaxed text-txt-secondary dark:text-txt-dark-secondary mb-4">
@@ -36,7 +36,7 @@
 
     <!-- Tech Stack Grid -->
     <section v-scroll-reveal>
-      <h2 class="font-serif text-2xl font-bold mb-5 text-txt dark:text-txt-dark">工程与技术栈</h2>
+      <h2 class="font-sans text-2xl font-bold mb-5 text-txt dark:text-txt-dark">工程与技术栈</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div v-for="(tech, techIndex) in techs" :key="tech.name" v-scroll-reveal="techIndex * 70" class="tonal-card p-5">
           <span class="text-[10px] font-mono uppercase tracking-wider text-accent dark:text-accent-dark font-semibold">{{ tech.layer }}</span>
@@ -50,7 +50,7 @@
     <section v-scroll-reveal class="grid md:grid-cols-2 gap-6" v-if="overview">
       <div class="tonal-card p-6">
         <div class="flex items-center justify-between mb-4">
-          <h3 class="font-serif text-lg font-bold text-txt dark:text-txt-dark">最近技术沉淀</h3>
+          <h3 class="font-sans text-lg font-bold text-txt dark:text-txt-dark">最近技术沉淀</h3>
           <NuxtLink to="/channel/dev" class="text-xs font-mono text-accent dark:text-accent-dark hover:underline">查看频道 →</NuxtLink>
         </div>
         <div class="space-y-2.5">
@@ -68,7 +68,7 @@
 
       <div class="tonal-card p-6">
         <div class="flex items-center justify-between mb-4">
-          <h3 class="font-serif text-lg font-bold text-txt dark:text-txt-dark">最近私藏与碎碎念</h3>
+          <h3 class="font-sans text-lg font-bold text-txt dark:text-txt-dark">最近私藏与碎碎念</h3>
           <NuxtLink to="/acg" class="text-xs font-mono text-accent dark:text-accent-dark hover:underline">二次元 →</NuxtLink>
         </div>
         <div class="space-y-2.5">

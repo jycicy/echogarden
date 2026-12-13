@@ -8,7 +8,7 @@
             <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark"></span>
             <span>{{ channelMeta.badge }}</span>
           </div>
-          <h1 class="font-serif text-3.5xl sm:text-4xl font-bold mb-2.5 text-txt dark:text-txt-dark">
+          <h1 class="font-sans text-3.5xl sm:text-4xl font-bold mb-2.5 text-txt dark:text-txt-dark">
             {{ channelMeta.title }}
           </h1>
           <p class="text-sm sm:text-base text-txt-secondary dark:text-txt-dark-secondary max-w-2xl">
@@ -31,7 +31,7 @@
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pb-5 border-b border-border/40 dark:border-border-dark/40">
         <div class="flex items-center gap-3 text-xs font-mono text-txt-muted dark:text-txt-dark-muted">
           <span class="text-txt dark:text-txt-dark font-medium">
-            <strong class="font-serif text-lg text-accent dark:text-accent-dark font-bold mr-1">{{ filteredArticles.length }}</strong> 篇文章
+            <strong class="font-sans text-lg text-accent dark:text-accent-dark font-bold mr-1">{{ filteredArticles.length }}</strong> 篇文章
           </span>
           <span>·</span>
           <span>{{ channelTags.length }} 个标签</span>
@@ -90,7 +90,7 @@
             <span class="text-xs text-txt-muted dark:text-txt-dark-muted font-mono">{{ formatDate(article.publishedAt || article.createdAt) }}</span>
           </div>
 
-          <h2 class="font-serif text-lg font-bold leading-snug text-txt dark:text-txt-dark group-hover:text-accent dark:group-hover:text-accent-dark apple-spring-fast mb-2.5">
+          <h2 class="font-sans text-lg font-bold leading-snug text-txt dark:text-txt-dark group-hover:text-accent dark:group-hover:text-accent-dark apple-spring-fast mb-2.5">
             {{ article.title }}
           </h2>
 
@@ -108,7 +108,7 @@
 
     <!-- Empty State -->
     <div v-else class="tonal-card p-14 text-center animate-fade-in-up">
-      <p class="font-serif text-lg font-semibold text-txt dark:text-txt-dark mb-2">这个频道还在蓄力中</p>
+      <p class="font-sans text-lg font-semibold text-txt dark:text-txt-dark mb-2">这个频道还在蓄力中</p>
       <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mb-5">
         {{ searchQuery || selectedTag ? '尝试清空筛选条件看看其他文章' : '暂无已发布文章，去后台写第一篇吧' }}
       </p>

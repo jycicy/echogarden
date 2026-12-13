@@ -1,11 +1,10 @@
 package com.echogarden.controller;
 
+import com.echogarden.dto.ArticleDetailDTO;
 import com.echogarden.dto.ArticleNavDTO;
-import com.echogarden.entity.Article;
-import com.echogarden.security.JwtUtil;
 import com.echogarden.service.ArticleService;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,18 +12,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 前台公开文章控制器（列表/目录/标签公开，文章详情需登录访问）
+ * 前台公开文章控制器（列表、目录、标签、已发布文章详情全部公开阅读）
  */
 @RestController
 @RequestMapping("/api/articles")
 public class ArticleController {
 
     private final ArticleService articleService;
-    private final JwtUtil jwtUtil;
 
-    public ArticleController(ArticleService articleService, JwtUtil jwtUtil) {
+    public ArticleController(ArticleService articleService) {
         this.articleService = articleService;
-        this.jwtUtil = jwtUtil;
     }
 
     /**
@@ -57,17 +54,13 @@ public class ArticleController {
     }
 
     /**
-     * 根据 slug 获取文章详情（需登录后查看）
+     * 根据 slug 获取已发布文章详情（公开阅读，游客也可访问；草稿仍不可见）。
+     * 返回公开 DTO；只有 GET 计浏览量，HEAD 只探活不计数。
      */
-    @GetMapping("/{slug}")
-    public ResponseEntity<?> getBySlug(@PathVariable String slug, HttpServletRequest request) {
-        JwtUtil.Claims claims = jwtUtil.extractFromAuthorizationHeader(request.getHeader("Authorization"));
-        if (claims == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", "请先登录后查看笔记详情"));
-        }
-
-        Article article = articleService.getPublishedBySlug(slug);
+    @RequestMapping(value = "/{slug}", method = {RequestMethod.GET, RequestMethod.HEAD})
+    public ResponseEntity<ArticleDetailDTO> getBySlug(@PathVariable String slug, HttpServletRequest request) {
+        boolean countView = HttpMethod.GET.matches(request.getMethod());
+        ArticleDetailDTO article = articleService.getPublishedBySlug(slug, countView);
         if (article == null) {
             return ResponseEntity.notFound().build();
         }

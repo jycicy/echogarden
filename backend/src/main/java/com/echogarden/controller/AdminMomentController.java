@@ -50,7 +50,7 @@ public class AdminMomentController {
 
     @DeleteMapping("/comments/{commentId}")
     public ResponseEntity<Map<String, Object>> deleteComment(@PathVariable Long commentId) {
-        momentService.deleteComment(commentId);
+        momentService.deleteComment(commentId, null, true);
         return ResponseEntity.ok(Map.of("message", "评论已删除"));
     }
 }

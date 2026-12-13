@@ -11,10 +11,13 @@ import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.List;
 import java.util.Map;
 
@@ -26,6 +29,7 @@ public class AdminAuthService {
     private final BlogUserMapper blogUserMapper;
     private final AdminUserMapper adminUserMapper;
     private final JwtUtil jwtUtil;
+    private final CaptchaService captchaService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Value("${blog.admin.username:admin}")
@@ -34,10 +38,12 @@ public class AdminAuthService {
     @Value("${blog.admin.password:}")
     private String defaultPassword;
 
-    public AdminAuthService(BlogUserMapper blogUserMapper, AdminUserMapper adminUserMapper, JwtUtil jwtUtil) {
+    public AdminAuthService(BlogUserMapper blogUserMapper, AdminUserMapper adminUserMapper, JwtUtil jwtUtil,
+                            CaptchaService captchaService) {
         this.blogUserMapper = blogUserMapper;
         this.adminUserMapper = adminUserMapper;
         this.jwtUtil = jwtUtil;
+        this.captchaService = captchaService;
     }
 
     @PostConstruct
@@ -85,33 +91,39 @@ public class AdminAuthService {
         if (!username.matches("^[a-zA-Z0-9_.-]+$")) {
             throw new IllegalArgumentException("用户名仅支持字母、数字、下划线、点或短横线");
         }
-        BlogUser existing = blogUserMapper.selectOne(
-                new LambdaQueryWrapper<BlogUser>().eq(BlogUser::getUsername, username)
-        );
-        if (existing != null) {
-            throw new IllegalArgumentException("该用户名已被注册");
+        if (!req.getPassword().equals(req.getConfirmPassword())) {
+            throw new IllegalArgumentException("两次输入的密码不一致");
         }
 
-        String email = req.getEmail() != null && !req.getEmail().isBlank() ? req.getEmail().trim() : null;
-        if (email != null) {
-            BlogUser emailUsed = blogUserMapper.selectOne(
-                    new LambdaQueryWrapper<BlogUser>().eq(BlogUser::getEmail, email)
-            );
-            if (emailUsed != null) {
-                throw new IllegalArgumentException("该邮箱已被使用");
-            }
+        String email = normalizeEmail(req.getEmail());
+        if (email == null) {
+            throw new IllegalArgumentException("邮箱不能为空");
         }
+        validateEmailFormat(email);
+
+        // 先查唯一性再消费验证码：用户名/邮箱重复时不白烧掉用户答对的题，
+        // 改完字段可直接用同一道题重试。并发下最终仍靠数据库唯一索引兜底。
+        assertUsernameAvailable(username, null);
+        assertEmailAvailable(email, null);
+
+        // 消费验证码：答错或过期立即失效
+        captchaService.verifyAndConsume(CaptchaService.PURPOSE_REGISTER, req.getCaptchaId(), req.getCaptchaAnswer());
 
         BlogUser user = new BlogUser();
         user.setUsername(username);
         user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(req.getPassword()));
-        String display = req.getDisplayName() != null && !req.getDisplayName().isBlank()
-                ? req.getDisplayName().trim()
-                : username;
-        user.setDisplayName(display);
+        user.setDisplayName(username);
         user.setRole("USER");
-        blogUserMapper.insert(user);
+        user.setEmailVerified(false);
+        user.setStatus("ACTIVE");
+        user.setLastLoginAt(java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC));
+        try {
+            blogUserMapper.insert(user);
+        } catch (DuplicateKeyException e) {
+            // 并发注册撞唯一索引：返回明确的 400，而不是 500
+            throw new IllegalArgumentException("该用户名或邮箱已被注册，请换一个重试");
+        }
 
         String token = jwtUtil.generateToken(user.getId(), user.getUsername(), user.getRole());
         return Map.of("token", token, "user", toUserMap(user));
@@ -119,18 +131,88 @@ public class AdminAuthService {
 
     public Map<String, Object> login(String usernameOrEmail, String password) {
         String key = usernameOrEmail.trim();
-        BlogUser user = blogUserMapper.selectOne(
+        String lowerKey = key.toLowerCase(Locale.ROOT);
+        // 用户名与邮箱都按大小写不敏感匹配；用 selectList 而不是 selectOne，
+        // 历史遗留的大小写重复账号也不会抛 TooManyResults 变成 500。
+        List<BlogUser> candidates = blogUserMapper.selectList(
                 new LambdaQueryWrapper<BlogUser>()
-                        .eq(BlogUser::getUsername, key)
+                        .apply("LOWER(username) = {0}", lowerKey)
                         .or()
-                        .eq(BlogUser::getEmail, key)
+                        .apply("LOWER(TRIM(email)) = {0}", lowerKey)
         );
-        if (user == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
+        List<BlogUser> matched = new ArrayList<>();
+        for (BlogUser candidate : candidates) {
+            if (candidate.getPasswordHash() != null
+                    && passwordEncoder.matches(password, candidate.getPasswordHash())) {
+                matched.add(candidate);
+            }
+        }
+        if (matched.isEmpty()) {
             throw new IllegalArgumentException("用户名或密码错误");
         }
+        BlogUser user;
+        if (matched.size() == 1) {
+            user = matched.get(0);
+        } else {
+            // 多个历史账号同名（仅大小写不同）且密码都对：优先用户名大小写
+            // 完全一致的那个；仍无法区分时拒绝登录，避免登错账号。
+            List<BlogUser> exact = matched.stream()
+                    .filter(u -> key.equals(u.getUsername()))
+                    .toList();
+            if (exact.size() != 1) {
+                throw new IllegalArgumentException("账号存在大小写重复，请联系管理员处理");
+            }
+            user = exact.get(0);
+        }
+        if (user.getStatus() != null && !"ACTIVE".equalsIgnoreCase(user.getStatus())) {
+            throw new IllegalArgumentException("该账号已被停用");
+        }
+
+        user.setLastLoginAt(java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC));
+        blogUserMapper.updateById(user);
 
         String token = jwtUtil.generateToken(user.getId(), user.getUsername(), user.getRole());
         return Map.of("token", token, "user", toUserMap(user));
+    }
+
+    /** 邮箱统一规范化：trim + 小写，空白视为无邮箱。注册与改资料共用。 */
+    private String normalizeEmail(String email) {
+        if (email == null || email.isBlank()) {
+            return null;
+        }
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** 与注册 DTO 一致的邮箱格式校验（服务层再验一遍，改资料没有 DTO 校验）。 */
+    private void validateEmailFormat(String email) {
+        if (email.length() > 120
+                || !email.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+            throw new IllegalArgumentException("邮箱格式不正确");
+        }
+    }
+
+    /** 用户名大小写不敏感唯一：Alice 与 alice 不能同时存在。 */
+    private void assertUsernameAvailable(String username, Long excludeUserId) {
+        LambdaQueryWrapper<BlogUser> query = new LambdaQueryWrapper<BlogUser>()
+                .apply("LOWER(username) = {0}", username.toLowerCase(Locale.ROOT));
+        if (excludeUserId != null) {
+            query.ne(BlogUser::getId, excludeUserId);
+        }
+        if (blogUserMapper.selectCount(query) > 0) {
+            throw new IllegalArgumentException("该用户名已被注册");
+        }
+    }
+
+    /** 邮箱大小写不敏感唯一（email 入参须已 normalizeEmail）。 */
+    private void assertEmailAvailable(String email, Long excludeUserId) {
+        LambdaQueryWrapper<BlogUser> query = new LambdaQueryWrapper<BlogUser>()
+                .apply("LOWER(TRIM(email)) = {0}", email);
+        if (excludeUserId != null) {
+            query.ne(BlogUser::getId, excludeUserId);
+        }
+        if (blogUserMapper.selectCount(query) > 0) {
+            throw new IllegalArgumentException("该邮箱已被注册");
+        }
     }
 
     public Map<String, Object> loginAdminOnly(String username, String password) {
@@ -165,7 +247,14 @@ public class AdminAuthService {
             user.setDisplayName(displayName.trim());
         }
         if (email != null) {
-            user.setEmail(email.isBlank() ? null : email.trim());
+            // 与注册共用同一套 trim/小写/格式/唯一校验，不能靠改大小写
+            // 绕过唯一性、制造登录歧义。留空表示清除邮箱（管理员可无邮箱）。
+            String normalized = normalizeEmail(email);
+            if (normalized != null) {
+                validateEmailFormat(normalized);
+                assertEmailAvailable(normalized, userId);
+            }
+            user.setEmail(normalized);
         }
         if (avatarUrl != null) {
             user.setAvatarUrl(avatarUrl.isBlank() ? null : avatarUrl.trim());
@@ -173,7 +262,11 @@ public class AdminAuthService {
         if (bio != null) {
             user.setBio(bio.trim());
         }
-        blogUserMapper.updateById(user);
+        try {
+            blogUserMapper.updateById(user);
+        } catch (DuplicateKeyException e) {
+            throw new IllegalArgumentException("该邮箱已被注册");
+        }
         return toUserMap(user);
     }
 
@@ -198,6 +291,8 @@ public class AdminAuthService {
         m.put("avatarUrl", user.getAvatarUrl() != null ? user.getAvatarUrl() : "");
         m.put("bio", user.getBio() != null ? user.getBio() : "");
         m.put("role", user.getRole() != null ? user.getRole() : "USER");
+        m.put("emailVerified", Boolean.TRUE.equals(user.getEmailVerified()));
+        m.put("status", user.getStatus() != null ? user.getStatus() : "ACTIVE");
         return m;
     }
 }

@@ -1,7 +1,7 @@
 <template>
   <div class="max-w-2xl mx-auto px-6 pt-8 pb-24 animate-fade-in-up space-y-6">
     <div>
-      <h1 class="font-serif text-3xl font-bold text-txt dark:text-txt-dark">个人资料</h1>
+      <h1 class="font-sans text-3xl font-bold text-txt dark:text-txt-dark">个人资料</h1>
       <p class="text-xs font-mono text-txt-secondary dark:text-txt-dark-secondary mt-1">
         自定义你的昵称、头像与密码
       </p>
@@ -43,7 +43,7 @@
     </div>
 
     <form v-if="user" @submit.prevent="updatePassword" class="tonal-card p-6 sm:p-8 space-y-4">
-      <h2 class="font-serif text-lg font-bold text-txt dark:text-txt-dark">修改密码</h2>
+      <h2 class="font-sans text-lg font-bold text-txt dark:text-txt-dark">修改密码</h2>
       <div class="grid sm:grid-cols-2 gap-4">
         <input v-model="pwd.oldPassword" type="password" required placeholder="当前密码" class="px-3.5 py-2 rounded-xl text-sm bg-bg/70 dark:bg-bg-dark/60 border border-border/80 dark:border-border-dark/80 outline-none focus:border-accent" />
         <input v-model="pwd.newPassword" type="password" required minlength="6" placeholder="新密码（至少6位）" class="px-3.5 py-2 rounded-xl text-sm bg-bg/70 dark:bg-bg-dark/60 border border-border/80 dark:border-border-dark/80 outline-none focus:border-accent" />
@@ -58,7 +58,7 @@
 
 <script setup>
 const router = useRouter()
-const { user, authFetch, fetchMe, openAuthModal } = useAuth()
+const { token, user, authFetch, fetchMe, openAuthModal } = useAuth()
 
 const form = reactive({ displayName: '', email: '', avatarUrl: '', bio: '' })
 const uploading = ref(false)
@@ -69,7 +69,9 @@ const pwdErr = ref('')
 
 onMounted(async () => {
   const profile = await fetchMe()
-  if (!profile) {
+  // Only bounce to login when there is really no session; a transient
+  // network failure keeps the token and should not kick the user out.
+  if (!profile && !token.value) {
     openAuthModal('login')
     router.replace('/')
     return

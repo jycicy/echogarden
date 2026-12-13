@@ -1,7 +1,7 @@
 <template>
   <div class="max-w-4xl mx-auto px-6 animate-fade-in-up space-y-6">
     <div>
-      <h1 class="font-serif text-3xl font-bold text-txt dark:text-txt-dark">站点与个人设置</h1>
+      <h1 class="font-sans text-3xl font-bold text-txt dark:text-txt-dark">站点与个人设置</h1>
       <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary font-mono mt-1">
         修改博主名片、社交链接与真实赞赏收款码，保存后立即同步前台展示
       </p>
@@ -67,7 +67,7 @@
 
     <!-- Change Admin Password -->
     <form @submit.prevent="changePassword" class="tonal-card p-6 sm:p-8 space-y-4">
-      <h2 class="font-serif text-xl font-bold text-txt dark:text-txt-dark">修改管理员密码</h2>
+      <h2 class="font-sans text-xl font-bold text-txt dark:text-txt-dark">修改管理员密码</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label class="block text-xs font-medium text-txt-secondary dark:text-txt-dark-secondary mb-1.5">当前密码</label>

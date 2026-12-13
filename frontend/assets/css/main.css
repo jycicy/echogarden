@@ -45,7 +45,7 @@
 /* System font stack only; no self-hosted proprietary font files. */
 @layer base {
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Inter", sans-serif;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
     color: var(--text);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -117,15 +117,21 @@
 /* Article prose styles */
 .prose-article {
   font-size: 1.125rem;
-  line-height: 1.8;
+  line-height: 1.85;
   color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.prose-article pre,
+.prose-article code {
+  overflow-wrap: normal;
 }
 
 .prose-article h1,
 .prose-article h2,
 .prose-article h3 {
-  font-family: 'Source Serif 4', Georgia, 'Noto Serif SC', serif;
-  font-weight: 700;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  font-weight: 600;
   color: var(--text);
   margin-top: 2.75rem;
   margin-bottom: 0.85rem;
@@ -153,7 +159,7 @@
 .prose-article strong { font-weight: 600; color: var(--text); }
 
 .prose-article code {
-  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   font-size: 0.875em;
   background: var(--accent-light);
   padding: 0.15em 0.4em;
@@ -177,10 +183,10 @@
 
 .prose-article blockquote {
   border-left: 2px solid var(--accent);
-  padding-left: 1.25rem;
+  padding: 0.15rem 0 0.15rem 1.25rem;
   margin: 1.75rem 0;
   color: var(--text-secondary);
-  font-style: italic;
+  font-style: normal;
 }
 
 .prose-article ul,
@@ -189,7 +195,11 @@
   margin-bottom: 1.35rem;
 }
 
+.prose-article ul { list-style: disc; }
+.prose-article ol { list-style: decimal; }
+
 .prose-article li { margin-bottom: 0.45rem; }
+.prose-article li::marker { color: var(--accent); }
 
 .prose-article img {
   max-width: 100%;
@@ -580,13 +590,13 @@
    adds .js-scroll-reveal before mounting, then reveals each item once. */
 .scroll-reveal {
   transition:
-    opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
-    transform 0.5s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+    opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
 }
 
 .js-scroll-reveal .scroll-reveal:not(.is-revealed) {
   opacity: 0;
-  transform: translateY(10px);
+  transform: translateY(16px);
 }
 
 .js-scroll-reveal .scroll-reveal.is-revealed {

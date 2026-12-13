@@ -179,4 +179,108 @@ CREATE TABLE IF NOT EXISTS guestbook_message (
 
 CREATE INDEX IF NOT EXISTS idx_guestbook_created ON guestbook_message(created_at DESC);
 
+-- Guestbook likes toggle support
+ALTER TABLE moment_comment ADD COLUMN IF NOT EXISTS likes_count INT NOT NULL DEFAULT 0;
+
+-- Article comments (login required, no pre-moderation)
+CREATE TABLE IF NOT EXISTS article_comment (
+    id          BIGSERIAL PRIMARY KEY,
+    article_id  BIGINT NOT NULL REFERENCES article(id) ON DELETE CASCADE,
+    parent_id   BIGINT REFERENCES article_comment(id) ON DELETE CASCADE,
+    user_id     BIGINT NOT NULL REFERENCES blog_user(id) ON DELETE CASCADE,
+    content     TEXT NOT NULL,
+    status      VARCHAR(20) NOT NULL DEFAULT 'PUBLISHED',
+    likes_count INT NOT NULL DEFAULT 0,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_article_comment_article
+    ON article_comment(article_id, created_at ASC);
+
+CREATE INDEX IF NOT EXISTS idx_article_comment_parent
+    ON article_comment(parent_id, created_at ASC);
+
+-- Unified like records (one like per user per target)
+CREATE TABLE IF NOT EXISTS content_like (
+    id           BIGSERIAL PRIMARY KEY,
+    user_id      BIGINT NOT NULL REFERENCES blog_user(id) ON DELETE CASCADE,
+    target_type  VARCHAR(32) NOT NULL,
+    target_id    BIGINT NOT NULL,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, target_type, target_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_content_like_target
+    ON content_like(target_type, target_id);
+
+-- Math captcha challenges (answers are stored hashed only)
+CREATE TABLE IF NOT EXISTS auth_captcha_challenge (
+    id            VARCHAR(64) PRIMARY KEY,
+    purpose       VARCHAR(32) NOT NULL,
+    answer_hash   VARCHAR(255) NOT NULL,
+    expires_at    TIMESTAMPTZ NOT NULL,
+    consumed_at   TIMESTAMPTZ,
+    request_ip    VARCHAR(64),
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_auth_captcha_expires
+    ON auth_captcha_challenge(expires_at);
+
+-- Blog user auth fields (email verification comes later)
+ALTER TABLE blog_user ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE blog_user ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
+ALTER TABLE blog_user ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE';
+ALTER TABLE blog_user ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
+
+-- Case-insensitive uniqueness for email and username.
+-- Existing duplicate data is NEVER modified or nulled out here: if duplicates
+-- (compared case-insensitively) exist, index creation is skipped with a NOTICE
+-- and the application layer keeps enforcing uniqueness for new writes until an
+-- admin resolves the duplicates manually. Safe to re-run on every startup.
+-- NOTE: written as DO '<plpgsql>' (single-quoted) instead of DO $$ ... $$
+-- because Spring's schema.sql splitter does not understand dollar quoting,
+-- but it does respect semicolons inside single-quoted literals.
+DO '
+DECLARE
+    email_dupes INT;
+    username_dupes INT;
+BEGIN
+    SELECT COUNT(*) INTO email_dupes FROM (
+        SELECT LOWER(TRIM(email)) AS e
+        FROM blog_user
+        WHERE email IS NOT NULL AND TRIM(email) <> ''''
+        GROUP BY LOWER(TRIM(email))
+        HAVING COUNT(*) > 1
+    ) d;
+    IF email_dupes > 0 THEN
+        RAISE NOTICE ''blog_user has % duplicated email group(s) (case-insensitive); skipping unique email index, no data changed. Resolve duplicates manually, then restart to create the index.'', email_dupes;
+    ELSIF NOT EXISTS (
+        SELECT 1 FROM pg_indexes
+        WHERE schemaname = current_schema()
+          AND indexname = ''idx_blog_user_email''
+          AND indexdef ILIKE ''%lower%''
+    ) THEN
+        DROP INDEX IF EXISTS idx_blog_user_email;
+        CREATE UNIQUE INDEX idx_blog_user_email
+            ON blog_user (LOWER(TRIM(email)))
+            WHERE email IS NOT NULL AND TRIM(email) <> '''';
+    END IF;
+
+    SELECT COUNT(*) INTO username_dupes FROM (
+        SELECT LOWER(username) AS u
+        FROM blog_user
+        GROUP BY LOWER(username)
+        HAVING COUNT(*) > 1
+    ) d;
+    IF username_dupes > 0 THEN
+        RAISE NOTICE ''blog_user has % duplicated username group(s) (case-insensitive); skipping unique username index, no data changed. Resolve duplicates manually, then restart to create the index.'', username_dupes;
+    ELSE
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_blog_user_username_lower
+            ON blog_user (LOWER(username));
+    END IF;
+END
+';
+
 -- Note: vector_store table will be created automatically by Spring AI PgVectorStore

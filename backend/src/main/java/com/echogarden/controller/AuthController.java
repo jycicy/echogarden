@@ -6,7 +6,9 @@ import com.echogarden.dto.RegisterRequest;
 import com.echogarden.entity.MediaAsset;
 import com.echogarden.security.AdminAuthInterceptor;
 import com.echogarden.service.AdminAuthService;
+import com.echogarden.service.CaptchaService;
 import com.echogarden.service.MediaService;
+import com.echogarden.util.RequestUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -24,15 +26,23 @@ public class AuthController {
 
     private final AdminAuthService authService;
     private final MediaService mediaService;
+    private final CaptchaService captchaService;
 
-    public AuthController(AdminAuthService authService, MediaService mediaService) {
+    public AuthController(AdminAuthService authService, MediaService mediaService, CaptchaService captchaService) {
         this.authService = authService;
         this.mediaService = mediaService;
+        this.captchaService = captchaService;
     }
 
     @PostMapping("/register")
     public ResponseEntity<Map<String, Object>> register(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.ok(authService.register(request));
+    }
+
+    @GetMapping("/captcha")
+    public ResponseEntity<Map<String, Object>> captcha(HttpServletRequest request) {
+        return ResponseEntity.ok(captchaService.create(
+                CaptchaService.PURPOSE_REGISTER, RequestUtils.clientIp(request)));
     }
 
     @PostMapping("/login")

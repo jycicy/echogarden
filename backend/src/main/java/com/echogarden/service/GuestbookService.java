@@ -14,13 +14,17 @@ import java.util.*;
 @Service
 public class GuestbookService {
 
-    private final GuestbookMessageMapper guestbookMapper;
+    private static final int MAX_CONTENT_LENGTH = 1000;
 
-    public GuestbookService(GuestbookMessageMapper guestbookMapper) {
+    private final GuestbookMessageMapper guestbookMapper;
+    private final ContentLikeService contentLikeService;
+
+    public GuestbookService(GuestbookMessageMapper guestbookMapper, ContentLikeService contentLikeService) {
         this.guestbookMapper = guestbookMapper;
+        this.contentLikeService = contentLikeService;
     }
 
-    public Map<String, Object> list(int page, int size) {
+    public Map<String, Object> list(int page, int size, Long currentUserId) {
         Page<GuestbookMessage> pageParam = new Page<>(page, size);
         IPage<GuestbookMessage> roots = guestbookMapper.selectPage(
                 pageParam,
@@ -44,18 +48,20 @@ public class GuestbookService {
             }
         }
 
+        List<Long> allIds = new ArrayList<>();
+        rootRecords.forEach(msg -> allIds.add(msg.getId()));
+        replyMap.values().forEach(list -> list.forEach(msg -> allIds.add(msg.getId())));
+        Set<Long> likedIds = contentLikeService.likedIds(
+                currentUserId, ContentLikeService.TYPE_GUESTBOOK_MESSAGE, allIds);
+
         List<Map<String, Object>> items = new ArrayList<>();
         for (GuestbookMessage msg : rootRecords) {
-            Map<String, Object> row = new LinkedHashMap<>();
-            row.put("id", msg.getId());
-            row.put("userId", msg.getUserId());
-            row.put("authorName", msg.getAuthorName());
-            row.put("authorAvatar", msg.getAuthorAvatar());
-            row.put("isAdmin", Boolean.TRUE.equals(msg.getIsAdmin()));
-            row.put("content", msg.getContent());
-            row.put("likesCount", msg.getLikesCount() != null ? msg.getLikesCount() : 0);
-            row.put("createdAt", msg.getCreatedAt());
-            row.put("replies", replyMap.getOrDefault(msg.getId(), List.of()));
+            Map<String, Object> row = toRow(msg, likedIds);
+            List<Map<String, Object>> replies = new ArrayList<>();
+            for (GuestbookMessage reply : replyMap.getOrDefault(msg.getId(), List.of())) {
+                replies.add(toRow(reply, likedIds));
+            }
+            row.put("replies", replies);
             items.add(row);
         }
 
@@ -71,9 +77,16 @@ public class GuestbookService {
     }
 
     @CacheEvict(value = "portalOverview", allEntries = true)
-    public GuestbookMessage create(Long parentId, BlogUser user, String guestName, String guestEmail, String content) {
-        if (content == null || content.isBlank()) {
+    public GuestbookMessage create(Long parentId, BlogUser user, String content) {
+        if (user == null) {
+            throw new IllegalStateException("请先登录后留言");
+        }
+        String text = content != null ? content.trim() : "";
+        if (text.isEmpty()) {
             throw new IllegalArgumentException("留言内容不能为空");
+        }
+        if (text.length() > MAX_CONTENT_LENGTH) {
+            throw new IllegalArgumentException("留言最多 " + MAX_CONTENT_LENGTH + " 个字符");
         }
         if (parentId != null && guestbookMapper.selectById(parentId) == null) {
             throw new IllegalArgumentException("所回复的留言不存在");
@@ -81,28 +94,15 @@ public class GuestbookService {
 
         GuestbookMessage msg = new GuestbookMessage();
         msg.setParentId(parentId);
-        if (user != null) {
-            msg.setUserId(user.getId());
-            msg.setAuthorName(user.getDisplayName() != null ? user.getDisplayName() : user.getUsername());
-            msg.setAuthorEmail(user.getEmail());
-            msg.setAuthorAvatar(user.getAvatarUrl());
-            msg.setIsAdmin("ADMIN".equalsIgnoreCase(user.getRole()));
-        } else {
-            String name = guestName != null && !guestName.isBlank() ? guestName.trim() : "匿名访客";
-            msg.setAuthorName(name);
-            msg.setAuthorEmail(guestEmail != null && !guestEmail.isBlank() ? guestEmail.trim() : null);
-            msg.setIsAdmin(false);
-        }
-        msg.setContent(content.trim());
+        msg.setUserId(user.getId());
+        msg.setAuthorName(user.getDisplayName() != null ? user.getDisplayName() : user.getUsername());
+        msg.setAuthorEmail(user.getEmail());
+        msg.setAuthorAvatar(user.getAvatarUrl());
+        msg.setIsAdmin("ADMIN".equalsIgnoreCase(user.getRole()));
+        msg.setContent(text);
         msg.setLikesCount(0);
         guestbookMapper.insert(msg);
         return msg;
-    }
-
-    public int like(Long id) {
-        guestbookMapper.incrementLikes(id);
-        GuestbookMessage updated = guestbookMapper.selectById(id);
-        return updated != null && updated.getLikesCount() != null ? updated.getLikesCount() : 0;
     }
 
     @CacheEvict(value = "portalOverview", allEntries = true)
@@ -115,5 +115,20 @@ public class GuestbookService {
             throw new IllegalArgumentException("无权删除此留言");
         }
         guestbookMapper.deleteById(id);
+    }
+
+    private Map<String, Object> toRow(GuestbookMessage msg, Set<Long> likedIds) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("id", msg.getId());
+        row.put("parentId", msg.getParentId());
+        row.put("userId", msg.getUserId());
+        row.put("authorName", msg.getAuthorName());
+        row.put("authorAvatar", msg.getAuthorAvatar());
+        row.put("isAdmin", Boolean.TRUE.equals(msg.getIsAdmin()));
+        row.put("content", msg.getContent());
+        row.put("likesCount", msg.getLikesCount() != null ? msg.getLikesCount() : 0);
+        row.put("likedByMe", likedIds.contains(msg.getId()));
+        row.put("createdAt", msg.getCreatedAt());
+        return row;
     }
 }

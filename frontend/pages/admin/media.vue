@@ -2,7 +2,7 @@
   <div class="max-w-6xl mx-auto px-6 animate-fade-in-up">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
       <div>
-        <h1 class="font-serif text-3xl font-bold text-txt dark:text-txt-dark">图床管理</h1>
+        <h1 class="font-sans text-3xl font-bold text-txt dark:text-txt-dark">图床管理</h1>
         <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary font-mono mt-1">
           当前使用本地文件系统存储（StorageProvider 已抽象，后续可无缝切换 Cloudflare R2）
         </p>
@@ -52,7 +52,7 @@
     </div>
 
     <div v-else class="tonal-card p-14 text-center">
-      <p class="font-serif text-lg text-txt-secondary dark:text-txt-dark-secondary">还没有上传过图片</p>
+      <p class="font-sans text-lg text-txt-secondary dark:text-txt-dark-secondary">还没有上传过图片</p>
       <p class="text-xs text-txt-muted dark:text-txt-dark-muted mt-1">在文章编辑器里直接 Ctrl+V 粘贴图片也会自动进入这里</p>
     </div>
   </div>

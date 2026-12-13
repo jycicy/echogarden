@@ -49,7 +49,7 @@ async function renderDiagram() {
       startOnLoad: false,
       theme: colorMode.value === 'dark' ? 'dark' : 'neutral',
       securityLevel: 'loose',
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif'
+      fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif'
     })
     const id = `mermaid-${Math.floor(Math.random() * 1000000)}`
     const { svg } = await mermaidInstance.render(id, props.code)

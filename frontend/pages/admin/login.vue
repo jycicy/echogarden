@@ -8,7 +8,7 @@
             <path d="M12 12 2.1 12a10.1 10.1 0 0 0 9.9 10"/>
           </svg>
         </div>
-        <h1 class="font-serif text-2xl font-bold text-txt dark:text-txt-dark">EchoStudio</h1>
+        <h1 class="font-sans text-2xl font-bold text-txt dark:text-txt-dark">EchoStudio</h1>
         <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mt-1.5 font-mono">
           数字花园写作与内容后台
         </p>

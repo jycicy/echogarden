@@ -1,10 +1,12 @@
 package com.echogarden.controller;
 
 import com.echogarden.entity.BlogUser;
-import com.echogarden.security.JwtUtil;
+import com.echogarden.security.AdminAuthInterceptor;
 import com.echogarden.service.AdminAuthService;
+import com.echogarden.service.ContentLikeService;
 import com.echogarden.service.GuestbookService;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,56 +17,72 @@ import java.util.Map;
 public class GuestbookController {
 
     private final GuestbookService guestbookService;
-    private final JwtUtil jwtUtil;
     private final AdminAuthService authService;
+    private final ContentLikeService contentLikeService;
 
-    public GuestbookController(GuestbookService guestbookService, JwtUtil jwtUtil, AdminAuthService authService) {
+    public GuestbookController(GuestbookService guestbookService,
+                               AdminAuthService authService,
+                               ContentLikeService contentLikeService) {
         this.guestbookService = guestbookService;
-        this.jwtUtil = jwtUtil;
         this.authService = authService;
+        this.contentLikeService = contentLikeService;
     }
 
     @GetMapping
     public ResponseEntity<Map<String, Object>> list(
             @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(guestbookService.list(page, size));
+            @RequestParam(defaultValue = "20") int size,
+            HttpServletRequest request) {
+        return ResponseEntity.ok(guestbookService.list(page, size, currentUserId(request)));
     }
 
     @PostMapping
-    public ResponseEntity<Object> create(
-            HttpServletRequest request,
-            @RequestBody Map<String, Object> body) {
-        JwtUtil.Claims claims = jwtUtil.extractFromAuthorizationHeader(request.getHeader("Authorization"));
-        BlogUser user = claims != null ? authService.getUserEntity(claims.userId()) : null;
-
-        Long parentId = null;
-        if (body.get("parentId") instanceof Number num) {
-            parentId = num.longValue();
+    public ResponseEntity<Object> create(HttpServletRequest request, @RequestBody Map<String, Object> body) {
+        Long userId = currentUserId(request);
+        if (userId == null) {
+            return unauthorized("请先登录后留言");
         }
-
-        return ResponseEntity.ok(guestbookService.create(
-                parentId,
-                user,
-                body.get("authorName") != null ? String.valueOf(body.get("authorName")) : null,
-                body.get("authorEmail") != null ? String.valueOf(body.get("authorEmail")) : null,
-                body.get("content") != null ? String.valueOf(body.get("content")) : ""
-        ));
+        BlogUser user = authService.getUserEntity(userId);
+        if (user == null) {
+            return unauthorized("登录已失效，请重新登录");
+        }
+        Long parentId = body.get("parentId") instanceof Number num ? num.longValue() : null;
+        String content = body.get("content") != null ? String.valueOf(body.get("content")) : "";
+        return ResponseEntity.ok(guestbookService.create(parentId, user, content));
     }
 
     @PostMapping("/{id}/like")
-    public ResponseEntity<Map<String, Object>> like(@PathVariable Long id) {
-        return ResponseEntity.ok(Map.of("likesCount", guestbookService.like(id)));
+    public ResponseEntity<Object> like(@PathVariable Long id, HttpServletRequest request) {
+        Long userId = currentUserId(request);
+        if (userId == null) {
+            return unauthorized("请先登录后点赞");
+        }
+        return ResponseEntity.ok(contentLikeService.toggle(
+                userId, ContentLikeService.TYPE_GUESTBOOK_MESSAGE, id));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Map<String, Object>> delete(@PathVariable Long id, HttpServletRequest request) {
-        JwtUtil.Claims claims = jwtUtil.extractFromAuthorizationHeader(request.getHeader("Authorization"));
-        if (claims == null) {
-            throw new IllegalArgumentException("请先登录后再删除留言");
+    public ResponseEntity<Object> delete(@PathVariable Long id, HttpServletRequest request) {
+        Long userId = currentUserId(request);
+        if (userId == null) {
+            return unauthorized("请先登录后再删除留言");
         }
-        boolean isAdmin = "ADMIN".equalsIgnoreCase(claims.role());
-        guestbookService.delete(id, claims.userId(), isAdmin);
+        boolean isAdmin = "ADMIN".equalsIgnoreCase(currentRole(request));
+        guestbookService.delete(id, userId, isAdmin);
         return ResponseEntity.ok(Map.of("message", "留言已删除"));
+    }
+
+    private Long currentUserId(HttpServletRequest request) {
+        Object value = request.getAttribute(AdminAuthInterceptor.ATTR_ADMIN_USER_ID);
+        return value instanceof Long id ? id : null;
+    }
+
+    private String currentRole(HttpServletRequest request) {
+        Object value = request.getAttribute(AdminAuthInterceptor.ATTR_USER_ROLE);
+        return value != null ? String.valueOf(value) : null;
+    }
+
+    private ResponseEntity<Object> unauthorized(String message) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", message));
     }
 }

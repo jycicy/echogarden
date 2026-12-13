@@ -8,7 +8,7 @@
             <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark animate-pulse"></span>
             <span>MOMENTS · 谈天说地</span>
           </div>
-          <h1 class="font-serif text-3.5xl font-bold text-txt dark:text-txt-dark">谈天说地</h1>
+          <h1 class="font-sans text-3.5xl font-bold text-txt dark:text-txt-dark">谈天说地</h1>
           <p class="text-sm text-txt-secondary dark:text-txt-dark-secondary mt-1.5">
             不适合写成长文的灵光一现、日常吐槽与生活碎片。
           </p>
@@ -112,8 +112,13 @@
         <!-- Like & Comment Bar -->
         <div class="pt-3 border-t border-border/35 dark:border-border-dark/35 flex items-center justify-between text-xs text-txt-secondary dark:text-txt-dark-secondary">
           <div class="flex items-center gap-4">
-            <button @click="likeMoment(m)" class="inline-flex items-center gap-1.5 hover:text-accent dark:hover:text-accent-dark transition-colors cursor-pointer">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <button
+              @click="toggleLikeMoment(m)"
+              class="inline-flex items-center gap-1.5 hover:text-accent dark:hover:text-accent-dark transition-colors cursor-pointer"
+              :class="m.likedByMe ? 'text-accent dark:text-accent-dark' : ''"
+              :aria-pressed="Boolean(m.likedByMe)"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" :fill="m.likedByMe ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
               <span class="font-mono">{{ m.likesCount || 0 }}</span>
             </button>
             <button @click="toggleCommentBox(m.id)" class="inline-flex items-center gap-1.5 hover:text-accent dark:hover:text-accent-dark transition-colors cursor-pointer">
@@ -131,48 +136,68 @@
               <span v-if="c.isAdmin" class="ml-1.5 px-1.5 py-0.2 rounded text-[9px] font-mono bg-accent/15 text-accent dark:text-accent-dark">博主</span>
               <span class="text-txt-secondary dark:text-txt-dark-secondary ml-2">{{ c.content }}</span>
             </div>
-            <button v-if="isAdmin" @click="deleteComment(c.id)" class="text-[10px] text-txt-muted hover:text-red-500 shrink-0 cursor-pointer">删</button>
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                @click="toggleLikeComment(c)"
+                class="inline-flex items-center gap-0.5 text-[10px] hover:text-accent dark:hover:text-accent-dark cursor-pointer"
+                :class="c.likedByMe ? 'text-accent dark:text-accent-dark' : 'text-txt-muted'"
+              >
+                <svg class="w-3 h-3" viewBox="0 0 24 24" :fill="c.likedByMe ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                <span class="font-mono">{{ c.likesCount || 0 }}</span>
+              </button>
+              <button
+                v-if="canDeleteComment(c)"
+                @click="deleteComment(c.id)"
+                class="text-[10px] text-txt-muted hover:text-red-500 cursor-pointer"
+              >
+                删
+              </button>
+            </div>
           </div>
 
-          <form v-if="activeCommentId === m.id" @submit.prevent="submitComment(m.id)" class="flex flex-col sm:flex-row gap-2 pt-1">
-            <input
-              v-if="!isAuthenticated"
-              v-model="commentAuthor"
-              type="text"
-              placeholder="昵称(选填)"
-              class="sm:w-32 px-3 py-1.5 rounded-xl text-xs bg-bg dark:bg-bg-dark border border-border/70 dark:border-border-dark/70 outline-none focus:border-accent"
-            />
+          <form v-if="activeCommentId === m.id && isAuthenticated" @submit.prevent="submitComment(m.id)" class="flex flex-col sm:flex-row gap-2 pt-1">
             <input
               v-model="commentInput"
               type="text"
               required
+              maxlength="1000"
               placeholder="说点什么..."
               class="flex-1 px-3 py-1.5 rounded-xl text-xs bg-bg dark:bg-bg-dark border border-border/70 dark:border-border-dark/70 outline-none focus:border-accent"
             />
-            <button type="submit" class="px-4 py-1.5 rounded-xl bg-accent dark:bg-accent-dark text-white text-xs font-semibold cursor-pointer">
-              发送
+            <button type="submit" :disabled="commentSubmitting" class="px-4 py-1.5 rounded-xl bg-accent dark:bg-accent-dark text-white text-xs font-semibold disabled:opacity-50 cursor-pointer">
+              {{ commentSubmitting ? '发送中…' : '发送' }}
             </button>
           </form>
+          <div v-else-if="activeCommentId === m.id" class="flex items-center justify-between gap-2 pt-1">
+            <span class="text-[11px] text-txt-muted dark:text-txt-dark-muted">登录后才能评论和点赞</span>
+            <button @click="openAuthModal('login')" class="text-xs font-medium text-accent dark:text-accent-dark hover:underline cursor-pointer">
+              登录 / 注册 →
+            </button>
+          </div>
         </div>
       </article>
     </div>
 
     <div v-else class="tonal-card p-14 text-center">
-      <p class="font-serif text-lg text-txt-secondary dark:text-txt-dark-secondary">茶室还很安静，等待第一条日常碎片</p>
+      <p class="font-sans text-lg text-txt-secondary dark:text-txt-dark-secondary">茶室还很安静，等待第一条日常碎片</p>
     </div>
   </div>
 </template>
 
 <script setup>
-const { isAuthenticated, isAdmin, authFetch } = useAuth()
+const { token, user, isAuthenticated, isAdmin, authFetch, openAuthModal } = useAuth()
 
 const { data: momentsData, refresh } = await useAsyncData('moments-list', async () => {
   try {
-    return await $fetch(useApiUrl('/moments?page=1&size=30'))
+    return await $fetch(useApiUrl('/moments?page=1&size=30'), {
+      headers: token.value ? { Authorization: `Bearer ${token.value}` } : {}
+    })
   } catch {
     return { items: [] }
   }
 })
+
+watch(isAuthenticated, () => refresh())
 
 const moments = computed(() => momentsData.value?.items || [])
 
@@ -187,7 +212,7 @@ const publishing = ref(false)
 
 const activeCommentId = ref(null)
 const commentInput = ref('')
-const commentAuthor = ref('')
+const commentSubmitting = ref(false)
 
 async function uploadMomentImages(e) {
   const files = Array.from(e.target?.files || [])
@@ -234,9 +259,36 @@ async function deleteMoment(id) {
   await refresh()
 }
 
-async function likeMoment(m) {
-  const res = await $fetch(useApiUrl(`/moments/${m.id}/like`), { method: 'POST' })
-  m.likesCount = res.likesCount
+async function toggleLikeMoment(m) {
+  if (!isAuthenticated.value) {
+    openAuthModal('login')
+    return
+  }
+  try {
+    const res = await authFetch(`/moments/${m.id}/like`, { method: 'POST' })
+    m.likedByMe = res.liked
+    m.likesCount = res.likesCount
+  } catch (e) {
+    if (e?.status === 401 || e?.response?.status === 401) openAuthModal('login')
+  }
+}
+
+async function toggleLikeComment(c) {
+  if (!isAuthenticated.value) {
+    openAuthModal('login')
+    return
+  }
+  try {
+    const res = await authFetch(`/moments/comments/${c.id}/like`, { method: 'POST' })
+    c.likedByMe = res.liked
+    c.likesCount = res.likesCount
+  } catch (e) {
+    if (e?.status === 401 || e?.response?.status === 401) openAuthModal('login')
+  }
+}
+
+function canDeleteComment(c) {
+  return isAdmin.value || (user.value && c.userId === user.value.id)
 }
 
 function toggleCommentBox(id) {
@@ -245,20 +297,28 @@ function toggleCommentBox(id) {
 
 async function submitComment(momentId) {
   if (!commentInput.value.trim()) return
-  await authFetch(`/moments/${momentId}/comments`, {
-    method: 'POST',
-    body: {
-      authorName: commentAuthor.value,
-      content: commentInput.value
-    }
-  })
-  commentInput.value = ''
-  await refresh()
+  commentSubmitting.value = true
+  try {
+    await authFetch(`/moments/${momentId}/comments`, {
+      method: 'POST',
+      body: { content: commentInput.value.trim() }
+    })
+    commentInput.value = ''
+    await refresh()
+  } catch (e) {
+    if (e?.status === 401 || e?.response?.status === 401) openAuthModal('login')
+  } finally {
+    commentSubmitting.value = false
+  }
 }
 
 async function deleteComment(commentId) {
-  await authFetch(`/admin/moments/comments/${commentId}`, { method: 'DELETE' })
-  await refresh()
+  try {
+    await authFetch(`/moments/comments/${commentId}`, { method: 'DELETE' })
+    await refresh()
+  } catch (e) {
+    if (e?.status === 401 || e?.response?.status === 401) openAuthModal('login')
+  }
 }
 
 function formatTime(d) {

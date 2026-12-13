@@ -179,4 +179,76 @@ CREATE TABLE IF NOT EXISTS guestbook_message (
 
 CREATE INDEX IF NOT EXISTS idx_guestbook_created ON guestbook_message(created_at DESC);
 
+-- Guestbook likes toggle support
+ALTER TABLE moment_comment ADD COLUMN IF NOT EXISTS likes_count INT NOT NULL DEFAULT 0;
+
+-- Article comments (login required, no pre-moderation)
+CREATE TABLE IF NOT EXISTS article_comment (
+    id          BIGSERIAL PRIMARY KEY,
+    article_id  BIGINT NOT NULL REFERENCES article(id) ON DELETE CASCADE,
+    parent_id   BIGINT REFERENCES article_comment(id) ON DELETE CASCADE,
+    user_id     BIGINT NOT NULL REFERENCES blog_user(id) ON DELETE CASCADE,
+    content     TEXT NOT NULL,
+    status      VARCHAR(20) NOT NULL DEFAULT 'PUBLISHED',
+    likes_count INT NOT NULL DEFAULT 0,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_article_comment_article
+    ON article_comment(article_id, created_at ASC);
+
+CREATE INDEX IF NOT EXISTS idx_article_comment_parent
+    ON article_comment(parent_id, created_at ASC);
+
+-- Unified like records (one like per user per target)
+CREATE TABLE IF NOT EXISTS content_like (
+    id           BIGSERIAL PRIMARY KEY,
+    user_id      BIGINT NOT NULL REFERENCES blog_user(id) ON DELETE CASCADE,
+    target_type  VARCHAR(32) NOT NULL,
+    target_id    BIGINT NOT NULL,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, target_type, target_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_content_like_target
+    ON content_like(target_type, target_id);
+
+-- Math captcha challenges (answers are stored hashed only)
+CREATE TABLE IF NOT EXISTS auth_captcha_challenge (
+    id            VARCHAR(64) PRIMARY KEY,
+    purpose       VARCHAR(32) NOT NULL,
+    answer_hash   VARCHAR(255) NOT NULL,
+    expires_at    TIMESTAMPTZ NOT NULL,
+    consumed_at   TIMESTAMPTZ,
+    request_ip    VARCHAR(64),
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_auth_captcha_expires
+    ON auth_captcha_challenge(expires_at);
+
+-- Blog user auth fields (email verification comes later)
+ALTER TABLE blog_user ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE blog_user ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
+ALTER TABLE blog_user ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE';
+ALTER TABLE blog_user ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
+
+-- Normalize emails before enforcing uniqueness
+UPDATE blog_user SET email = LOWER(TRIM(email)) WHERE email IS NOT NULL;
+
+-- Keep the oldest account for a duplicated email and release the others, so the
+-- unique index can be created safely on existing data. Re-running is a no-op.
+UPDATE blog_user u
+SET email = NULL
+WHERE u.email IS NOT NULL
+  AND EXISTS (
+      SELECT 1 FROM blog_user x
+      WHERE x.email = u.email AND x.id < u.id
+  );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_blog_user_email
+    ON blog_user(email)
+    WHERE email IS NOT NULL;
+
 -- Note: vector_store table will be created automatically by Spring AI PgVectorStore

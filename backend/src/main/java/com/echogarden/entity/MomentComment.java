@@ -29,6 +29,9 @@ public class MomentComment {
 
     private String content;
 
+    @TableField("likes_count")
+    private Integer likesCount;
+
     @TableField(fill = FieldFill.INSERT)
     private OffsetDateTime createdAt;
 }

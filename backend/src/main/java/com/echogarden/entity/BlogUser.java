@@ -29,6 +29,17 @@ public class BlogUser {
 
     private String role;
 
+    @TableField("email_verified")
+    private Boolean emailVerified;
+
+    @TableField("email_verified_at")
+    private OffsetDateTime emailVerifiedAt;
+
+    private String status;
+
+    @TableField("last_login_at")
+    private OffsetDateTime lastLoginAt;
+
     @TableField(fill = FieldFill.INSERT)
     private OffsetDateTime createdAt;
 

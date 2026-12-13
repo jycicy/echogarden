@@ -1,0 +1,26 @@
+package com.echogarden.util;
+
+import jakarta.servlet.http.HttpServletRequest;
+
+public final class RequestUtils {
+
+    private RequestUtils() {
+    }
+
+    public static String clientIp(HttpServletRequest request) {
+        if (request == null) {
+            return "unknown";
+        }
+        String ip = request.getHeader("X-Forwarded-For");
+        if (ip == null || ip.isBlank() || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getHeader("X-Real-IP");
+        }
+        if (ip == null || ip.isBlank() || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getRemoteAddr();
+        }
+        if (ip != null && ip.contains(",")) {
+            ip = ip.split(",")[0].trim();
+        }
+        return ip == null ? "unknown" : ip;
+    }
+}

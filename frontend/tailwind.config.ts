@@ -45,16 +45,28 @@ export default <Config>{
         '3.5xl': ['2rem', { lineHeight: '2.35rem' }]
       },
       fontFamily: {
-        serif: ['"Source Serif 4"', 'Georgia', '"Noto Serif SC"', 'serif'],
+        // 苹果 / Google 式高级简约无衬线：英文优先 Inter，中文落到苹方 / Noto Sans SC / 雅黑
         sans: [
+          'Inter',
           '-apple-system',
           'BlinkMacSystemFont',
           '"SF Pro Text"',
           '"SF Pro Display"',
-          '"Microsoft YaHei"',
-          '"Noto Sans SC"',
+          '"PingFang SC"',
           '"Hiragino Sans GB"',
+          '"Noto Sans SC"',
+          '"Microsoft YaHei"',
+          'sans-serif'
+        ],
+        // 历史类名兜底，不再渲染宋体
+        serif: [
           'Inter',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          '"SF Pro Text"',
+          '"PingFang SC"',
+          '"Noto Sans SC"',
+          '"Microsoft YaHei"',
           'sans-serif'
         ],
         mono: ['"SF Mono"', '"JetBrains Mono"', '"Fira Code"', 'monospace']

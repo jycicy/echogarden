@@ -72,7 +72,7 @@
       <!-- Article header: left-aligned with body measure -->
       <header class="max-w-[680px] mx-auto px-6 pt-14 sm:pt-16 pb-8 animate-fade-in-up">
         <div v-if="article">
-          <h1 class="font-serif text-3xl md:text-4xl font-bold leading-[1.2] mb-4 text-txt dark:text-txt-dark tracking-tight">
+          <h1 class="font-sans text-3xl md:text-4xl font-bold leading-[1.2] mb-4 text-txt dark:text-txt-dark tracking-tight">
             {{ article.title }}
           </h1>
           <div class="flex items-center gap-2.5 text-[13px] text-txt-muted dark:text-txt-dark-muted flex-wrap mb-3">
@@ -94,19 +94,13 @@
             </span>
           </div>
         </div>
-        <div v-else-if="requiresAuth">
-          <p class="text-[13px] text-txt-muted dark:text-txt-dark-muted mb-3">需登录阅读</p>
-          <h1 class="font-serif text-3xl md:text-4xl font-bold text-txt dark:text-txt-dark tracking-tight">
-            花园笔记已上锁
-          </h1>
-        </div>
         <div v-else-if="notFound">
           <p class="text-[13px] text-txt-muted dark:text-txt-dark-muted">404</p>
-          <h1 class="font-serif text-3xl font-bold text-txt dark:text-txt-dark mt-2 tracking-tight">未找到这篇文章</h1>
+          <h1 class="font-sans text-3xl font-bold text-txt dark:text-txt-dark mt-2 tracking-tight">未找到这篇文章</h1>
         </div>
         <div v-else-if="loadError">
           <p class="text-[13px] text-txt-muted dark:text-txt-dark-muted">加载失败</p>
-          <h1 class="font-serif text-3xl font-bold text-txt dark:text-txt-dark mt-2 tracking-tight">这篇文章暂时没能打开</h1>
+          <h1 class="font-sans text-3xl font-bold text-txt dark:text-txt-dark mt-2 tracking-tight">这篇文章暂时没能打开</h1>
         </div>
         <div v-else>
           <div class="h-8 w-4/5 rounded bg-border/35 dark:bg-border-dark/35 mb-4 animate-pulse"></div>
@@ -156,32 +150,14 @@
               </p>
             </div>
           </div>
-          <!-- Login Gate -->
-          <div v-else-if="requiresAuth" class="py-12 animate-fade-in-up">
-            <h2 class="font-serif text-2xl font-bold text-txt dark:text-txt-dark mb-3">登录后查看完整笔记</h2>
-            <p class="text-sm text-txt-secondary dark:text-txt-dark-secondary leading-relaxed mb-8 max-w-md">
-              笔记正文仅对登录成员开放。登录后将自动展开全文。
-            </p>
-            <div class="flex flex-wrap items-center gap-3">
-              <button
-                @click="openAuthModal('login')"
-                class="px-5 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast cursor-pointer"
-              >
-                立即登录
-              </button>
-              <button
-                @click="openAuthModal('register')"
-                class="px-4 py-2 rounded-full text-xs font-medium text-txt-secondary dark:text-txt-dark-secondary hover:text-accent dark:hover:text-accent-dark apple-spring-fast cursor-pointer"
-              >
-                免费注册
-              </button>
-            </div>
-            <div class="mt-8">
-              <NuxtLink to="/channel/dev" class="text-xs text-txt-muted dark:text-txt-dark-muted hover:text-accent dark:hover:text-accent-dark">
-                ← 返回频道目录
-              </NuxtLink>
-            </div>
-          </div>
+
+          <!-- Article comments (guests can read, login required to post) -->
+          <ArticleComments
+            v-if="article"
+            :slug="String(route.params.slug)"
+            :article-id="article.id"
+          />
+
           <!-- Not Found -->
           <div v-else-if="notFound" class="py-12">
             <p class="text-sm text-txt-secondary dark:text-txt-dark-secondary mb-5">这篇文章可能已被移除或设为草稿。</p>
@@ -227,7 +203,7 @@
               <svg class="w-3.5 h-3.5 group-hover:-translate-x-1 apple-spring-fast" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
               <span>上一篇 · PREV</span>
             </div>
-            <h4 class="font-serif text-sm font-semibold text-txt dark:text-txt-dark group-hover:text-accent dark:group-hover:text-accent-dark apple-spring-fast line-clamp-2 leading-snug">
+            <h4 class="font-sans text-sm font-semibold text-txt dark:text-txt-dark group-hover:text-accent dark:group-hover:text-accent-dark apple-spring-fast line-clamp-2 leading-snug">
               {{ prevArticle.title }}
             </h4>
             <div class="mt-3 text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">
@@ -255,7 +231,7 @@
               <span>NEXT · 下一篇</span>
               <svg class="w-3.5 h-3.5 group-hover:translate-x-1 apple-spring-fast" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </div>
-            <h4 class="font-serif text-sm font-semibold text-txt dark:text-txt-dark group-hover:text-accent dark:group-hover:text-accent-dark apple-spring-fast line-clamp-2 leading-snug">
+            <h4 class="font-sans text-sm font-semibold text-txt dark:text-txt-dark group-hover:text-accent dark:group-hover:text-accent-dark apple-spring-fast line-clamp-2 leading-snug">
               {{ nextArticle.title }}
             </h4>
             <div class="mt-3 text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">
@@ -304,7 +280,7 @@
     <!-- Quiet article footer -->
     <footer class="mt-16 border-t border-border/30 dark:border-border-dark/30">
       <div class="max-w-[680px] mx-auto px-6 py-8 flex items-center justify-between gap-4 text-[12px] text-txt-muted/80 dark:text-txt-dark-muted/80">
-        <span class="font-serif">EchoGarden</span>
+        <span class="font-sans">EchoGarden</span>
         <span>© {{ new Date().getFullYear() }}</span>
       </div>
     </footer>
@@ -323,7 +299,7 @@
 
     <!-- AI Floating Bubble (FAB) -->
     <button
-      v-if="!showAiChat && !requiresAuth && article"
+      v-if="!showAiChat && article"
       type="button"
       aria-label="打开 AI 精读助手"
       class="fixed bottom-6 right-6 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer shadow-md transition-premium hover:scale-105 active:scale-95 bg-accent dark:bg-accent-dark text-white border-transparent z-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
@@ -497,13 +473,11 @@ definePageMeta({ layout: 'article' })
 const route = useRoute()
 const config = useRuntimeConfig()
 const apiBase = config.public.apiBase
-const { token, isAuthenticated, openAuthModal } = useAuth()
 
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
 
 const article = ref(null)
-const requiresAuth = ref(false)
 const notFound = ref(false)
 const loadError = ref(false)
 const { scrollBehavior } = useReducedMotion()
@@ -796,27 +770,10 @@ function renderMarkdown(text) {
 
 async function loadArticle(slug) {
   if (!slug) return
-  requiresAuth.value = false
   notFound.value = false
   loadError.value = false
-  if (!token.value) {
-    article.value = null
-    headings.value = []
-    requiresAuth.value = true
-    return
-  }
   try {
-    const res = await fetch(`${apiBase}/articles/${slug}`, {
-      headers: {
-        Authorization: `Bearer ${token.value}`
-      }
-    })
-    if (res.status === 401) {
-      article.value = null
-      headings.value = []
-      requiresAuth.value = true
-      return
-    }
+    const res = await fetch(`${apiBase}/articles/${slug}`)
     if (res.status === 404) {
       article.value = null
       notFound.value = true
@@ -887,21 +844,6 @@ onMounted(async () => {
 watch(aiMessages, (newVal) => {
   localStorage.setItem(`echogarden_article_history_${route.params.slug}`, JSON.stringify(newVal))
 }, { deep: true })
-
-watch(isAuthenticated, (authed) => {
-  if (authed && requiresAuth.value) {
-    loadArticle(route.params.slug)
-  }
-})
-
-watch(token, (val) => {
-  if (!val) {
-    article.value = null
-    headings.value = []
-    requiresAuth.value = true
-    showAiChat.value = false
-  }
-})
 
 watch(() => route.params.slug, async (newSlug) => {
   if (newSlug) {

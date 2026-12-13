@@ -26,6 +26,7 @@ public class AdminAuthService {
     private final BlogUserMapper blogUserMapper;
     private final AdminUserMapper adminUserMapper;
     private final JwtUtil jwtUtil;
+    private final CaptchaService captchaService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Value("${blog.admin.username:admin}")
@@ -34,10 +35,12 @@ public class AdminAuthService {
     @Value("${blog.admin.password:}")
     private String defaultPassword;
 
-    public AdminAuthService(BlogUserMapper blogUserMapper, AdminUserMapper adminUserMapper, JwtUtil jwtUtil) {
+    public AdminAuthService(BlogUserMapper blogUserMapper, AdminUserMapper adminUserMapper, JwtUtil jwtUtil,
+                            CaptchaService captchaService) {
         this.blogUserMapper = blogUserMapper;
         this.adminUserMapper = adminUserMapper;
         this.jwtUtil = jwtUtil;
+        this.captchaService = captchaService;
     }
 
     @PostConstruct
@@ -85,6 +88,18 @@ public class AdminAuthService {
         if (!username.matches("^[a-zA-Z0-9_.-]+$")) {
             throw new IllegalArgumentException("用户名仅支持字母、数字、下划线、点或短横线");
         }
+        if (!req.getPassword().equals(req.getConfirmPassword())) {
+            throw new IllegalArgumentException("两次输入的密码不一致");
+        }
+
+        String email = normalizeEmail(req.getEmail());
+        if (email == null) {
+            throw new IllegalArgumentException("邮箱不能为空");
+        }
+
+        // 先消费验证码：答错或过期立即失效
+        captchaService.verifyAndConsume(CaptchaService.PURPOSE_REGISTER, req.getCaptchaId(), req.getCaptchaAnswer());
+
         BlogUser existing = blogUserMapper.selectOne(
                 new LambdaQueryWrapper<BlogUser>().eq(BlogUser::getUsername, username)
         );
@@ -92,25 +107,22 @@ public class AdminAuthService {
             throw new IllegalArgumentException("该用户名已被注册");
         }
 
-        String email = req.getEmail() != null && !req.getEmail().isBlank() ? req.getEmail().trim() : null;
-        if (email != null) {
-            BlogUser emailUsed = blogUserMapper.selectOne(
-                    new LambdaQueryWrapper<BlogUser>().eq(BlogUser::getEmail, email)
-            );
-            if (emailUsed != null) {
-                throw new IllegalArgumentException("该邮箱已被使用");
-            }
+        BlogUser emailUsed = blogUserMapper.selectOne(
+                new LambdaQueryWrapper<BlogUser>().apply("LOWER(email) = {0}", email)
+        );
+        if (emailUsed != null) {
+            throw new IllegalArgumentException("该邮箱已被注册");
         }
 
         BlogUser user = new BlogUser();
         user.setUsername(username);
         user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(req.getPassword()));
-        String display = req.getDisplayName() != null && !req.getDisplayName().isBlank()
-                ? req.getDisplayName().trim()
-                : username;
-        user.setDisplayName(display);
+        user.setDisplayName(username);
         user.setRole("USER");
+        user.setEmailVerified(false);
+        user.setStatus("ACTIVE");
+        user.setLastLoginAt(java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC));
         blogUserMapper.insert(user);
 
         String token = jwtUtil.generateToken(user.getId(), user.getUsername(), user.getRole());
@@ -123,14 +135,27 @@ public class AdminAuthService {
                 new LambdaQueryWrapper<BlogUser>()
                         .eq(BlogUser::getUsername, key)
                         .or()
-                        .eq(BlogUser::getEmail, key)
+                        .apply("LOWER(email) = {0}", key.toLowerCase())
         );
         if (user == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
             throw new IllegalArgumentException("用户名或密码错误");
         }
+        if (user.getStatus() != null && !"ACTIVE".equalsIgnoreCase(user.getStatus())) {
+            throw new IllegalArgumentException("该账号已被停用");
+        }
+
+        user.setLastLoginAt(java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC));
+        blogUserMapper.updateById(user);
 
         String token = jwtUtil.generateToken(user.getId(), user.getUsername(), user.getRole());
         return Map.of("token", token, "user", toUserMap(user));
+    }
+
+    private String normalizeEmail(String email) {
+        if (email == null || email.isBlank()) {
+            return null;
+        }
+        return email.trim().toLowerCase();
     }
 
     public Map<String, Object> loginAdminOnly(String username, String password) {
@@ -198,6 +223,8 @@ public class AdminAuthService {
         m.put("avatarUrl", user.getAvatarUrl() != null ? user.getAvatarUrl() : "");
         m.put("bio", user.getBio() != null ? user.getBio() : "");
         m.put("role", user.getRole() != null ? user.getRole() : "USER");
+        m.put("emailVerified", Boolean.TRUE.equals(user.getEmailVerified()));
+        m.put("status", user.getStatus() != null ? user.getStatus() : "ACTIVE");
         return m;
     }
 }

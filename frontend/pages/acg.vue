@@ -8,7 +8,7 @@
             <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
             <span>ACG ARCHIVE · 二次元私藏</span>
           </div>
-          <h1 class="font-serif text-3.5xl sm:text-4xl font-bold mb-2.5 text-txt dark:text-txt-dark">二次元花园</h1>
+          <h1 class="font-sans text-3.5xl sm:text-4xl font-bold mb-2.5 text-txt dark:text-txt-dark">二次元花园</h1>
           <p class="text-sm sm:text-base text-txt-secondary dark:text-txt-dark-secondary">
             番剧、游戏、漫画与原声音乐的个人打分档案与碎碎念简评。
           </p>
@@ -64,7 +64,7 @@
               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
             <div v-else class="w-full h-full flex flex-col items-center justify-center p-4 text-center">
-              <span class="font-serif text-xl font-bold text-txt/70 dark:text-txt-dark/70 line-clamp-2">{{ item.title }}</span>
+              <span class="font-sans text-xl font-bold text-txt/70 dark:text-txt-dark/70 line-clamp-2">{{ item.title }}</span>
             </div>
 
             <!-- Status & Rating Badges -->
@@ -83,7 +83,7 @@
           </div>
 
           <div class="p-5">
-            <h2 class="font-serif text-lg font-bold text-txt dark:text-txt-dark mb-2 line-clamp-1">
+            <h2 class="font-sans text-lg font-bold text-txt dark:text-txt-dark mb-2 line-clamp-1">
               {{ item.title }}
             </h2>
             <p class="text-xs sm:text-sm text-txt-secondary dark:text-txt-dark-secondary leading-relaxed line-clamp-3 mb-3">
@@ -128,7 +128,7 @@
 
     <!-- Empty State -->
     <div v-else class="tonal-card p-14 text-center animate-fade-in-up">
-      <p class="font-serif text-lg font-semibold text-txt dark:text-txt-dark mb-2">二次元书架还是空的</p>
+      <p class="font-sans text-lg font-semibold text-txt dark:text-txt-dark mb-2">二次元书架还是空的</p>
       <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mb-5">
         在后台「二次元管理」中添加你看过的番剧、玩过的游戏或喜欢的音乐吧！
       </p>

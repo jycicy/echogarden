@@ -5,8 +5,8 @@
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium mb-4 bg-accent/10 dark:bg-accent-dark/15 text-accent dark:text-accent-dark">
         <span>ARCHIVE · 文章沉淀库</span>
       </div>
-      <h1 class="font-serif text-3.5xl font-bold mb-3 text-txt dark:text-txt-dark">所有文章</h1>
-      <p class="text-txt-secondary dark:text-txt-dark-secondary font-serif italic">记录代码、系统设计与思想的微观回声</p>
+      <h1 class="font-sans text-3.5xl font-bold mb-3 text-txt dark:text-txt-dark">所有文章</h1>
+      <p class="text-txt-secondary dark:text-txt-dark-secondary font-sans">记录代码、系统设计与思想的微观回声</p>
     </header>
 
     <!-- Tag filter: iOS Segmented Tray -->
@@ -52,7 +52,7 @@
       >
         <div class="flex items-start justify-between gap-6">
           <div class="flex-1 min-w-0">
-            <h2 class="font-serif text-xl font-semibold mb-2 text-txt dark:text-txt-dark group-hover:text-accent dark:group-hover:text-accent-dark transition-colors duration-200">
+            <h2 class="font-sans text-xl font-semibold mb-2 text-txt dark:text-txt-dark group-hover:text-accent dark:group-hover:text-accent-dark transition-colors duration-200">
               {{ article.title }}
             </h2>
             <p class="text-sm leading-relaxed mb-3 text-txt-secondary dark:text-txt-dark-secondary line-clamp-2">
@@ -71,7 +71,7 @@
 
     <!-- Empty -->
     <div v-else class="py-20 text-center animate-fade-in-up">
-      <p class="font-serif text-lg text-txt-muted dark:text-txt-dark-muted">暂无文章</p>
+      <p class="font-sans text-lg text-txt-muted dark:text-txt-dark-muted">暂无文章</p>
     </div>
   </div>
 </template>

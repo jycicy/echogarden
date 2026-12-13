@@ -46,7 +46,7 @@
             v-model="form.title"
             type="text"
             placeholder="输入文章标题..."
-            class="w-full px-3.5 py-2 rounded-xl text-sm font-serif font-semibold bg-bg/70 dark:bg-bg-dark/60 border border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark outline-none focus:border-accent dark:focus:border-accent-dark"
+            class="w-full px-3.5 py-2 rounded-xl text-sm font-sans font-semibold bg-bg/70 dark:bg-bg-dark/60 border border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark outline-none focus:border-accent dark:focus:border-accent-dark"
           />
         </div>
 

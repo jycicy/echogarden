@@ -1,0 +1,328 @@
+<template>
+  <section class="mt-14 pt-8 border-t border-border/40 dark:border-border-dark/40">
+    <div class="flex items-center justify-between gap-3 mb-5">
+      <h2 class="text-base font-semibold text-txt dark:text-txt-dark tracking-tight">
+        评论
+        <span class="ml-1.5 text-xs font-mono font-normal text-txt-muted dark:text-txt-dark-muted">{{ total }}</span>
+      </h2>
+      <span class="text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">评论发表后直接显示</span>
+    </div>
+
+    <!-- Composer -->
+    <div v-if="isAuthenticated" class="mb-7">
+      <div class="flex items-start gap-3">
+        <img
+          :src="user?.avatarUrl || '/avatar.jpg'"
+          class="w-8 h-8 rounded-full object-cover ring-1 ring-accent/25 shrink-0"
+          alt=""
+        />
+        <div class="flex-1 min-w-0">
+          <textarea
+            v-model="draft"
+            rows="3"
+            maxlength="1000"
+            placeholder="写下你的想法，友善交流…"
+            class="w-full px-4 py-3 rounded-2xl text-sm bg-bg-elevated/70 dark:bg-bg-dark-elevated/70 border border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark outline-none focus:border-accent dark:focus:border-accent-dark resize-none placeholder:text-txt-muted dark:placeholder:text-txt-dark-muted"
+            @keydown.ctrl.enter.prevent="submitComment(null)"
+            @keydown.meta.enter.prevent="submitComment(null)"
+          ></textarea>
+          <div class="flex items-center justify-between mt-2">
+            <span class="text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">
+              {{ draft.length }}/1000 · Ctrl/⌘ + Enter 发送
+            </span>
+            <button
+              type="button"
+              :disabled="submitting || !draft.trim()"
+              class="px-4 py-1.5 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast disabled:opacity-50 cursor-pointer"
+              @click="submitComment(null)"
+            >
+              {{ submitting ? '发送中…' : '发表评论' }}
+            </button>
+          </div>
+        </div>
+      </div>
+      <p v-if="errorMsg" class="mt-2 text-xs text-red-500 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">
+        {{ errorMsg }}
+      </p>
+    </div>
+
+    <!-- Guest prompt -->
+    <div v-else class="mb-7 p-5 rounded-2xl border border-border/60 dark:border-border-dark/60 bg-black/[0.02] dark:bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <p class="text-sm font-medium text-txt dark:text-txt-dark">登录后参与评论</p>
+        <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mt-0.5">游客可以阅读全部评论，发表和回复需要登录。</p>
+      </div>
+      <button
+        type="button"
+        class="px-4 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast shrink-0 cursor-pointer"
+        @click="openAuthModal('login')"
+      >
+        登录 / 注册
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div v-if="loading && !comments.length" class="space-y-3 py-4">
+      <div class="h-16 rounded-2xl bg-border/25 dark:bg-border-dark/25 animate-pulse"></div>
+      <div class="h-16 rounded-2xl bg-border/25 dark:bg-border-dark/25 animate-pulse"></div>
+    </div>
+
+    <!-- Empty -->
+    <div v-else-if="!comments.length" class="py-10 text-center">
+      <p class="text-sm text-txt-secondary dark:text-txt-dark-secondary">还没有评论，来留下第一条回声吧。</p>
+    </div>
+
+    <!-- List -->
+    <div v-else class="space-y-5">
+      <div v-for="c in comments" :key="c.id">
+        <div class="flex items-start gap-3">
+          <img
+            v-if="c.authorAvatar"
+            :src="c.authorAvatar"
+            class="w-8 h-8 rounded-full object-cover ring-1 ring-border/60 dark:ring-border-dark/60 shrink-0"
+            alt=""
+          />
+          <div v-else class="w-8 h-8 rounded-full bg-accent/15 dark:bg-accent-dark/20 text-accent dark:text-accent-dark flex items-center justify-center text-xs font-semibold shrink-0">
+            {{ (c.authorName || 'U').charAt(0).toUpperCase() }}
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="font-semibold text-txt dark:text-txt-dark">{{ c.authorName }}</span>
+              <span v-if="c.isAdmin" class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-accent/15 text-accent dark:text-accent-dark font-semibold">园丁</span>
+              <span class="text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">{{ formatTime(c.createdAt) }}</span>
+            </div>
+            <p class="mt-1.5 text-sm leading-relaxed text-txt dark:text-txt-dark whitespace-pre-wrap">{{ c.content }}</p>
+
+            <div class="mt-2 flex items-center gap-4 text-[11px] text-txt-muted dark:text-txt-dark-muted">
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 hover:text-accent dark:hover:text-accent-dark transition-colors cursor-pointer"
+                :class="c.likedByMe ? 'text-accent dark:text-accent-dark' : ''"
+                @click="toggleLike(c)"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" :fill="c.likedByMe ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                </svg>
+                <span class="font-mono">{{ c.likesCount || 0 }}</span>
+              </button>
+              <button
+                type="button"
+                class="hover:text-accent dark:hover:text-accent-dark transition-colors cursor-pointer"
+                @click="startReply(c)"
+              >
+                回复
+              </button>
+              <button
+                v-if="canDelete(c)"
+                type="button"
+                class="hover:text-red-500 transition-colors cursor-pointer"
+                @click="removeComment(c)"
+              >
+                删除
+              </button>
+            </div>
+
+            <!-- Reply composer -->
+            <form
+              v-if="replyTo === c.id"
+              class="mt-3 flex flex-col sm:flex-row gap-2"
+              @submit.prevent="submitComment(c.id)"
+            >
+              <input
+                v-model="replyDraft"
+                type="text"
+                maxlength="1000"
+                required
+                :placeholder="`回复 ${c.authorName}…`"
+                class="flex-1 px-3.5 py-2 rounded-xl text-xs bg-bg-elevated/80 dark:bg-bg-dark-elevated/80 border border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark outline-none focus:border-accent dark:focus:border-accent-dark"
+              />
+              <button
+                type="submit"
+                :disabled="replySubmitting || !replyDraft.trim()"
+                class="px-4 py-2 rounded-xl bg-accent dark:bg-accent-dark text-white text-xs font-semibold disabled:opacity-50 cursor-pointer"
+              >
+                {{ replySubmitting ? '发送中…' : '发送' }}
+              </button>
+            </form>
+
+            <!-- Replies -->
+            <div v-if="c.replies?.length" class="mt-4 space-y-3 pl-1 border-l border-border/50 dark:border-border-dark/50 pl-4">
+              <div v-for="r in c.replies" :key="r.id" class="flex items-start gap-2.5">
+                <img
+                  v-if="r.authorAvatar"
+                  :src="r.authorAvatar"
+                  class="w-6 h-6 rounded-full object-cover shrink-0"
+                  alt=""
+                />
+                <div v-else class="w-6 h-6 rounded-full bg-accent/15 dark:bg-accent-dark/20 text-accent dark:text-accent-dark flex items-center justify-center text-[10px] font-semibold shrink-0">
+                  {{ (r.authorName || 'U').charAt(0).toUpperCase() }}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span class="font-semibold text-txt dark:text-txt-dark">{{ r.authorName }}</span>
+                    <span v-if="r.isAdmin" class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-accent/15 text-accent dark:text-accent-dark font-semibold">园丁</span>
+                    <span class="font-mono text-txt-muted dark:text-txt-dark-muted">{{ formatTime(r.createdAt) }}</span>
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-0.5 hover:text-accent dark:hover:text-accent-dark cursor-pointer"
+                      :class="r.likedByMe ? 'text-accent dark:text-accent-dark' : 'text-txt-muted'"
+                      @click="toggleLike(r)"
+                    >
+                      <svg class="w-3 h-3" viewBox="0 0 24 24" :fill="r.likedByMe ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                      </svg>
+                      <span class="font-mono">{{ r.likesCount || 0 }}</span>
+                    </button>
+                    <button
+                      v-if="canDelete(r)"
+                      type="button"
+                      class="text-txt-muted hover:text-red-500 cursor-pointer"
+                      @click="removeComment(r)"
+                    >
+                      删除
+                    </button>
+                  </div>
+                  <p class="mt-1 text-sm leading-relaxed text-txt-secondary dark:text-txt-dark-secondary whitespace-pre-wrap">{{ r.content }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="page < pages" class="pt-2 text-center">
+        <button
+          type="button"
+          :disabled="loading"
+          class="px-4 py-1.5 rounded-full border border-border/70 dark:border-border-dark/70 text-xs text-txt-secondary dark:text-txt-dark-secondary hover:text-accent dark:hover:text-accent-dark apple-spring-fast disabled:opacity-50 cursor-pointer"
+          @click="loadMore"
+        >
+          {{ loading ? '加载中…' : '加载更多评论' }}
+        </button>
+      </div>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+const props = defineProps<{ slug: string; articleId?: number }>()
+
+const { user, isAuthenticated, isAdmin, openAuthModal, authFetch } = useAuth()
+
+const comments = ref<any[]>([])
+const total = ref(0)
+const page = ref(1)
+const pages = ref(0)
+const loading = ref(false)
+const errorMsg = ref('')
+
+const draft = ref('')
+const submitting = ref(false)
+const replyTo = ref<number | null>(null)
+const replyDraft = ref('')
+const replySubmitting = ref(false)
+
+function formatTime(d: string) {
+  if (!d) return ''
+  const dt = new Date(d)
+  return `${dt.getFullYear()}.${String(dt.getMonth() + 1).padStart(2, '0')}.${String(dt.getDate()).padStart(2, '0')} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`
+}
+
+function canDelete(c: any) {
+  return isAdmin.value || (user.value && c.userId === user.value.id)
+}
+
+async function load(reset = false) {
+  loading.value = true
+  errorMsg.value = ''
+  try {
+    if (reset) {
+      page.value = 1
+      comments.value = []
+    }
+    const res = await authFetch<any>(`/articles/${props.slug}/comments?page=${page.value}&size=20`)
+    const items = res?.items || []
+    comments.value = reset ? items : [...comments.value, ...items]
+    total.value = res?.total || 0
+    pages.value = res?.pages || 0
+  } catch (e) {
+    errorMsg.value = '评论加载失败，请稍后重试'
+  } finally {
+    loading.value = false
+  }
+}
+
+function loadMore() {
+  page.value += 1
+  load()
+}
+
+async function submitComment(parentId: number | null) {
+  const isReply = parentId !== null
+  const text = isReply ? replyDraft.value : draft.value
+  if (!text.trim()) return
+  if (isReply) replySubmitting.value = true
+  else submitting.value = true
+  errorMsg.value = ''
+  try {
+    await authFetch(`/articles/${props.slug}/comments`, {
+      method: 'POST',
+      body: { content: text.trim(), parentId }
+    })
+    if (isReply) {
+      replyDraft.value = ''
+      replyTo.value = null
+    } else {
+      draft.value = ''
+    }
+    await load(true)
+  } catch (e: any) {
+    if (e?.status === 401 || e?.response?.status === 401) {
+      openAuthModal('login')
+      errorMsg.value = '登录后即可发表评论'
+    } else {
+      errorMsg.value = e?.data?.error || '发送失败，请稍后重试'
+    }
+  } finally {
+    submitting.value = false
+    replySubmitting.value = false
+  }
+}
+
+async function toggleLike(c: any) {
+  if (!isAuthenticated.value) {
+    openAuthModal('login')
+    return
+  }
+  try {
+    const res = await authFetch<any>(`/articles/${props.slug}/comments/${c.id}/like`, { method: 'POST' })
+    c.likedByMe = res.liked
+    c.likesCount = res.likesCount
+  } catch (e) {
+    errorMsg.value = '点赞失败，请稍后重试'
+  }
+}
+
+function startReply(c: any) {
+  if (!isAuthenticated.value) {
+    openAuthModal('login')
+    return
+  }
+  replyTo.value = replyTo.value === c.id ? null : c.id
+  replyDraft.value = ''
+}
+
+async function removeComment(c: any) {
+  try {
+    await authFetch(`/articles/${props.slug}/comments/${c.id}`, { method: 'DELETE' })
+    await load(true)
+  } catch (e: any) {
+    errorMsg.value = e?.data?.error || '删除失败'
+  }
+}
+
+onMounted(() => load(true))
+watch(() => props.slug, () => load(true))
+watch(isAuthenticated, () => load(true))
+</script>

@@ -3,7 +3,7 @@
     <!-- Top Header & Actions -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
       <div>
-        <h1 class="font-serif text-3xl font-bold text-txt dark:text-txt-dark">文章管理</h1>
+        <h1 class="font-sans text-3xl font-bold text-txt dark:text-txt-dark">文章管理</h1>
         <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary font-mono mt-1">
           共 {{ articles.length }} 篇文章 · 写作即自动异步更新 AI 向量知识库
         </p>
@@ -103,7 +103,7 @@
             </span>
           </div>
 
-          <NuxtLink :to="`/admin/editor/${a.id}`" class="font-serif text-lg font-bold text-txt dark:text-txt-dark hover:text-accent dark:hover:text-accent-dark transition-colors block truncate">
+          <NuxtLink :to="`/admin/editor/${a.id}`" class="font-sans text-lg font-bold text-txt dark:text-txt-dark hover:text-accent dark:hover:text-accent-dark transition-colors block truncate">
             {{ a.title }}
           </NuxtLink>
 
@@ -163,7 +163,7 @@
     </div>
 
     <div v-else class="tonal-card p-12 text-center">
-      <p class="font-serif text-lg text-txt-secondary dark:text-txt-dark-secondary mb-4">暂无符合条件的文章</p>
+      <p class="font-sans text-lg text-txt-secondary dark:text-txt-dark-secondary mb-4">暂无符合条件的文章</p>
       <NuxtLink to="/admin/editor/new" class="inline-flex px-5 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold">
         开始写第一篇
       </NuxtLink>
@@ -173,7 +173,7 @@
     <Transition name="modal-fade">
       <div v-if="pendingDelete" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-50 flex items-center justify-center p-4" @click.self="pendingDelete = null">
         <div class="w-full max-w-sm p-6 rounded-3xl bg-bg-elevated dark:bg-bg-dark-elevated border border-border/60 dark:border-border-dark/60 shadow-2xl text-center">
-          <h3 class="font-serif text-lg font-bold text-txt dark:text-txt-dark mb-2">确认删除文章？</h3>
+          <h3 class="font-sans text-lg font-bold text-txt dark:text-txt-dark mb-2">确认删除文章？</h3>
           <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mb-6">
             将永久删除「{{ pendingDelete.title }}」及其对应的向量知识库索引，无法恢复。
           </p>

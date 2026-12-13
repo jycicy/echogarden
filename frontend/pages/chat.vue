@@ -31,7 +31,7 @@
             <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark animate-pulse"></span>
             ECHOGARDEN AI
           </div>
-          <h2 class="font-serif text-2xl font-bold mb-3 text-txt dark:text-txt-dark">你好，我是 AI 导师</h2>
+          <h2 class="font-sans text-2xl font-bold mb-3 text-txt dark:text-txt-dark">你好，我是 AI 导师</h2>
           <p class="text-sm text-txt-secondary dark:text-txt-dark-secondary mb-8 max-w-md mx-auto">
             我是您的博客分身，已经学习了全站的所有文章。您可以向我提问关于文章内容、技术概念或项目实现细节。
           </p>
@@ -479,7 +479,7 @@ textarea::-webkit-scrollbar-thumb {
   border-left: 3px solid var(--accent);
   padding-left: 1rem;
   color: var(--text-secondary);
-  font-style: italic;
+  font-style: normal;
   margin: 0.75rem 0;
 }
 

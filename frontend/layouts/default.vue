@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen bg-transparent text-txt dark:text-txt-dark font-sans transition-colors duration-300 flex flex-col relative selection:bg-accent/20 selection:text-accent dark:selection:text-accent-dark">
     <!-- Ambient Background Light Orb (Google / Apple Style Subtle Glow) -->
-    <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] h-[320px] bg-gradient-to-b from-accent/10 via-accent/5 to-transparent dark:from-accent-dark/8 dark:via-accent-dark/3 dark:to-transparent blur-3xl pointer-events-none -z-10"></div>
+    <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] max-w-[100vw] h-[320px] bg-gradient-to-b from-accent/10 via-accent/5 to-transparent dark:from-accent-dark/8 dark:via-accent-dark/3 dark:to-transparent blur-3xl pointer-events-none -z-10"></div>
 
     <AppNavbar @open-sponsor="openSponsor" />
 
@@ -20,7 +20,7 @@
                 <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
               </svg>
             </div>
-            <span class="font-serif text-sm font-semibold text-txt dark:text-txt-dark">EchoGarden</span>
+            <span class="font-sans text-sm font-semibold text-txt dark:text-txt-dark">EchoGarden</span>
           </div>
 
           <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-txt-secondary dark:text-txt-dark-secondary">

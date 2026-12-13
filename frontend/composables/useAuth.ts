@@ -6,6 +6,8 @@ export interface BlogUserProfile {
   avatarUrl: string
   bio: string
   role: 'ADMIN' | 'USER' | string
+  emailVerified?: boolean
+  status?: string
 }
 
 export function useAuth() {
@@ -64,7 +66,14 @@ export function useAuth() {
     return res
   }
 
-  async function register(payload: { username: string; password: string; displayName?: string; email?: string }) {
+  async function register(payload: {
+    username: string
+    email: string
+    captchaId: string
+    captchaAnswer: string
+    password: string
+    confirmPassword: string
+  }) {
     const res = await $fetch<{ token: string; user: BlogUserProfile }>(useApiUrl('/auth/register'), {
       method: 'POST',
       body: payload

@@ -1,11 +1,11 @@
 <template>
-  <div class="pb-10">
+  <div class="pb-2">
     <!-- =========================================================
          FIRST SCREEN: Looping Orbital Animation + Hero Greeting
          ========================================================= -->
-    <section class="min-h-[calc(100dvh-6rem)] max-w-5xl mx-auto px-6 flex flex-col items-center justify-center relative py-8">
+    <section class="min-h-[calc(82dvh-6rem)] max-w-5xl mx-auto px-6 flex flex-col items-center justify-center relative py-10 sm:py-12">
       <!-- Ambient Background Glow -->
-      <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[320px] bg-gradient-to-tr from-accent/15 via-accent/5 to-transparent dark:from-accent-dark/15 dark:via-accent-dark/5 dark:to-transparent rounded-full blur-3xl -z-10 pointer-events-none"></div>
+      <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(560px,92vw)] h-[320px] bg-gradient-to-tr from-accent/15 via-accent/5 to-transparent dark:from-accent-dark/15 dark:via-accent-dark/5 dark:to-transparent rounded-full blur-3xl -z-10 pointer-events-none"></div>
 
       <div class="w-full max-w-3xl mx-auto flex flex-col items-center text-center animate-fade-in-up">
         <!-- Looping Orbital Echo Animation -->
@@ -14,7 +14,7 @@
         </div>
 
         <!-- Primary Greeting -->
-        <h1 class="font-serif text-3xl sm:text-4xl md:text-[2.85rem] font-bold leading-[1.22] text-txt dark:text-txt-dark tracking-tight mb-4">
+        <h1 class="font-sans text-3xl sm:text-4xl md:text-[2.85rem] font-semibold leading-[1.22] text-txt dark:text-txt-dark tracking-tight mb-4">
           Hello! 欢迎来到
           <span class="text-accent dark:text-accent-dark relative inline-block mx-1">
             Jycicy の Blog.
@@ -27,76 +27,20 @@
           <Transition name="phrase-slide" mode="out-in">
             <p
               :key="activePhraseIndex"
-              class="text-sm sm:text-base text-txt-secondary dark:text-txt-dark-secondary font-serif italic"
+              class="text-sm sm:text-base text-txt-secondary dark:text-txt-dark-secondary font-sans font-normal"
             >
               {{ phrases[activePhraseIndex] }}
             </p>
           </Transition>
         </div>
 
-        <!-- AI & Quick Search Capsule -->
-        <div class="w-full max-w-xl mb-5">
-          <form
-            @submit.prevent="handleQuickAsk"
-            class="google-search-pill px-4 py-2 sm:px-5 sm:py-2.5 flex items-center gap-2.5"
-          >
-            <svg
-              class="w-4 h-4 text-accent dark:text-accent-dark flex-shrink-0"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 2a10 10 0 1 0 10 10H12V2z" />
-              <path d="M12 12 2.1 12a10.1 10.1 0 0 0 9.9 10" />
-            </svg>
-            <input
-              v-model="searchQuery"
-              type="text"
-              placeholder="向全站 AI 导师提问，或探索花园笔记..."
-              class="flex-1 min-w-0 bg-transparent border-none outline-none text-sm text-txt dark:text-txt-dark placeholder:text-txt-muted dark:placeholder:text-txt-dark-muted"
-              aria-label="向花园提问"
-            />
-            <button
-              v-if="searchQuery"
-              type="button"
-              @click="searchQuery = ''"
-              class="w-6 h-6 rounded-full hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-txt-muted flex items-center justify-center cursor-pointer"
-              aria-label="清空"
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-            <button
-              type="submit"
-              class="px-4 py-1.5 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast shadow-sm flex items-center gap-1 cursor-pointer shrink-0"
-            >
-              <span>问导师</span>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-            </button>
-          </form>
-
-          <div class="mt-3.5 flex flex-wrap items-center justify-center gap-2">
-            <button
-              v-for="prompt in quietSuggestions"
-              :key="prompt"
-              type="button"
-              @click="askPreset(prompt)"
-              class="apple-chip px-3 py-1 rounded-full text-xs border border-border/60 dark:border-border-dark/60 text-txt-secondary dark:text-txt-dark-secondary hover:text-accent dark:hover:text-accent-dark cursor-pointer"
-            >
-              ✦ {{ prompt }}
-            </button>
-          </div>
-        </div>
       </div>
 
       <!-- Scroll Down Indicator -->
       <button
         type="button"
         @click="scrollToDashboard"
-        class="mt-6 sm:mt-8 inline-flex flex-col items-center gap-1.5 text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted hover:text-accent dark:hover:text-accent-dark transition-colors cursor-pointer group"
+        class="mt-10 sm:mt-12 inline-flex flex-col items-center gap-1.5 text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted hover:text-accent dark:hover:text-accent-dark transition-colors cursor-pointer group"
       >
         <span>向下探索</span>
         <span class="w-6 h-9 rounded-full border border-border dark:border-border-dark flex items-start justify-center p-1.5 group-hover:border-accent dark:group-hover:border-accent-dark transition-colors">
@@ -108,7 +52,7 @@
     <!-- =========================================================
          SECOND SCREEN: Site Status Dashboard
          ========================================================= -->
-    <section id="dashboard" class="max-w-5xl mx-auto px-6 pt-10 pb-12 scroll-mt-24">
+    <section id="dashboard" class="max-w-5xl mx-auto px-6 pt-10 pb-6 scroll-mt-24">
       <!-- Telemetry Header Bar -->
       <div v-scroll-reveal class="tonal-card p-4 sm:px-6 sm:py-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -154,7 +98,7 @@
 
           <div>
             <div class="flex items-center justify-between">
-              <h2 class="font-serif text-lg font-bold text-txt dark:text-txt-dark group-hover:text-accent dark:group-hover:text-accent-dark apple-spring-fast">
+              <h2 class="font-sans text-lg font-bold text-txt dark:text-txt-dark group-hover:text-accent dark:group-hover:text-accent-dark apple-spring-fast">
                 {{ card.title }}
               </h2>
               <span class="text-xs text-txt-muted dark:text-txt-dark-muted group-hover:translate-x-1 group-hover:text-accent dark:group-hover:text-accent-dark apple-spring-fast">→</span>
@@ -202,7 +146,7 @@
                 <span class="inline-block text-[10px] font-mono px-2 py-0.5 rounded bg-accent/10 dark:bg-accent-dark/15 text-accent dark:text-accent-dark mb-2">
                   {{ currentEcho.tag }}
                 </span>
-                <p class="font-serif text-base sm:text-lg text-txt dark:text-txt-dark leading-relaxed">
+                <p class="font-sans text-base sm:text-lg text-txt dark:text-txt-dark leading-relaxed">
                   “{{ currentEcho.quote }}”
                 </p>
                 <div class="flex items-center justify-between mt-3 text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">
@@ -239,7 +183,7 @@
 
               <Transition name="phrase-slide" mode="out-in">
                 <div :key="activeTab.key" class="space-y-2.5">
-                  <h3 class="font-serif text-xl font-bold text-txt dark:text-txt-dark">
+                  <h3 class="font-sans text-xl font-bold text-txt dark:text-txt-dark">
                     {{ activeTab.title }}
                   </h3>
                   <p class="text-xs sm:text-sm text-txt-secondary dark:text-txt-dark-secondary leading-relaxed">
@@ -281,7 +225,7 @@
           <span
             v-for="(item, idx) in [...interestTrack, ...interestTrack]"
             :key="`t2-${idx}`"
-            class="px-4 py-1.5 rounded-full text-xs font-serif border border-accent/20 dark:border-accent-dark/20 bg-accent/5 dark:bg-accent-dark/10 text-accent dark:text-accent-dark whitespace-nowrap"
+            class="px-4 py-1.5 rounded-full text-xs font-sans border border-accent/20 dark:border-accent-dark/20 bg-accent/5 dark:bg-accent-dark/10 text-accent dark:text-accent-dark whitespace-nowrap"
           >
             {{ item }}
           </span>
@@ -293,10 +237,8 @@
 </template>
 
 <script setup>
-const router = useRouter()
 const { settings, refreshSettings } = useSiteSettings()
 
-const searchQuery = ref('')
 const { openSponsor } = useSponsorModal()
 const activePhraseIndex = ref(0)
 const echoIndex = ref(0)
@@ -310,12 +252,6 @@ const phrases = [
   '把想法种进土里，等它长出回声。',
   '记录后端工程调优、数据结构与 AI 架构探索。',
   '在代码之外，也收藏番剧、音乐与生活里的碎碎念。'
-]
-
-const quietSuggestions = [
-  '博客架构是如何实现的',
-  '什么是 pgvector RAG',
-  '介绍一下博主'
 ]
 
 const echoPool = [
@@ -355,9 +291,9 @@ const gardenTabs = [
   {
     key: 'notes',
     label: '深读笔记',
-    title: '分频道沉淀 · 登录解锁全文精读',
-    description: '技术笔记按「开发调优」与「算法」分频道组织，支持 Markdown、KaTeX 数学公式、Mermaid 流程图以及全屏目录导航。登录后即可解锁完整正文与 AI 单篇精读助手。',
-    meta: 'Markdown · KaTeX · Mermaid · Auth Gate',
+    title: '分频道沉淀 · 公开阅读全文',
+    description: '技术笔记按「开发调优」与「算法」分频道组织，支持 Markdown、KaTeX 数学公式、Mermaid 流程图以及全屏目录导航。所有已发布文章无需登录即可阅读全文，登录后还能参与评论互动。',
+    meta: 'Markdown · KaTeX · Mermaid · Open Reading',
     to: '/channel/dev',
     cta: '进入开发调优频道'
   },
@@ -547,16 +483,6 @@ function scrollToDashboard() {
   if (el) {
     el.scrollIntoView({ behavior: scrollBehavior.value, block: 'start' })
   }
-}
-
-function handleQuickAsk() {
-  const q = searchQuery.value.trim()
-  if (!q) return
-  router.push({ path: '/chat', query: { q } })
-}
-
-function askPreset(promptText) {
-  router.push({ path: '/chat', query: { q: promptText } })
 }
 </script>
 

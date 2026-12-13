@@ -36,7 +36,8 @@ public class WebConfig implements WebMvcConfigurer {
                 .excludePathPatterns("/api/admin/login");
 
         registry.addInterceptor(userAuthInterceptor)
-                .addPathPatterns("/api/auth/me", "/api/auth/profile", "/api/auth/password", "/api/auth/avatar");
+                .addPathPatterns("/api/auth/me", "/api/auth/profile", "/api/auth/password", "/api/auth/avatar")
+                .addPathPatterns("/api/guestbook/**", "/api/moments/**", "/api/articles/**");
     }
 
     @Override

@@ -26,16 +26,48 @@
       <!-- Identity -->
       <div class="mb-4">
         <div class="flex items-center gap-2 mb-1">
-          <h3 class="font-serif text-xl sm:text-2xl font-bold text-txt dark:text-txt-dark">{{ settings.authorName }}</h3>
+          <h3 class="font-sans text-xl sm:text-2xl font-bold text-txt dark:text-txt-dark">{{ settings.authorName }}</h3>
           <span class="text-[10px] uppercase tracking-wider font-mono px-2 py-0.5 rounded-md bg-black/[0.04] dark:bg-white/[0.06] text-txt-muted dark:text-txt-dark-muted font-semibold">Curator</span>
         </div>
         <p class="text-xs font-mono text-accent dark:text-accent-dark font-medium">{{ settings.authorRole }}</p>
       </div>
 
       <!-- Bio Quote -->
-      <p class="text-xs sm:text-sm text-txt-secondary dark:text-txt-dark-secondary leading-relaxed font-serif italic mb-6">
+      <p class="text-xs sm:text-sm text-txt-secondary dark:text-txt-dark-secondary leading-relaxed mb-6">
         {{ settings.authorBio }}
       </p>
+
+      <!-- Garden Notes -->
+      <ul class="space-y-2.5 mb-2">
+        <li class="flex items-start gap-2 text-xs text-txt-secondary dark:text-txt-dark-secondary">
+          <span class="mt-1.5 w-1 h-1 rounded-full bg-accent dark:bg-accent-dark shrink-0" aria-hidden="true"></span>
+          <span>工程调优、数据结构与 AI 架构，都写进分频道笔记</span>
+        </li>
+        <li class="flex items-start gap-2 text-xs text-txt-secondary dark:text-txt-dark-secondary">
+          <span class="mt-1.5 w-1 h-1 rounded-full bg-accent dark:bg-accent-dark shrink-0" aria-hidden="true"></span>
+          <span>番剧、游戏与生活碎片，收在二次元和谈天说地</span>
+        </li>
+        <li class="flex items-start gap-2 text-xs text-txt-secondary dark:text-txt-dark-secondary">
+          <span class="mt-1.5 w-1 h-1 rounded-full bg-accent dark:bg-accent-dark shrink-0" aria-hidden="true"></span>
+          <span>每条评论和留言都会认真读完并回复</span>
+        </li>
+      </ul>
+
+      <!-- Quick Entry -->
+      <div class="mt-5 grid grid-cols-3 gap-2">
+        <NuxtLink
+          v-for="entry in quickEntries"
+          :key="entry.to"
+          :to="entry.to"
+          class="group/link px-3 py-2.5 rounded-xl bg-black/[0.025] dark:bg-white/[0.04] border border-border/50 dark:border-border-dark/50 hover:border-accent/40 dark:hover:border-accent-dark/40 apple-spring-fast"
+        >
+          <span class="block text-[10px] font-mono uppercase tracking-wider text-txt-muted dark:text-txt-dark-muted">{{ entry.tag }}</span>
+          <span class="mt-0.5 flex items-center justify-between text-xs font-medium text-txt dark:text-txt-dark">
+            {{ entry.label }}
+            <span class="text-txt-muted dark:text-txt-dark-muted group-hover/link:text-accent dark:group-hover/link:text-accent-dark transition-colors">→</span>
+          </span>
+        </NuxtLink>
+      </div>
     </div>
 
     <!-- Social Action & Sponsor Matrix -->
@@ -91,6 +123,12 @@
 <script setup>
 defineEmits(['open-sponsor'])
 const { settings, refreshSettings } = useSiteSettings()
+
+const quickEntries = [
+  { label: '全部笔记', tag: 'Notes', to: '/articles' },
+  { label: '谈天说地', tag: 'Talk', to: '/moments' },
+  { label: '留言板', tag: 'Wall', to: '/guestbook' }
+]
 onMounted(() => {
   refreshSettings()
 })

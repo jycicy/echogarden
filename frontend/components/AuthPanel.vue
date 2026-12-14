@@ -13,7 +13,7 @@
       </svg>
     </button>
 
-    <div class="auth-brand" aria-hidden="true">
+    <div v-if="variant === 'modal'" class="auth-brand" aria-hidden="true">
       <span class="auth-brand__mark">
         <img src="/avatar.jpg" alt="" />
       </span>
@@ -23,21 +23,20 @@
       </span>
     </div>
 
+    <nav class="auth-segmented" aria-label="登录或注册">
+      <template v-if="variant === 'page'">
+        <NuxtLink to="/login" :class="{ 'is-active': tab === 'login' }" :aria-current="tab === 'login' ? 'page' : undefined">登录</NuxtLink>
+        <NuxtLink to="/register" :class="{ 'is-active': tab === 'register' }" :aria-current="tab === 'register' ? 'page' : undefined">注册</NuxtLink>
+      </template>
+      <template v-else>
+        <button type="button" :class="{ 'is-active': tab === 'login' }" :aria-pressed="tab === 'login'" @click="switchTab('login')">登录</button>
+        <button type="button" :class="{ 'is-active': tab === 'register' }" :aria-pressed="tab === 'register'" @click="switchTab('register')">注册</button>
+      </template>
+    </nav>
+
     <header class="auth-heading">
       <p class="auth-eyebrow">{{ tab === 'login' ? 'WELCOME BACK' : 'CREATE ACCOUNT' }}</p>
       <h1 :id="headingId">{{ tab === 'login' ? '欢迎回来' : '创建账户' }}</h1>
-      <p class="auth-switch-line">
-        <template v-if="tab === 'login'">
-          如果你还没有账户
-          <NuxtLink v-if="variant === 'page'" to="/register">点击注册</NuxtLink>
-          <button v-else type="button" @click="switchTab('register')">点击注册</button>
-        </template>
-        <template v-else>
-          如果你已经创建账户
-          <NuxtLink v-if="variant === 'page'" to="/login">点击登录</NuxtLink>
-          <button v-else type="button" @click="switchTab('login')">点击登录</button>
-        </template>
-      </p>
       <p class="auth-subtitle">
         {{ tab === 'login' ? '登录后可参与评论、留言和点赞。' : '注册一个访客身份，在花园里留下你的回声。' }}
       </p>
@@ -486,7 +485,7 @@ async function submitRegister() {
 }
 
 .auth-panel--page {
-  max-width: 27.5rem;
+  max-width: 25rem;
   margin-inline: auto;
 }
 
@@ -496,12 +495,10 @@ async function submitRegister() {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: clamp(1.35rem, 4vw, 2rem);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  border-radius: 1.75rem;
-  background:
-    radial-gradient(circle at 88% 0%, rgba(91, 117, 83, 0.13), transparent 34%),
-    rgba(255, 255, 255, 0.9);
-  box-shadow: 0 28px 80px -28px rgba(26, 22, 19, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  border: 1px solid #e6dfd2;
+  border-radius: 1.5rem;
+  background: #fffdf8;
+  box-shadow: 0 24px 70px -30px rgba(26, 22, 19, 0.38), 0 2px 10px rgba(26, 22, 19, 0.06);
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
 }
@@ -511,11 +508,9 @@ async function submitRegister() {
 }
 
 .dark .auth-panel--modal {
-  border-color: rgba(255, 255, 255, 0.1);
-  background:
-    radial-gradient(circle at 88% 0%, rgba(122, 154, 112, 0.18), transparent 36%),
-    rgba(30, 28, 25, 0.92);
-  box-shadow: 0 28px 80px -24px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.09);
+  background: #1c1a17;
+  box-shadow: 0 28px 80px -24px rgba(0, 0, 0, 0.78);
 }
 
 .auth-close {
@@ -554,14 +549,14 @@ async function submitRegister() {
   height: 2.65rem;
   place-items: center;
   border-radius: 999px;
-  background: var(--accent-light);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), 0 8px 22px -12px var(--accent);
+  background: #eef0e8;
+  box-shadow: 0 0 0 1px #e0d9ca, 0 8px 20px -14px rgba(26, 22, 19, 0.45);
 }
 
 .auth-brand__mark::after {
   position: absolute;
   inset: -0.34rem;
-  border: 1px dashed color-mix(in srgb, var(--accent) 34%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
   border-radius: inherit;
   content: '';
   animation: auth-orbit 18s linear infinite;
@@ -595,16 +590,16 @@ async function submitRegister() {
 }
 
 .auth-heading {
-  margin-top: clamp(2.4rem, 7vh, 4.25rem);
-  text-align: center;
+  margin-top: 1.65rem;
+  text-align: left;
 }
 
 .auth-panel--modal .auth-heading {
-  margin-top: 1.7rem;
+  margin-top: 1.45rem;
 }
 
 .auth-eyebrow {
-  color: var(--accent);
+  color: #68765f;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.64rem;
   font-weight: 700;
@@ -612,15 +607,12 @@ async function submitRegister() {
 }
 
 .auth-heading h1 {
-  margin-top: 0.55rem;
-  background: linear-gradient(100deg, var(--accent), #5d8aa8 58%, #8b7bb8);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  font-size: clamp(2rem, 7vw, 2.65rem);
-  font-weight: 750;
+  margin-top: 0.65rem;
+  color: var(--text);
+  font-size: clamp(2rem, 6vw, 2.45rem);
+  font-weight: 600;
   line-height: 1.12;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.045em;
 }
 
 .auth-switch-line {
@@ -646,23 +638,23 @@ async function submitRegister() {
 .auth-subtitle {
   margin-top: 0.55rem;
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   line-height: 1.6;
 }
 
 .auth-form {
   display: grid;
-  gap: 1.15rem;
-  margin-top: 2rem;
+  gap: 1.05rem;
+  margin-top: 1.75rem;
 }
 
 .auth-field > label,
 .auth-captcha-label label {
   display: block;
   margin-bottom: 0.48rem;
-  color: color-mix(in srgb, var(--text-secondary) 82%, #496b86);
-  font-size: 0.82rem;
-  font-weight: 650;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
   letter-spacing: 0.01em;
 }
 
@@ -694,17 +686,17 @@ async function submitRegister() {
   height: 3.25rem;
   box-sizing: border-box;
   padding: 0 3.6rem 0 2.75rem;
-  border: 1px solid color-mix(in srgb, var(--border) 78%, #9db4c4);
-  border-radius: 0.8rem;
+  border: 1px solid #ddd6c9;
+  border-radius: 0.75rem;
   outline: none;
-  background: rgba(255, 255, 255, 0.92);
+  background: #ffffff;
   color: var(--text);
   font-size: 0.95rem;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, transform 0.2s ease;
 }
 
 .dark .auth-control input {
-  background: rgba(20, 18, 16, 0.72);
+  background: rgba(255, 255, 255, 0.045);
 }
 
 .auth-control input:-webkit-autofill,
@@ -726,9 +718,9 @@ async function submitRegister() {
 }
 
 .auth-control input:focus {
-  border-color: var(--accent);
-  background: var(--bg-elevated);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent), 0 12px 28px -20px var(--accent);
+  border-color: #445c48;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(68, 92, 72, 0.14);
 }
 
 .auth-control input[aria-invalid='true'] {
@@ -937,20 +929,20 @@ async function submitRegister() {
   justify-content: center;
   gap: 0.55rem;
   margin-top: 0.25rem;
-  border-radius: 0.85rem;
-  background: linear-gradient(105deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #5d8aa8));
+  border-radius: 999px;
+  background: #1d1d1f;
   color: #fff;
   font-size: 0.98rem;
   font-weight: 750;
-  letter-spacing: 0.04em;
-  box-shadow: 0 16px 32px -18px var(--accent);
+  letter-spacing: 0.01em;
+  box-shadow: 0 12px 26px -16px rgba(20, 20, 18, 0.55);
   cursor: pointer;
   transition: filter 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
 }
 
 .auth-submit:hover:not(:disabled) {
-  filter: brightness(1.06);
-  box-shadow: 0 20px 38px -18px var(--accent);
+  background: #2e4634;
+  box-shadow: 0 16px 30px -16px rgba(35, 55, 40, 0.55);
   transform: translateY(-1px);
 }
 
@@ -990,6 +982,70 @@ async function submitRegister() {
 
 @keyframes auth-spin {
   to { transform: rotate(360deg); }
+}
+
+
+.auth-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid #e6dfd2;
+  border-radius: 999px;
+  background: #f1ede3;
+}
+
+.auth-panel--modal .auth-segmented { margin-top: 1.35rem; }
+
+.auth-segmented a,
+.auth-segmented button {
+  display: grid;
+  height: 2.35rem;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  font-weight: 600;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.auth-segmented .is-active {
+  background: #fffdf8;
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(26, 22, 19, 0.1), 0 0 0 1px rgba(26, 22, 19, 0.04);
+}
+
+.dark .auth-segmented {
+  border-color: rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.dark .auth-segmented .is-active {
+  background: #f5f1e8;
+  color: #171713;
+}
+
+.dark .auth-submit {
+  background: #f5f1e8;
+  color: #171713;
+  box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.8);
+}
+
+.dark .auth-submit:hover:not(:disabled) {
+  background: #dfe8d8;
+}
+
+.auth-control input {
+  box-shadow: inset 0 1px 2px rgba(26, 22, 19, 0.035);
+}
+
+.dark .auth-control input:focus {
+  background: rgba(255, 255, 255, 0.065);
+}
+
+.dark .auth-control input {
+  border-color: rgba(255, 255, 255, 0.13);
+  box-shadow: none;
 }
 
 @media (max-width: 480px) {

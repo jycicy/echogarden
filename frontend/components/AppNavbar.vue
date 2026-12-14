@@ -190,18 +190,18 @@
           </div>
 
           <div v-else class="flex items-center gap-1.5 pl-1 border-l border-border/40 dark:border-border-dark/40">
-            <button type="button"
-              @click="openAuthModal('login')"
-              class="px-3 py-1.5 rounded-full text-xs font-medium text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark hover:bg-black/[0.04] dark:hover:bg-white/[0.06] apple-spring-fast cursor-pointer"
+            <NuxtLink
+              to="/login"
+              class="px-3 py-1.5 rounded-full text-xs font-medium text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark hover:bg-black/[0.04] dark:hover:bg-white/[0.06] apple-spring-fast"
             >
               登录
-            </button>
-            <button type="button"
-              @click="openAuthModal('register')"
-              class="hidden sm:inline-flex px-3.5 py-1.5 rounded-full text-xs font-semibold bg-accent dark:bg-accent-dark text-white hover:opacity-90 active:scale-95 apple-spring-fast shadow-xs cursor-pointer"
+            </NuxtLink>
+            <NuxtLink
+              to="/register"
+              class="hidden sm:inline-flex px-3.5 py-1.5 rounded-full text-xs font-semibold bg-accent dark:bg-accent-dark text-white hover:opacity-90 active:scale-95 apple-spring-fast shadow-xs"
             >
               注册
-            </button>
+            </NuxtLink>
           </div>
 
           <!-- Mobile Hamburger -->
@@ -261,7 +261,7 @@
 defineEmits(['open-sponsor'])
 const route = useRoute()
 const { isDark, toggleTheme } = useThemeToggle()
-const { user, isAuthenticated, isAdmin, openAuthModal, fetchMe, logout } = useAuth()
+const { user, isAuthenticated, isAdmin, fetchMe, logout } = useAuth()
 
 const socialMenuOpen = ref(false)
 const userMenuOpen = ref(false)

@@ -31,6 +31,8 @@
             <NuxtLink to="/moments" class="hover:text-accent dark:hover:text-accent-dark transition-colors">谈天说地</NuxtLink>
             <NuxtLink to="/guestbook" class="hover:text-accent dark:hover:text-accent-dark transition-colors">留言板</NuxtLink>
             <NuxtLink to="/about" class="hover:text-accent dark:hover:text-accent-dark transition-colors">关于</NuxtLink>
+            <NuxtLink to="/login" class="hover:text-accent dark:hover:text-accent-dark transition-colors">登录</NuxtLink>
+            <NuxtLink to="/register" class="hover:text-accent dark:hover:text-accent-dark transition-colors">注册</NuxtLink>
           </div>
 
           <div class="flex items-center gap-3 text-xs font-mono text-txt-muted dark:text-txt-dark-muted">

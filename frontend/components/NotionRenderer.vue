@@ -40,15 +40,22 @@
         <ClientOnly v-if="block.code.language === 'mermaid'">
           <MermaidDiagram :code="getCodeContent(block)" />
         </ClientOnly>
-        <div v-else class="my-6 border border-border dark:border-border-dark rounded-xl overflow-hidden shadow-sm">
+        <div v-else class="my-7 rounded-2xl border border-black/[0.09] dark:border-white/[0.11] bg-[#FFFFFF] dark:bg-[#111115] overflow-hidden shadow-[0_6px_24px_-10px_rgba(20,20,19,0.09)] dark:shadow-[0_14px_36px_-12px_rgba(0,0,0,0.65)]">
           <!-- Code Block Header -->
-          <div class="flex items-center justify-between px-4 py-2 bg-accent-light/30 dark:bg-white/[0.03] border-b border-border dark:border-border-dark">
-            <span class="text-[10px] text-txt-muted dark:text-txt-dark-muted uppercase font-mono tracking-wider select-none font-semibold">
-              {{ block.code.language }}
-            </span>
+          <div class="flex items-center justify-between px-4 py-2.5 bg-[#F3F2EE] dark:bg-[#18181E] border-b border-black/[0.07] dark:border-white/[0.08]">
+            <div class="flex items-center gap-2.5">
+              <span class="inline-flex items-center gap-1.5" aria-hidden="true">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#E06C65]/75 dark:bg-[#E06C65]/65"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#E5B85C]/75 dark:bg-[#E5B85C]/65"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#68B67A]/75 dark:bg-[#68B67A]/65"></span>
+              </span>
+              <span class="px-2 py-0.5 rounded-md bg-black/[0.05] dark:bg-white/[0.08] text-[10px] text-txt-secondary dark:text-txt-dark-secondary uppercase font-mono tracking-wider select-none font-semibold">
+                {{ block.code.language }}
+              </span>
+            </div>
             <button 
               @click="copyCode(block)" 
-              class="text-xs text-txt-muted dark:text-txt-dark-muted hover:text-accent dark:hover:text-accent-dark transition-colors flex items-center gap-1.5 focus:outline-none cursor-pointer"
+              class="px-2.5 py-1 rounded-lg border border-transparent hover:border-black/10 dark:hover:border-white/10 hover:bg-white/80 dark:hover:bg-white/[0.06] text-xs text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark transition-all flex items-center gap-1.5 focus:outline-none cursor-pointer"
               title="复制代码"
             >
               <template v-if="copiedBlockId === block.id">
@@ -62,7 +69,7 @@
             </button>
           </div>
           <!-- Code Content -->
-          <pre class="bg-bg-elevated dark:bg-bg-dark-elevated p-4 overflow-x-auto text-[13px] font-mono leading-relaxed"><code class="text-txt dark:text-txt-dark">{{ getCodeContent(block) }}</code></pre>
+          <pre class="code-scroll bg-transparent p-5 pb-4 overflow-x-auto text-[13.5px] font-mono leading-[1.7] !mb-0 !border-0 !rounded-none"><code class="text-txt dark:text-txt-dark">{{ getCodeContent(block) }}</code></pre>
         </div>
       </template>
 
@@ -109,14 +116,14 @@
       </figure>
 
       <!-- 10. Table Block -->
-      <div v-else-if="block.type === 'table'" class="my-6 overflow-x-auto border border-border dark:border-border-dark rounded-xl">
-        <table class="w-full text-left text-sm border-collapse">
-          <thead v-if="block.table?.has_column_header && block.children && block.children.length" class="bg-accent-light/30 dark:bg-white/[0.03] border-b border-border dark:border-border-dark">
+      <div v-else-if="block.type === 'table'" class="my-7 overflow-x-auto rounded-2xl border border-black/[0.09] dark:border-white/[0.10] bg-[#FFFFFF] dark:bg-[#141418] shadow-[0_6px_24px_-12px_rgba(20,20,19,0.08)] dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.58)]">
+        <table class="w-full text-left text-sm border-collapse m-0">
+          <thead v-if="block.table?.has_column_header && block.children && block.children.length" class="bg-[#F4F3EF] dark:bg-[#1B1B22] border-b border-black/[0.10] dark:border-white/[0.10]">
             <tr>
               <th 
                 v-for="(cell, cIndex) in block.children[0].table_row.cells" 
                 :key="cIndex" 
-                class="px-4 py-3 font-semibold text-txt dark:text-txt-dark"
+                class="px-4 py-3 text-[13px] font-semibold text-txt dark:text-txt-dark whitespace-nowrap border-0"
                 v-html="renderRichText(cell)"
               ></th>
             </tr>
@@ -125,12 +132,12 @@
             <tr 
               v-for="(row, rIndex) in getTableBodyRows(block)" 
               :key="row.id || rIndex"
-              class="border-b border-border dark:border-border-dark last:border-0 hover:bg-accent-light/20 dark:hover:bg-white/[0.02] transition-colors"
+              class="border-b border-black/[0.065] dark:border-white/[0.065] last:border-0 hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors"
             >
               <td 
                 v-for="(cell, cIndex) in row.table_row.cells" 
                 :key="cIndex" 
-                class="px-4 py-3 text-txt-secondary dark:text-txt-dark-secondary"
+                class="px-4 py-3 align-top text-txt-secondary dark:text-txt-dark-secondary first:text-txt dark:first:text-txt-dark first:font-medium border-0"
                 v-html="renderRichText(cell)"
               ></td>
             </tr>
@@ -356,7 +363,7 @@ function renderRichText(richText) {
       if (ann.strikethrough) text = `<del>${text}</del>`
       if (ann.underline) text = `<u>${text}</u>`
       if (ann.code) {
-        text = `<code class="px-1.5 py-0.5 rounded bg-accent-light/60 dark:bg-accent-light/5 text-txt dark:text-txt-dark text-xs font-mono">${text}</code>`
+        text = `<code class="px-1.5 py-0.5 rounded-md bg-black/[0.068] dark:bg-white/[0.11] border border-black/[0.11] dark:border-white/[0.16] text-txt dark:text-txt-dark text-[0.85em] font-medium font-mono">${text}</code>`
       }
       if (ann.color && ann.color !== 'default') {
         const colorClass = getColorClass(ann.color)

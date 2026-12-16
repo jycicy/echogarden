@@ -20,7 +20,7 @@
         </div>
 
         <div class="pt-6 mt-6 border-t border-border/40 dark:border-border-dark/40 flex flex-wrap items-center gap-3">
-          <NuxtLink to="/chat" class="px-4 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 apple-spring-fast">
+          <NuxtLink to="/chat" class="px-4 py-2 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 apple-spring-fast">
             和我的 AI 分身聊聊 →
           </NuxtLink>
           <NuxtLink to="/guestbook" class="px-4 py-2 rounded-full border border-border dark:border-border-dark text-xs font-medium text-txt-secondary dark:text-txt-dark-secondary hover:text-accent dark:hover:text-accent-dark apple-spring-fast">

@@ -13,29 +13,29 @@ export default <Config>{
     extend: {
       colors: {
         bg: {
-          DEFAULT: '#FAF8F5',
+          DEFAULT: '#F7F6F3',
           elevated: '#FFFFFF',
-          dark: '#141210',
-          'dark-elevated': '#1E1C19'
+          dark: '#0C0C0E',
+          'dark-elevated': '#16161A'
         },
         txt: {
-          DEFAULT: '#1A1613',
-          secondary: '#7A7168',
-          muted: '#B5A99A',
-          'dark': '#F0ECE6',
-          'dark-secondary': '#A89E91',
-          'dark-muted': '#6B6058'
+          DEFAULT: '#141413',
+          secondary: '#66645E',
+          muted: '#9A968E',
+          'dark': '#DFDDD7',
+          'dark-secondary': '#A19E97',
+          'dark-muted': '#6D6A64'
         },
         accent: {
-          DEFAULT: '#5B7553',
-          hover: '#4A6043',
-          light: '#EDF2EB',
-          dark: '#7A9A70',
-          'dark-hover': '#8BAA82'
+          DEFAULT: '#334155',
+          hover: '#1E293B',
+          light: '#F1F5F9',
+          dark: '#94A3B8',
+          'dark-hover': '#CBD5E1'
         },
         border: {
-          DEFAULT: '#E8E2DA',
-          dark: '#2A2723'
+          DEFAULT: '#E6E3DC',
+          dark: '#25252C'
         }
       },
       boxShadow: {

@@ -4,16 +4,16 @@
     <header class="fixed top-4 left-0 right-0 z-50 flex justify-center px-3 sm:px-4 pointer-events-none">
       <nav class="pointer-events-auto w-full max-w-6xl h-14 rounded-full apple-glass px-3.5 sm:px-5 flex items-center justify-between gap-2 apple-spring">
         <!-- Logo -->
-        <NuxtLink to="/" class="flex items-center gap-2 group shrink-0">
-          <div class="w-7 h-7 rounded-full bg-accent/15 dark:bg-accent-dark/20 flex items-center justify-center text-accent dark:text-accent-dark group-hover:scale-110 apple-spring-fast">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
-              <path d="M12 12 2.1 12a10.1 10.1 0 0 0 9.9 10"></path>
+        <NuxtLink to="/" class="flex items-center gap-2.5 group shrink-0">
+          <div class="w-7 h-7 rounded-full border border-border/75 dark:border-border-dark/80 bg-white/80 dark:bg-white/[0.06] flex items-center justify-center text-txt dark:text-txt-dark group-hover:scale-110 apple-spring-fast shadow-xs">
+            <svg width="15" height="15" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <circle cx="14" cy="14" r="11" stroke="currentColor" stroke-width="1.35" stroke-opacity="0.28" />
+              <circle cx="14" cy="14" r="7" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.68" stroke-dasharray="16 8" />
+              <circle cx="14" cy="14" r="2.6" fill="currentColor" />
             </svg>
           </div>
-          <div class="font-sans text-base font-semibold tracking-tight text-txt dark:text-txt-dark flex items-center">
-            <span>Echo</span>
-            <span class="text-accent dark:text-accent-dark font-sans font-bold ml-0.5">Garden</span>
+          <div class="font-sans text-[15px] font-semibold tracking-tight text-txt dark:text-txt-dark flex items-center">
+            <span>Echo</span><span class="font-medium text-txt-secondary dark:text-txt-dark-secondary">Garden</span>
           </div>
         </NuxtLink>
 
@@ -198,7 +198,7 @@
             </NuxtLink>
             <NuxtLink
               to="/register"
-              class="hidden sm:inline-flex px-3.5 py-1.5 rounded-full text-xs font-semibold bg-accent dark:bg-accent-dark text-white hover:opacity-90 active:scale-95 apple-spring-fast shadow-xs"
+              class="hidden sm:inline-flex px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] hover:opacity-90 active:scale-95 apple-spring-fast shadow-xs"
             >
               注册
             </NuxtLink>

@@ -1,7 +1,7 @@
 <template>
   <div class="tonal-card p-7 sm:p-8 flex flex-col justify-between group relative overflow-hidden h-full">
-    <!-- Top Ambient Glow -->
-    <div class="absolute -right-12 -bottom-12 w-44 h-44 bg-accent/10 dark:bg-accent-dark/15 rounded-full blur-2xl group-hover:scale-125 apple-spring pointer-events-none"></div>
+    <!-- Top Ambient Dual Glow -->
+    <div class="absolute -right-12 -bottom-12 w-48 h-48 bg-gradient-to-tr from-[#6366F1]/12 to-[#E07A5F]/12 dark:from-[#818CF8]/15 dark:to-[#E07A5F]/14 rounded-full blur-2xl group-hover:scale-125 apple-spring pointer-events-none"></div>
 
     <div>
       <!-- Status Badge & Avatar Row -->
@@ -12,7 +12,7 @@
             :alt="`${settings.authorName} avatar`"
             class="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover ring-2 ring-accent/25 dark:ring-accent-dark/30 shadow-md group-hover:scale-105 apple-spring-fast"
           />
-          <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-accent dark:bg-accent-dark ring-2 ring-white dark:ring-bg-dark-elevated flex items-center justify-center shadow-xs" aria-hidden="true">
+          <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-bg-dark-elevated flex items-center justify-center shadow-xs" title="在线 · Online" aria-hidden="true">
             <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
           </span>
         </div>
@@ -106,7 +106,7 @@
       <button
         type="button"
         @click="$emit('open-sponsor')"
-        class="px-3.5 py-1.5 rounded-full bg-accent/15 dark:bg-accent-dark/20 hover:bg-accent dark:hover:bg-accent-dark text-accent dark:text-accent-dark hover:text-white dark:hover:text-white text-xs font-semibold apple-spring-fast flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
+        class="px-3.5 py-1.5 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] hover:opacity-90 text-xs font-semibold apple-spring-fast flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>

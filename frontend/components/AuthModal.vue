@@ -70,7 +70,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .auth-dialog {
-  width: min(27.5rem, 100%);
+  width: min(29.5rem, 100%);
 }
 
 .auth-overlay {
@@ -82,10 +82,10 @@ onBeforeUnmount(() => {
   justify-content: center;
   padding: 1rem;
   background:
-    radial-gradient(circle at 50% 18%, rgba(91, 117, 83, 0.18), transparent 34rem),
-    rgba(20, 18, 16, 0.52);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
+    radial-gradient(circle at 50% 18%, rgba(99, 102, 241, 0.14), transparent 36rem),
+    rgba(13, 13, 15, 0.56);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
 }
 
 .auth-modal-fade-enter-active,
@@ -100,8 +100,8 @@ onBeforeUnmount(() => {
 
 @media (max-width: 480px) {
   .auth-dialog {
-  width: min(27.5rem, 100%);
-}
+    width: min(29.5rem, 100%);
+  }
 
 .auth-overlay {
     align-items: flex-end;

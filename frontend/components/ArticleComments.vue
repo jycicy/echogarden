@@ -33,7 +33,7 @@
             <button
               type="button"
               :disabled="submitting || !draft.trim()"
-              class="px-4 py-1.5 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast disabled:opacity-50 cursor-pointer"
+              class="px-4 py-1.5 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast disabled:opacity-50 cursor-pointer"
               @click="submitComment(null)"
             >
               {{ submitting ? '发送中…' : '发表评论' }}
@@ -54,7 +54,7 @@
       </div>
       <button
         type="button"
-        class="px-4 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast shrink-0 cursor-pointer"
+        class="px-4 py-2 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast shrink-0 cursor-pointer"
         @click="openAuthModal('login')"
       >
         登录 / 注册
@@ -164,7 +164,7 @@
               <button
                 type="submit"
                 :disabled="replySubmitting || !replyDraft.trim()"
-                class="px-4 py-2 rounded-xl bg-accent dark:bg-accent-dark text-white text-xs font-semibold disabled:opacity-50 cursor-pointer shrink-0"
+                class="px-4 py-2 rounded-xl bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer shrink-0"
               >
                 {{ replySubmitting ? '发送中…' : '发送' }}
               </button>

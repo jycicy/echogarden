@@ -47,7 +47,7 @@
         v-for="(article, idx) in filteredArticles"
         :key="article.id"
         :to="`/article/${article.slug}`"
-        class="group block py-6 border-b border-border/50 dark:border-border-dark/50 hover:bg-bg-elevated/20 dark:hover:bg-bg-dark-elevated/20 rounded-xl px-4 -mx-4 transition-premium animate-fade-in-up"
+        class="group block py-6 border border-transparent border-b-border/50 dark:border-b-border-dark/50 hover:bg-white/75 dark:hover:bg-white/[0.04] hover:border-border/80 dark:hover:border-border-dark/80 rounded-2xl px-5 -mx-5 transition-premium animate-fade-in-up"
         :style="{ animationDelay: `${idx * 0.05}s` }"
       >
         <div class="flex items-start justify-between gap-6">

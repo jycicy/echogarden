@@ -1,8 +1,8 @@
 <template>
   <div class="article-page bg-transparent text-txt dark:text-txt-dark min-h-screen transition-colors duration-300 relative">
-    <!-- Apple / Medium Reading Progress Line -->
+    <!-- Minimalist Reading Progress Line -->
     <div
-      class="fixed top-0 left-0 h-[3px] bg-accent dark:bg-accent-dark z-[100] transition-all duration-150 ease-out"
+      class="fixed top-0 left-0 h-[2px] bg-[#141413] dark:bg-[#F4F3EF] z-[100] transition-all duration-150 ease-out"
       :style="{ width: `${readingProgress}%` }"
     ></div>
 
@@ -39,7 +39,7 @@
             class="block px-3 py-2 text-xs rounded-xl apple-spring-fast leading-snug border border-transparent hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
             :class="[
               a.slug === route.params.slug
-                ? 'text-accent dark:text-accent-dark bg-accent/10 dark:bg-accent-dark/15 font-semibold'
+                ? 'bg-black/[0.05] dark:bg-white/[0.08] text-txt dark:text-txt-dark font-semibold'
                 : 'text-txt-secondary dark:text-txt-dark-secondary'
             ]"
           >
@@ -49,11 +49,11 @@
       </div>
     </aside>
 
-    <!-- Drawer toggle: quiet, fixed, does not shove reading column -->
+    <!-- Drawer toggle: quiet frosted-glass pill -->
     <button
       v-show="!drawerOpen"
       @click="drawerOpen = true"
-      class="fixed z-40 left-3 sm:left-4 top-[5.25rem] w-8 h-8 rounded-full flex items-center justify-center text-txt-muted/70 dark:text-txt-dark-muted/70 hover:text-txt-secondary dark:hover:text-txt-dark-secondary hover:bg-black/[0.04] dark:hover:bg-white/[0.06] apple-spring-fast cursor-pointer"
+      class="fixed z-40 left-3 sm:left-5 top-[5.25rem] w-9 h-9 rounded-full apple-glass flex items-center justify-center text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark hover:scale-105 apple-spring-fast cursor-pointer"
       aria-label="打开文章目录"
     >
       <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -69,13 +69,25 @@
       ]"
     >
 
-      <!-- Article header: left-aligned with body measure -->
-      <header class="max-w-[680px] mx-auto px-6 pt-14 sm:pt-16 pb-8 animate-fade-in-up">
+      <!-- Article header: editorial measure -->
+      <header class="max-w-[720px] mx-auto px-6 pt-12 sm:pt-14 pb-7 border-b border-border/50 dark:border-border-dark/50 mb-8 animate-fade-in-up">
+        <div class="mb-5">
+          <NuxtLink
+            to="/articles"
+            class="inline-flex items-center gap-1.5 text-xs font-medium text-txt-muted dark:text-txt-dark-muted hover:text-txt dark:hover:text-txt-dark transition-colors"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+            <span>返回文章列表</span>
+          </NuxtLink>
+        </div>
+
         <div v-if="article">
-          <h1 class="font-sans text-3xl md:text-4xl font-bold leading-[1.2] mb-4 text-txt dark:text-txt-dark tracking-tight">
+          <h1 class="font-sans text-3xl sm:text-[2.35rem] font-bold leading-[1.26] mb-4 text-txt dark:text-txt-dark tracking-[-0.025em]">
             {{ article.title }}
           </h1>
-          <div class="flex items-center gap-2.5 text-[13px] text-txt-muted dark:text-txt-dark-muted flex-wrap mb-3">
+          <div class="flex items-center gap-2.5 text-[13px] font-mono text-txt-muted dark:text-txt-dark-muted flex-wrap mb-4">
             <time>{{ formatDate(article.publishedAt || article.createdAt) }}</time>
             <span aria-hidden="true">·</span>
             <span>{{ article.viewCount || 0 }} 阅读</span>
@@ -84,11 +96,11 @@
               <span>约 {{ article.readingTime }} 分钟</span>
             </template>
           </div>
-          <div class="flex flex-wrap gap-x-3 gap-y-1" v-if="article.tags?.length">
+          <div class="flex flex-wrap gap-2" v-if="article.tags?.length">
             <span
               v-for="tag in article.tags"
               :key="tag"
-              class="text-[12px] text-txt-muted dark:text-txt-dark-muted"
+              class="px-2.5 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] text-[11px] font-mono text-txt-secondary dark:text-txt-dark-secondary"
             >
               #{{ tag }}
             </span>
@@ -108,43 +120,58 @@
         </div>
       </header>
 
-      <!-- Article content: no elevated card, text on page -->
-      <div class="max-w-[680px] mx-auto px-6 pb-8">
+      <!-- Article content: editorial measure -->
+      <div class="max-w-[720px] mx-auto px-6 pb-8">
         <article>
           <div v-if="article" class="animate-fade-in-up">
             <NotionRenderer v-if="article.contentJson" :blocks="parsedBlocks" @headings="headings = $event" />
             <MarkdownRenderer v-else :content="article.content || ''" @headings="headings = $event" />
 
-            <!-- Quiet post-article actions -->
-            <div class="mt-14 pt-8 border-t border-border/40 dark:border-border-dark/40">
-              <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-txt-muted dark:text-txt-dark-muted">
+            <!-- Tactile post-article action bar -->
+            <div class="mt-14 pt-8 border-t border-border/50 dark:border-border-dark/50">
+              <div class="flex flex-wrap items-center gap-2.5">
                 <button
+                  type="button"
                   @click="showAiChat = true"
-                  class="hover:text-accent dark:hover:text-accent-dark transition-colors cursor-pointer"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-border/80 dark:border-border-dark/80 bg-bg-elevated/80 dark:bg-bg-dark-elevated/80 hover:border-txt/30 dark:hover:border-txt-dark/30 text-xs font-medium text-txt dark:text-txt-dark apple-spring-fast cursor-pointer"
                 >
-                  问 AI
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                  <span>问 AI</span>
                 </button>
-                <span aria-hidden="true">·</span>
                 <button
+                  type="button"
                   @click="openSponsor"
-                  class="hover:text-accent dark:hover:text-accent-dark transition-colors cursor-pointer"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-border/80 dark:border-border-dark/80 bg-bg-elevated/80 dark:bg-bg-dark-elevated/80 hover:border-txt/30 dark:hover:border-txt-dark/30 text-xs font-medium text-txt dark:text-txt-dark apple-spring-fast cursor-pointer"
                 >
-                  投喂咖啡
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                    <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+                    <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+                  </svg>
+                  <span>投喂咖啡</span>
                 </button>
-                <span aria-hidden="true">·</span>
                 <button
+                  type="button"
                   @click="copyArticleLink"
-                  class="hover:text-accent dark:hover:text-accent-dark transition-colors cursor-pointer"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-border/80 dark:border-border-dark/80 bg-bg-elevated/80 dark:bg-bg-dark-elevated/80 hover:border-txt/30 dark:hover:border-txt-dark/30 text-xs font-medium text-txt dark:text-txt-dark apple-spring-fast cursor-pointer"
                 >
-                  {{ copiedLink ? '已复制链接' : '分享' }}
+                  <svg v-if="copiedLink" class="w-3.5 h-3.5 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  <svg v-else class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                  </svg>
+                  <span :class="copiedLink ? 'text-emerald-600 dark:text-emerald-400' : ''">{{ copiedLink ? '已复制链接' : '分享' }}</span>
                 </button>
               </div>
-              <p class="mt-6 text-[12px] leading-relaxed text-txt-muted/80 dark:text-txt-dark-muted/80">
+              <p class="mt-6 text-[12px] leading-relaxed text-txt-muted/85 dark:text-txt-dark-muted/85 font-mono">
                 <a
                   href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="hover:text-accent dark:hover:text-accent-dark transition-colors"
+                  class="hover:text-txt dark:hover:text-txt-dark transition-colors"
                 >CC BY-NC-SA 4.0</a>
                 · Jiang · {{ formatDate(article.createdAt) }}
               </p>
@@ -173,7 +200,7 @@
               <button
                 type="button"
                 @click="loadArticle(route.params.slug)"
-                class="px-5 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast cursor-pointer"
+                class="px-5 py-2 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast cursor-pointer"
               >
                 重试
               </button>
@@ -193,12 +220,12 @@
         </article>
 
         <!-- Previous / Next -->
-        <div v-if="article && allArticles.length > 1" class="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div v-if="article && allArticles.length > 1" class="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <!-- Previous Article Card -->
           <NuxtLink
             v-if="prevArticle"
             :to="`/article/${prevArticle.slug}`"
-            class="group p-4 rounded-xl border border-border/40 dark:border-border-dark/40 hover:border-border/70 dark:hover:border-border-dark/70 apple-spring-fast flex flex-col justify-between"
+            class="group p-5 rounded-2xl border border-border/60 dark:border-border-dark/60 bg-bg-elevated/70 dark:bg-bg-dark-elevated/60 hover:border-txt/25 dark:hover:border-txt-dark/25 apple-spring-fast flex flex-col justify-between"
           >
             <div class="flex items-center gap-1.5 text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted uppercase tracking-wider mb-2">
               <svg class="w-3.5 h-3.5 group-hover:-translate-x-1 apple-spring-fast" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
@@ -213,9 +240,9 @@
           </NuxtLink>
           <div
             v-else
-            class="p-4 rounded-xl border border-dashed border-border/40 dark:border-border-dark/40 flex flex-col justify-center items-start text-txt-muted dark:text-txt-dark-muted text-xs"
+            class="p-5 rounded-2xl border border-dashed border-border/60 dark:border-border-dark/60 bg-bg-elevated/40 dark:bg-bg-dark-elevated/30 flex flex-col justify-center items-start text-txt-muted dark:text-txt-dark-muted text-xs"
           >
-            <span class="font-mono text-[11px] uppercase tracking-wider mb-1 flex items-center gap-1.5 text-accent dark:text-accent-dark">
+            <span class="font-mono text-[11px] uppercase tracking-wider mb-1 flex items-center gap-1.5 text-txt-secondary dark:text-txt-dark-secondary">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>
               <span>ORIGIN · 起点</span>
             </span>
@@ -226,7 +253,7 @@
           <NuxtLink
             v-if="nextArticle"
             :to="`/article/${nextArticle.slug}`"
-            class="group p-4 rounded-xl border border-border/40 dark:border-border-dark/40 hover:border-border/70 dark:hover:border-border-dark/70 apple-spring-fast flex flex-col justify-between text-right"
+            class="group p-5 rounded-2xl border border-border/60 dark:border-border-dark/60 bg-bg-elevated/70 dark:bg-bg-dark-elevated/60 hover:border-txt/25 dark:hover:border-txt-dark/25 apple-spring-fast flex flex-col justify-between text-right"
           >
             <div class="flex items-center justify-end gap-1.5 text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted uppercase tracking-wider mb-2">
               <span>NEXT · 下一篇</span>
@@ -242,7 +269,7 @@
           <NuxtLink
             v-else
             to="/"
-            class="group p-5 rounded-2xl border border-dashed border-border/60 dark:border-border-dark/60 hover:border-accent/40 dark:hover:border-accent-dark/40 bg-white/40 dark:bg-white/[0.01] flex flex-col justify-center items-end text-txt-secondary dark:text-txt-dark-secondary hover:text-accent dark:hover:text-accent-dark apple-spring-fast text-xs"
+            class="group p-5 rounded-2xl border border-dashed border-border/60 dark:border-border-dark/60 hover:border-txt/25 dark:hover:border-txt-dark/25 bg-bg-elevated/40 dark:bg-bg-dark-elevated/30 flex flex-col justify-center items-end text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark apple-spring-fast text-xs"
           >
             <span class="font-mono text-[11px] uppercase tracking-wider mb-1 flex items-center gap-1.5">
               <span>EXPLORE · 探索</span>
@@ -253,21 +280,26 @@
         </div>
       </div>
 
-      <!-- TOC: quiet right rail -->
+      <!-- TOC: Apple / Linear Docs style right rail -->
       <aside
-        class="hidden lg:block fixed right-0 top-20 w-48 overflow-y-auto h-[calc(100vh-80px-80px)]"
+        class="hidden lg:block fixed right-0 top-20 w-52 overflow-y-auto h-[calc(100vh-80px-80px)]"
         v-if="headings.length > 0"
       >
         <div class="p-3 pt-10 pr-5">
-          <p class="text-[11px] mb-3 text-txt-muted/70 dark:text-txt-dark-muted/70 pl-2">目录</p>
-          <nav class="flex flex-col gap-0.5">
+          <p class="text-[11px] font-mono uppercase tracking-wider mb-3 text-txt-muted/75 dark:text-txt-dark-muted/75 pl-3">目录</p>
+          <nav class="flex flex-col gap-0.5 border-l border-border/60 dark:border-border-dark/60">
             <a
               v-for="h in headings"
               :key="h.id"
               :href="'#' + h.id"
-              :class="['toc-item text-[12px] leading-snug py-1 transition-colors duration-200', activeHeading === h.id ? 'text-accent dark:text-accent-dark' : 'text-txt-muted/80 dark:text-txt-dark-muted/80 hover:text-txt-secondary dark:hover:text-txt-dark-secondary']"
+              :class="[
+                'toc-item text-[12px] leading-snug py-1 transition-colors duration-200',
+                activeHeading === h.id
+                  ? 'border-l-2 border-[#141413] dark:border-[#F4F3EF] -ml-[1px] text-txt dark:text-txt-dark font-semibold'
+                  : 'text-txt-muted/85 dark:text-txt-dark-muted/85 hover:text-txt-secondary dark:hover:text-txt-dark-secondary'
+              ]"
               :style="{
-                paddingLeft: h.level === 3 ? '1.25rem' : '0.5rem'
+                paddingLeft: h.level === 3 ? '1.35rem' : '0.75rem'
               }"
               @click.prevent="scrollToHeading(h.id)"
             >
@@ -280,7 +312,7 @@
 
     <!-- Quiet article footer -->
     <footer class="mt-16 border-t border-border/30 dark:border-border-dark/30">
-      <div class="max-w-[680px] mx-auto px-6 py-8 flex items-center justify-between gap-4 text-[12px] text-txt-muted/80 dark:text-txt-dark-muted/80">
+      <div class="max-w-[720px] mx-auto px-6 py-8 flex items-center justify-between gap-4 text-[12px] text-txt-muted/80 dark:text-txt-dark-muted/80">
         <span class="font-sans">EchoGarden</span>
         <span>© {{ new Date().getFullYear() }}</span>
       </div>
@@ -290,7 +322,7 @@
     <button
       v-show="showBackTop"
       @click="scrollToTop"
-      class="fixed bottom-6 left-6 w-10 h-10 rounded-xl border flex items-center justify-center shadow-md transition-premium hover:scale-105 active:scale-95 bg-bg-elevated dark:bg-bg-dark-elevated border-border dark:border-border-dark text-txt dark:text-txt-dark cursor-pointer z-30"
+      class="fixed bottom-6 left-6 w-10 h-10 rounded-full apple-glass flex items-center justify-center transition-premium hover:scale-105 active:scale-95 text-txt dark:text-txt-dark cursor-pointer z-30"
       aria-label="Back to top"
     >
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -303,7 +335,7 @@
       v-if="!showAiChat && article"
       type="button"
       aria-label="打开 AI 精读助手"
-      class="fixed bottom-6 right-6 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer shadow-md transition-premium hover:scale-105 active:scale-95 bg-accent dark:bg-accent-dark text-white border-transparent z-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+      class="fixed bottom-6 right-6 w-11 h-11 rounded-full flex items-center justify-center cursor-pointer shadow-md transition-premium hover:scale-105 active:scale-95 bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] border-transparent z-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-txt/40 focus-visible:ring-offset-2"
       @click="showAiChat = true"
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -370,7 +402,7 @@
           <!-- User message bubble -->
           <div
             v-if="msg.role === 'user'"
-            class="max-w-[85%] px-4 py-2.5 rounded-2xl text-xs leading-relaxed shadow-sm bg-accent dark:bg-accent-dark text-white rounded-br-sm"
+            class="max-w-[85%] px-4 py-2.5 rounded-2xl text-xs leading-relaxed shadow-sm bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] rounded-br-sm"
           >
             <div v-html="renderMarkdown(msg.text)"></div>
           </div>
@@ -408,7 +440,7 @@
             v-if="!aiTyping"
             @click="handleAiSend"
             :disabled="!aiInput.trim()"
-            class="w-10 h-10 rounded-xl bg-accent dark:bg-accent-dark hover:opacity-90 active:scale-95 text-white flex items-center justify-center transition-premium shadow-md disabled:bg-border/60 dark:disabled:bg-border-dark/60 disabled:text-txt-muted/50 disabled:shadow-none cursor-pointer"
+            class="w-10 h-10 rounded-xl bg-[#141413] dark:bg-[#F4F3EF] hover:opacity-90 active:scale-95 text-[#FAF9F7] dark:text-[#111113] flex items-center justify-center transition-premium shadow-md disabled:bg-border/60 dark:disabled:bg-border-dark/60 disabled:text-txt-muted/50 disabled:shadow-none cursor-pointer"
             aria-label="Send"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="transform -rotate-45 translate-x-[1px] -translate-y-[1px]">

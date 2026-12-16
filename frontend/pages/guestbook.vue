@@ -4,8 +4,8 @@
     <header class="mb-8 animate-fade-in-up">
       <div class="flex items-center justify-between gap-4">
         <div class="min-w-0">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium mb-3 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium mb-3 bg-accent/10 dark:bg-accent-dark/15 text-accent dark:text-accent-dark border border-accent/20 dark:border-accent-dark/25">
+            <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark"></span>
             <span>GUESTBOOK · 留言墙</span>
           </div>
           <h1 class="font-sans text-3.5xl font-bold text-txt dark:text-txt-dark">留言板</h1>
@@ -43,7 +43,7 @@
           <button
             type="submit"
             :disabled="submitting || !newContent.trim()"
-            class="px-5 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast shadow-sm disabled:opacity-50 cursor-pointer"
+            class="px-5 py-2 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast shadow-sm disabled:opacity-50 cursor-pointer"
           >
             {{ submitting ? '发送中...' : '贴上留言' }}
           </button>
@@ -59,7 +59,7 @@
       <button
         type="button"
         @click="openAuthModal('login')"
-        class="px-5 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast shadow-sm shrink-0 cursor-pointer"
+        class="px-5 py-2 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast shadow-sm shrink-0 cursor-pointer"
       >
         登录 / 注册
       </button>
@@ -162,7 +162,7 @@
               :placeholder="`回复 ${msg.authorName}...`"
               class="flex-1 min-w-0 px-3.5 py-2 rounded-xl text-xs bg-bg dark:bg-bg-dark border border-border/80 dark:border-border-dark/80 outline-none focus:border-accent"
             />
-            <button type="submit" :disabled="replySubmitting || !replyContent.trim()" class="px-4 py-2 rounded-xl bg-accent dark:bg-accent-dark text-white text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">
+            <button type="submit" :disabled="replySubmitting || !replyContent.trim()" class="px-4 py-2 rounded-xl bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">
               {{ replySubmitting ? '发送中…' : '发送' }}
             </button>
           </form>

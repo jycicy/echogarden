@@ -5,15 +5,22 @@
         <MermaidDiagram :code="seg.code" />
       </ClientOnly>
 
-      <div v-else-if="seg.type === 'code'" class="my-6 border border-border dark:border-border-dark rounded-xl overflow-hidden shadow-sm">
-        <div class="flex items-center justify-between px-4 py-2 bg-accent-light/30 dark:bg-white/[0.03] border-b border-border dark:border-border-dark">
-          <span class="text-[10px] text-txt-muted dark:text-txt-dark-muted uppercase font-mono tracking-wider select-none font-semibold">
-            {{ seg.lang || 'text' }}
-          </span>
+      <div v-else-if="seg.type === 'code'" class="my-7 rounded-2xl border border-black/[0.09] dark:border-white/[0.11] bg-[#FFFFFF] dark:bg-[#111115] overflow-hidden shadow-[0_6px_24px_-10px_rgba(20,20,19,0.09)] dark:shadow-[0_14px_36px_-12px_rgba(0,0,0,0.65)]">
+        <div class="flex items-center justify-between px-4 py-2.5 bg-[#F3F2EE] dark:bg-[#18181E] border-b border-black/[0.07] dark:border-white/[0.08]">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center gap-1.5" aria-hidden="true">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#E06C65]/75 dark:bg-[#E06C65]/65"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-[#E5B85C]/75 dark:bg-[#E5B85C]/65"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-[#68B67A]/75 dark:bg-[#68B67A]/65"></span>
+            </span>
+            <span class="px-2 py-0.5 rounded-md bg-black/[0.05] dark:bg-white/[0.08] text-[10px] text-txt-secondary dark:text-txt-dark-secondary uppercase font-mono tracking-wider select-none font-semibold">
+              {{ seg.lang || 'text' }}
+            </span>
+          </div>
           <button
             type="button"
             @click="copyCode(idx, seg.code)"
-            class="text-xs text-txt-muted dark:text-txt-dark-muted hover:text-accent dark:hover:text-accent-dark transition-colors flex items-center gap-1.5 focus:outline-none cursor-pointer"
+            class="px-2.5 py-1 rounded-lg border border-transparent hover:border-black/10 dark:hover:border-white/10 hover:bg-white/80 dark:hover:bg-white/[0.06] text-xs text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark transition-all flex items-center gap-1.5 focus:outline-none cursor-pointer"
             title="复制代码"
           >
             <template v-if="copiedIndex === idx">
@@ -26,7 +33,7 @@
             </template>
           </button>
         </div>
-        <pre class="bg-bg-elevated dark:bg-bg-dark-elevated p-4 overflow-x-auto text-[13px] font-mono leading-relaxed !mb-0 !border-0 !rounded-none"><code class="text-txt dark:text-txt-dark">{{ seg.code }}</code></pre>
+        <pre class="code-scroll bg-transparent p-5 pb-4 overflow-x-auto text-[13.5px] font-mono leading-[1.7] !mb-0 !border-0 !rounded-none"><code class="text-txt dark:text-txt-dark">{{ seg.code }}</code></pre>
       </div>
 
       <div
@@ -111,6 +118,7 @@ const parsed = computed(() => {
       return `<div class="my-4 overflow-x-auto py-2 flex justify-center">${renderMathString(expr.trim(), true)}</div>`
     })
     html = renderInlineMath(html)
+    html = html.replace(/<table(\b[^>]*)>([\s\S]*?)<\/table>/g, '<div class="prose-table-wrap"><table$1>$2</table></div>')
     segments.push({ type: 'html', html })
     htmlChunkTokens = []
   }

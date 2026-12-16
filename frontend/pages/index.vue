@@ -4,8 +4,8 @@
          FIRST SCREEN: Looping Orbital Animation + Hero Greeting
          ========================================================= -->
     <section class="min-h-[calc(82dvh-6rem)] max-w-5xl mx-auto px-6 flex flex-col items-center justify-center relative py-10 sm:py-12">
-      <!-- Ambient Background Glow -->
-      <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(560px,92vw)] h-[320px] bg-gradient-to-tr from-accent/15 via-accent/5 to-transparent dark:from-accent-dark/15 dark:via-accent-dark/5 dark:to-transparent rounded-full blur-3xl -z-10 pointer-events-none"></div>
+      <!-- Ambient Tri-Tone Luminous Glow -->
+      <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(620px,94vw)] h-[320px] bg-gradient-to-tr from-[#E07A5F]/14 via-[#6366F1]/12 to-[#38BDF8]/12 dark:from-[#E07A5F]/14 dark:via-[#818CF8]/14 dark:to-[#38BDF8]/10 rounded-full blur-3xl -z-10 pointer-events-none"></div>
 
       <div class="w-full max-w-3xl mx-auto flex flex-col items-center text-center animate-fade-in-up">
         <!-- Looping Orbital Echo Animation -->
@@ -14,16 +14,15 @@
         </div>
 
         <!-- Primary Greeting -->
-        <h1 class="font-sans text-3xl sm:text-4xl md:text-[2.85rem] font-semibold leading-[1.22] text-txt dark:text-txt-dark tracking-tight mb-4">
+        <h1 class="font-sans text-3xl sm:text-4xl md:text-[2.85rem] font-semibold leading-[1.4] text-txt dark:text-txt-dark tracking-tight mb-5">
           Hello! 欢迎来到
-          <span class="text-accent dark:text-accent-dark relative inline-block mx-1">
+          <span class="inline-block py-2 -my-1 leading-[1.45] mx-1 font-bold bg-gradient-to-r from-[#E07A5F] via-[#6366F1] to-[#38BDF8] dark:from-[#F09A80] dark:via-[#818CF8] dark:to-[#38BDF8] bg-clip-text text-transparent">
             Jycicy の Blog.
-            <span class="absolute bottom-1 left-0 w-full h-[6px] bg-accent/20 dark:bg-accent-dark/25 -z-10 rounded-full"></span>
           </span>
         </h1>
 
         <!-- Dynamic Looping Subtitle -->
-        <div class="min-h-[3.25rem] sm:min-h-7 flex items-center justify-center mb-8 px-1" @mouseenter="phrasePaused = true" @mouseleave="phrasePaused = false" @focusin="phrasePaused = true" @focusout="phrasePaused = false">
+        <div class="min-h-[3.25rem] sm:min-h-7 flex items-center justify-center mb-7 px-1" @mouseenter="phrasePaused = true" @mouseleave="phrasePaused = false" @focusin="phrasePaused = true" @focusout="phrasePaused = false">
           <Transition name="phrase-slide" mode="out-in">
             <p
               :key="activePhraseIndex"
@@ -32,6 +31,23 @@
               {{ phrases[activePhraseIndex] }}
             </p>
           </Transition>
+        </div>
+
+        <!-- Hero Action Pills -->
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <NuxtLink
+            to="/articles"
+            class="px-5 py-2.5 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs sm:text-sm font-semibold hover:opacity-90 active:scale-[0.98] apple-spring-fast shadow-sm inline-flex items-center gap-1.5"
+          >
+            <span>探索全部文章</span>
+            <span aria-hidden="true">→</span>
+          </NuxtLink>
+          <NuxtLink
+            to="/guestbook"
+            class="px-5 py-2.5 rounded-full apple-glass text-xs sm:text-sm font-medium text-txt dark:text-txt-dark hover:border-txt/25 dark:hover:border-txt-dark/25 active:scale-[0.98] apple-spring-fast"
+          >
+            去留言板坐坐
+          </NuxtLink>
         </div>
 
       </div>
@@ -211,12 +227,12 @@
       <!-- =========================================================
            MARQUEE RIBBON: Tech Stack & Interests (Hover to pause)
            ========================================================= -->
-      <div v-scroll-reveal class="tonal-card py-5 px-2 overflow-hidden marquee-wrap space-y-3">
+      <div v-scroll-reveal class="tonal-card py-5 px-2 overflow-hidden marquee-wrap marquee-fade space-y-3">
         <div class="animate-marquee gap-3" aria-hidden="true">
           <span
             v-for="(item, idx) in [...techTrack, ...techTrack]"
             :key="`t1-${idx}`"
-            class="px-4 py-1.5 rounded-full text-xs font-mono border border-border/60 dark:border-border-dark/60 bg-bg/70 dark:bg-bg-dark/60 text-txt-secondary dark:text-txt-dark-secondary whitespace-nowrap"
+            class="px-4 py-1.5 rounded-full text-xs font-mono border border-border/70 dark:border-border-dark/70 bg-bg/80 dark:bg-bg-dark/70 text-txt-secondary dark:text-txt-dark-secondary whitespace-nowrap"
           >
             {{ item }}
           </span>
@@ -225,7 +241,7 @@
           <span
             v-for="(item, idx) in [...interestTrack, ...interestTrack]"
             :key="`t2-${idx}`"
-            class="px-4 py-1.5 rounded-full text-xs font-sans border border-accent/20 dark:border-accent-dark/20 bg-accent/5 dark:bg-accent-dark/10 text-accent dark:text-accent-dark whitespace-nowrap"
+            class="px-4 py-1.5 rounded-full text-xs font-sans border border-accent/20 dark:border-accent-dark/25 bg-accent/[0.06] dark:bg-accent-dark/10 text-accent dark:text-accent-dark whitespace-nowrap"
           >
             {{ item }}
           </span>
@@ -420,9 +436,9 @@ const dashboardCards = computed(() => {
       desc: '碎碎念与日常回声',
       countText: countFor(stats.value.momentCount, '条'),
       ratio: ratioFor(stats.value.momentCount || 0),
-      iconBgClass: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
-      glowClass: 'bg-emerald-500/20',
-      barClass: 'bg-emerald-500'
+      iconBgClass: 'bg-rose-500/12 text-rose-600 dark:text-rose-400',
+      glowClass: 'bg-rose-500/20',
+      barClass: 'bg-rose-500'
     }
   ]
 })

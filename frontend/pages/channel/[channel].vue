@@ -19,7 +19,7 @@
         <NuxtLink
           v-if="isAdmin"
           to="/admin/editor/new"
-          class="px-4 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 apple-spring-fast shadow-sm self-start sm:self-auto"
+          class="px-4 py-2 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 apple-spring-fast shadow-sm self-start sm:self-auto"
         >
           + 在此频道写文章
         </NuxtLink>
@@ -112,7 +112,7 @@
       <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mb-5">
         {{ searchQuery || selectedTag ? '尝试清空筛选条件看看其他文章' : '暂无已发布文章，去后台写第一篇吧' }}
       </p>
-      <NuxtLink v-if="isAdmin" to="/admin/editor/new" class="inline-flex px-5 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold">
+      <NuxtLink v-if="isAdmin" to="/admin/editor/new" class="inline-flex px-5 py-2 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 apple-spring-fast">
         前往写作台
       </NuxtLink>
     </div>

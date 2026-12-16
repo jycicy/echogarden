@@ -1,7 +1,9 @@
 <template>
-  <div class="min-h-screen bg-transparent text-txt dark:text-txt-dark font-sans transition-colors duration-300 flex flex-col relative selection:bg-accent/20 selection:text-accent dark:selection:text-accent-dark">
-    <!-- Ambient Background Light Orb (Google / Apple Style Subtle Glow) -->
-    <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] max-w-[100vw] h-[320px] bg-gradient-to-b from-accent/10 via-accent/5 to-transparent dark:from-accent-dark/8 dark:via-accent-dark/3 dark:to-transparent blur-3xl pointer-events-none -z-10"></div>
+  <div class="min-h-screen bg-transparent text-txt dark:text-txt-dark font-sans transition-colors duration-300 flex flex-col relative">
+    <!-- Ambient Tri-Tone Luminous Halo (Apple / Claude / Muse Aesthetic) -->
+    <div class="fixed inset-x-0 top-0 h-[420px] overflow-hidden pointer-events-none -z-10" aria-hidden="true">
+      <div class="absolute -top-28 left-1/2 -translate-x-1/2 w-[920px] max-w-[120vw] h-[340px] rounded-full bg-gradient-to-r from-[#E07A5F]/10 via-[#6366F1]/11 to-[#38BDF8]/10 dark:from-[#E07A5F]/10 dark:via-[#818CF8]/12 dark:to-[#38BDF8]/8 blur-3xl"></div>
+    </div>
 
     <AppNavbar @open-sponsor="openSponsor" />
 
@@ -15,12 +17,14 @@
       <div class="max-w-5xl mx-auto px-6">
         <div class="flex flex-col md:flex-row items-center justify-between gap-6">
           <div class="flex items-center gap-2">
-            <div class="w-6 h-6 rounded-full bg-accent/15 dark:bg-accent-dark/20 flex items-center justify-center text-accent dark:text-accent-dark">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 2a10 10 0 1 0 10 10H12V2z"></path>
+            <div class="w-6 h-6 rounded-full border border-border/80 dark:border-border-dark/80 bg-white/75 dark:bg-white/[0.06] flex items-center justify-center text-txt dark:text-txt-dark">
+              <svg width="13" height="13" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                <circle cx="14" cy="14" r="11" stroke="currentColor" stroke-width="1.35" stroke-opacity="0.28" />
+                <circle cx="14" cy="14" r="7" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.65" stroke-dasharray="16 8" />
+                <circle cx="14" cy="14" r="2.6" fill="currentColor" />
               </svg>
             </div>
-            <span class="font-sans text-sm font-semibold text-txt dark:text-txt-dark">EchoGarden</span>
+            <span class="font-sans text-sm font-semibold tracking-tight text-txt dark:text-txt-dark">EchoGarden</span>
           </div>
 
           <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-txt-secondary dark:text-txt-dark-secondary">

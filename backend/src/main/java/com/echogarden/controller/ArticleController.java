@@ -2,9 +2,11 @@ package com.echogarden.controller;
 
 import com.echogarden.dto.ArticleDetailDTO;
 import com.echogarden.dto.ArticleNavDTO;
+import com.echogarden.security.AdminAuthInterceptor;
 import com.echogarden.service.ArticleService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -60,10 +62,29 @@ public class ArticleController {
     @RequestMapping(value = "/{slug}", method = {RequestMethod.GET, RequestMethod.HEAD})
     public ResponseEntity<ArticleDetailDTO> getBySlug(@PathVariable String slug, HttpServletRequest request) {
         boolean countView = HttpMethod.GET.matches(request.getMethod());
-        ArticleDetailDTO article = articleService.getPublishedBySlug(slug, countView);
+        Long userId = currentUserId(request);
+        ArticleDetailDTO article = articleService.getPublishedBySlug(slug, countView, userId);
         if (article == null) {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(article);
+    }
+
+    /**
+     * 文章点赞 / 取消点赞（需登录）
+     */
+    @PostMapping("/{slug}/like")
+    public ResponseEntity<Object> toggleLike(@PathVariable String slug, HttpServletRequest request) {
+        Long userId = currentUserId(request);
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "请先登录后点赞"));
+        }
+        return ResponseEntity.ok(articleService.toggleLike(slug, userId));
+    }
+
+    private Long currentUserId(HttpServletRequest request) {
+        Object value = request.getAttribute(AdminAuthInterceptor.ATTR_ADMIN_USER_ID);
+        return value instanceof Long id ? id : null;
     }
 }

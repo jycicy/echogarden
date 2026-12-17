@@ -1,9 +1,7 @@
 <template>
   <div class="min-h-screen bg-transparent text-txt dark:text-txt-dark font-sans transition-colors duration-300 flex flex-col relative">
-    <!-- Ambient Tri-Tone Luminous Halo (Apple / Claude / Muse Aesthetic) -->
-    <div class="fixed inset-x-0 top-0 h-[420px] overflow-hidden pointer-events-none -z-10" aria-hidden="true">
-      <div class="absolute -top-28 left-1/2 -translate-x-1/2 w-[920px] max-w-[120vw] h-[340px] rounded-full bg-gradient-to-r from-[#E07A5F]/10 via-[#6366F1]/11 to-[#38BDF8]/10 dark:from-[#E07A5F]/10 dark:via-[#818CF8]/12 dark:to-[#38BDF8]/8 blur-3xl"></div>
-    </div>
+    <!-- Interactive Echo Dot-Field & Drifting Light Wash Backdrop -->
+    <AmbientBackground variant="default" />
 
     <AppNavbar @open-sponsor="openSponsor" />
 
@@ -28,7 +26,6 @@
           </div>
 
           <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-txt-secondary dark:text-txt-dark-secondary">
-            <NuxtLink to="/articles" class="hover:text-accent dark:hover:text-accent-dark transition-colors">全部文章</NuxtLink>
             <NuxtLink to="/channel/dev" class="hover:text-accent dark:hover:text-accent-dark transition-colors">开发调优</NuxtLink>
             <NuxtLink to="/channel/algo" class="hover:text-accent dark:hover:text-accent-dark transition-colors">算法</NuxtLink>
             <NuxtLink to="/acg" class="hover:text-accent dark:hover:text-accent-dark transition-colors">二次元</NuxtLink>

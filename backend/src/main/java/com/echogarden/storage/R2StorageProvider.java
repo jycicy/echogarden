@@ -47,6 +47,7 @@ public class R2StorageProvider implements MediaStorageProvider {
                 .httpClient(UrlConnectionHttpClient.create())
                 .serviceConfiguration(S3Configuration.builder()
                         .pathStyleAccessEnabled(true)
+                        .chunkedEncodingEnabled(false)
                         .build())
                 .build();
         log.info("R2 storage enabled: bucket={}, publicBaseUrl={}", bucket, this.publicBaseUrl);
@@ -70,7 +71,7 @@ public class R2StorageProvider implements MediaStorageProvider {
                             .build(),
                     RequestBody.fromBytes(data));
         } catch (Exception e) {
-            throw new RuntimeException("上传图片到 R2 失败: " + e.getMessage(), e);
+            throw new IllegalStateException("上传图片到 R2 失败: " + e.getMessage(), e);
         }
         log.info("Stored R2 media asset: {} ({} bytes)", fileKey, data.length);
         return new StoredObject(fileKey, urlFor(fileKey), data.length);

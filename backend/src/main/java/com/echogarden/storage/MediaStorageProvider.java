@@ -18,6 +18,11 @@ public interface MediaStorageProvider {
     /** 公开访问 URL 前缀（本地为 /api/images/，R2 为公开域名） */
     String publicBaseUrl();
 
+    /** 从 R2 回退到本地存储时的原因说明（正常启用 R2 或显式本地模式时为 null） */
+    default String fallbackReason() {
+        return null;
+    }
+
     record StoredObject(String fileKey, String url, long sizeBytes) {
     }
 }

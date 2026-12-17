@@ -185,35 +185,84 @@
     <div v-else class="tonal-card p-10 sm:p-14 text-center">
       <p class="font-sans text-lg text-txt-secondary dark:text-txt-dark-secondary">还没有留言，来抢个沙发吧！</p>
     </div>
+
+    <!-- Pagination -->
+    <PaginationBar
+      :current-page="currentPage"
+      :total-pages="totalPages"
+      :total-items="total"
+      item-label="条主留言"
+      @change="goToPage"
+    />
   </div>
 </template>
 
 <script setup>
+const PAGE_SIZE = 12
+
+const route = useRoute()
+const router = useRouter()
 const { user, isAuthenticated, isAdmin, openAuthModal, authFetch } = useAuth()
+
+function parsePage(val) {
+  const n = Number.parseInt(String(val || '1'), 10)
+  return Number.isFinite(n) && n >= 1 ? n : 1
+}
+
+const currentPage = ref(parsePage(route.query.page))
+
+watch(() => route.query.page, (qPage) => {
+  const nextPage = parsePage(qPage)
+  if (nextPage !== currentPage.value) {
+    currentPage.value = nextPage
+  }
+})
+
+function syncPageQuery(page) {
+  const query = { ...route.query }
+  if (page > 1) query.page = String(page)
+  else delete query.page
+  router.replace({ query })
+}
 
 // Load failure is tracked separately from "no messages yet"; on a failed
 // refresh the previously loaded list stays on screen with a retry option.
 const loadError = useState('guestbook-load-error', () => '')
 let lastGood = null
 
-const { data: guestbookData, pending, refresh } = await useAsyncData('guestbook-list', async () => {
-  try {
-    const res = await authFetch('/guestbook?page=1&size=40')
-    loadError.value = ''
-    lastGood = res
-    return res
-  } catch (e) {
-    loadError.value = getErrorMessage(e, '留言加载失败，请稍后重试')
-    return lastGood || { items: [], totalAll: 0 }
-  }
-})
+const { data: guestbookData, pending, refresh } = await useAsyncData(
+  () => `guestbook-list-${currentPage.value}`,
+  async () => {
+    try {
+      const res = await authFetch(`/guestbook?page=${currentPage.value}&size=${PAGE_SIZE}`)
+      loadError.value = ''
+      lastGood = res
+      return res
+    } catch (e) {
+      loadError.value = getErrorMessage(e, '留言加载失败，请稍后重试')
+      return lastGood || { items: [], total: 0, totalAll: 0, pages: 1, current: 1 }
+    }
+  },
+  { watch: [currentPage] }
+)
 
 // Refresh likedByMe / delete buttons whenever the account identity
 // changes (login, logout, or switching to a different account).
 watch(() => user.value?.id ?? null, () => refresh())
 
 const messages = computed(() => guestbookData.value?.items || [])
+const total = computed(() => Number(guestbookData.value?.total ?? messages.value.length))
 const totalAll = computed(() => guestbookData.value?.totalAll || 0)
+const totalPages = computed(() => Math.max(1, Number(guestbookData.value?.pages || 1)))
+
+function goToPage(page) {
+  if (page === currentPage.value) return
+  currentPage.value = page
+  syncPageQuery(page)
+  if (import.meta.client) {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
 
 const newContent = ref('')
 const submitting = ref(false)
@@ -243,10 +292,16 @@ async function submitMessage(parentId) {
     if (parentId) {
       replyContent.value = ''
       replyingTo.value = null
+      await refresh()
     } else {
       newContent.value = ''
+      if (currentPage.value !== 1) {
+        currentPage.value = 1
+        syncPageQuery(1)
+      } else {
+        await refresh()
+      }
     }
-    await refresh()
   } catch (e) {
     actionError.value = getErrorStatus(e) === 401
       ? '登录后即可留言'
@@ -292,8 +347,15 @@ async function deleteMessage(msg) {
   deletePending.add(msg.id)
   actionError.value = ''
   try {
+    const isRoot = messages.value.some(m => m.id === msg.id)
     await authFetch(`/guestbook/${msg.id}`, { method: 'DELETE' })
-    await refresh()
+    if (isRoot && messages.value.length <= 1 && currentPage.value > 1) {
+      const prev = currentPage.value - 1
+      currentPage.value = prev
+      syncPageQuery(prev)
+    } else {
+      await refresh()
+    }
   } catch (e) {
     actionError.value = getErrorStatus(e) === 401
       ? '登录状态已失效，请重新登录'

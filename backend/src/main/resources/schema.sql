@@ -38,10 +38,12 @@ ALTER TABLE article ADD COLUMN IF NOT EXISTS word_count INT NOT NULL DEFAULT 0;
 ALTER TABLE article ADD COLUMN IF NOT EXISTS reading_time INT NOT NULL DEFAULT 1;
 ALTER TABLE article ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ;
 ALTER TABLE article ADD COLUMN IF NOT EXISTS channel VARCHAR(32) NOT NULL DEFAULT 'dev';
+ALTER TABLE article ADD COLUMN IF NOT EXISTS likes_count INT NOT NULL DEFAULT 0;
 
 UPDATE article SET published_at = COALESCE(notion_created, created_at) WHERE published_at IS NULL;
 UPDATE article SET status = CASE WHEN is_published THEN 'PUBLISHED' ELSE 'DRAFT' END WHERE status IS NULL;
 UPDATE article SET channel = 'algo' WHERE (channel IS NULL OR channel = 'dev') AND tags IS NOT NULL AND ('算法' = ANY(tags) OR 'LeetCode' = ANY(tags) OR 'Algorithm' = ANY(tags));
+UPDATE article SET channel = 'dev' WHERE channel = 'notes' OR channel IS NULL OR channel NOT IN ('dev', 'algo');
 
 CREATE INDEX IF NOT EXISTS idx_article_published ON article(is_published, is_pinned DESC, published_at DESC);
 CREATE INDEX IF NOT EXISTS idx_article_channel ON article(channel, is_published);

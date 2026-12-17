@@ -27,8 +27,10 @@ public class AdminArticleController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "50") int size,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String channel,
+            @RequestParam(defaultValue = "updated") String sort,
             @RequestParam(required = false) String q) {
-        return ResponseEntity.ok(articleService.listAdmin(page, size, status, q));
+        return ResponseEntity.ok(articleService.listAdmin(page, size, status, channel, sort, q));
     }
 
     @GetMapping("/articles/{id}")

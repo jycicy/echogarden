@@ -2,17 +2,26 @@
   <div class="max-w-6xl mx-auto px-6 animate-fade-in-up">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
       <div>
-        <h1 class="font-sans text-3xl font-bold text-txt dark:text-txt-dark">二次元管理</h1>
+        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider bg-black/[0.045] dark:bg-white/[0.07] text-txt-secondary dark:text-txt-dark-secondary mb-2">
+          <span>ACG ARCHIVE</span>
+        </div>
+        <h1 class="font-sans text-3xl font-bold tracking-tight text-txt dark:text-txt-dark">二次元管理</h1>
         <p class="text-xs font-mono text-txt-secondary dark:text-txt-dark-secondary mt-1">
           维护番剧、游戏、漫画与音乐的个人评分和短评档案
         </p>
       </div>
       <button
+        type="button"
         @click="openForm(null)"
-        class="px-5 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 cursor-pointer self-start sm:self-auto"
+        class="px-5 py-2.5 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast shadow-sm cursor-pointer self-start sm:self-auto"
       >
         + 添加作品记录
       </button>
+    </div>
+
+    <div v-if="statusMsg" class="mb-6 px-4 py-3 rounded-2xl border text-xs flex items-center justify-between" :class="statusIsError ? 'bg-red-500/10 border-red-500/25 text-red-600 dark:text-red-400' : 'bg-black/[0.04] dark:bg-white/[0.06] border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark'">
+      <span>{{ statusMsg }}</span>
+      <button type="button" @click="statusMsg = ''" class="cursor-pointer opacity-70 hover:opacity-100 px-1">✕</button>
     </div>
 
     <!-- Form Card -->
@@ -54,11 +63,12 @@
           <label class="block text-[11px] font-mono text-txt-muted mb-1">封面图 URL</label>
           <div class="flex gap-2">
             <input v-model="form.coverUrl" type="text" placeholder="/api/images/... 或外链" class="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs font-mono bg-bg/70 dark:bg-bg-dark/60 border border-border/80 dark:border-border-dark/80 outline-none" />
-            <label class="px-3 py-2 rounded-xl border border-border dark:border-border-dark text-xs cursor-pointer shrink-0">
-              上传
+            <label class="px-3 py-2 rounded-xl border border-border dark:border-border-dark bg-bg-elevated/80 dark:bg-bg-dark-elevated/80 text-xs font-medium text-txt dark:text-txt-dark hover:border-txt/35 dark:hover:border-txt-dark/35 cursor-pointer shrink-0 transition-colors">
+              {{ uploadingCover ? '上传中...' : '上传' }}
               <input type="file" accept="image/*" class="hidden" @change="uploadCover" />
             </label>
           </div>
+          <img v-if="form.coverUrl" :src="form.coverUrl" alt="封面预览" class="mt-2 h-20 w-auto rounded-xl border border-border/70 dark:border-border-dark/70 object-cover" />
         </div>
         <div>
           <label class="block text-[11px] font-mono text-txt-muted mb-1">标签（逗号分隔）</label>
@@ -76,7 +86,7 @@
           <input type="checkbox" v-model="form.isFeatured" class="accent-accent" />
           <span>推荐展示到首页</span>
         </label>
-        <button @click="saveItem" class="px-5 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold cursor-pointer">
+        <button type="button" @click="saveItem" class="px-5 py-2 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 cursor-pointer">
           保存条目
         </button>
       </div>
@@ -95,8 +105,8 @@
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-border/30 dark:border-border-dark/30 text-xs">
-          <button @click="openForm(item)" class="px-3 py-1 rounded-lg bg-accent/10 text-accent dark:text-accent-dark font-medium cursor-pointer">编辑</button>
-          <button @click="removeItem(item.id)" class="px-3 py-1 rounded-lg text-red-500 hover:bg-red-500/10 cursor-pointer">删除</button>
+          <button type="button" @click="openForm(item)" class="px-3 py-1 rounded-lg bg-black/[0.045] dark:bg-white/[0.07] text-txt dark:text-txt-dark font-medium hover:opacity-80 cursor-pointer">编辑</button>
+          <button type="button" @click="removeItem(item.id)" class="px-3 py-1 rounded-lg text-red-500 hover:bg-red-500/10 cursor-pointer">删除</button>
         </div>
       </div>
     </div>
@@ -111,6 +121,9 @@ const items = ref([])
 const editing = ref(false)
 const editingId = ref(null)
 const tagsText = ref('')
+const uploadingCover = ref(false)
+const statusMsg = ref('')
+const statusIsError = ref(false)
 
 const form = reactive({
   title: '',
@@ -161,12 +174,20 @@ function openForm(item) {
 async function uploadCover(e) {
   const file = e.target?.files?.[0]
   if (!file) return
+  uploadingCover.value = true
+  statusMsg.value = ''
+  statusIsError.value = false
   try {
     const fd = new FormData()
     fd.append('file', file)
     const asset = await adminFetch('/admin/media/upload', { method: 'POST', body: fd })
     form.coverUrl = asset.url
+    statusMsg.value = '封面图已上传'
+  } catch (err) {
+    statusIsError.value = true
+    statusMsg.value = err?.data?.error || '封面上传失败'
   } finally {
+    uploadingCover.value = false
     e.target.value = ''
   }
 }

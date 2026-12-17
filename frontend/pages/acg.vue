@@ -17,7 +17,7 @@
         <NuxtLink
           v-if="isAdmin"
           to="/admin/acg"
-          class="px-4 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 apple-spring-fast shadow-sm self-start sm:self-auto"
+          class="px-4 py-2 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast shadow-sm self-start sm:self-auto"
         >
           管理二次元条目
         </NuxtLink>
@@ -30,7 +30,9 @@
         <button
           v-for="cat in categories"
           :key="cat.value"
-          @click="selectedCategory = cat.value"
+          type="button"
+          :aria-pressed="selectedCategory === cat.value"
+          @click="selectCategory(cat.value)"
           class="px-3.5 py-1.5 text-xs font-medium rounded-full apple-spring-fast cursor-pointer"
           :class="selectedCategory === cat.value ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary'"
         >
@@ -48,9 +50,9 @@
     </section>
 
     <!-- Poster Grid -->
-    <div v-if="filteredItems.length" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div v-if="paginatedItems.length" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
       <div
-        v-for="item in filteredItems"
+        v-for="item in paginatedItems"
         :key="item.id"
         class="tonal-card overflow-hidden flex flex-col justify-between group"
       >
@@ -132,14 +134,27 @@
       <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mb-5">
         在后台「二次元管理」中添加你看过的番剧、玩过的游戏或喜欢的音乐吧！
       </p>
-      <NuxtLink v-if="isAdmin" to="/admin/acg" class="inline-flex px-5 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold">
+      <NuxtLink v-if="isAdmin" to="/admin/acg" class="inline-flex px-5 py-2 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 apple-spring-fast">
         去添加第一部作品
       </NuxtLink>
     </div>
+
+    <!-- Pagination -->
+    <PaginationBar
+      :current-page="currentPage"
+      :total-pages="totalPages"
+      :total-items="filteredItems.length"
+      item-label="部作品"
+      @change="goToPage"
+    />
   </div>
 </template>
 
 <script setup>
+const PAGE_SIZE = 9
+
+const route = useRoute()
+const router = useRouter()
 const { isAdmin } = useAuth()
 
 const categories = [
@@ -150,7 +165,27 @@ const categories = [
   { label: '音乐', value: 'MUSIC' }
 ]
 
+function parsePage(val) {
+  const n = Number.parseInt(String(val || '1'), 10)
+  return Number.isFinite(n) && n >= 1 ? n : 1
+}
+
 const selectedCategory = ref('ALL')
+const currentPage = ref(parsePage(route.query.page))
+
+watch(() => route.query.page, (qPage) => {
+  const nextPage = parsePage(qPage)
+  if (nextPage !== currentPage.value) {
+    currentPage.value = nextPage
+  }
+})
+
+function syncPageQuery(page) {
+  const query = { ...route.query }
+  if (page > 1) query.page = String(page)
+  else delete query.page
+  router.replace({ query })
+}
 
 const { data: acgData } = await useAsyncData('acg-list', async () => {
   try {
@@ -169,6 +204,32 @@ const filteredItems = computed(() => {
   if (selectedCategory.value === 'ALL') return items.value
   return items.value.filter(i => i.category === selectedCategory.value)
 })
+
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredItems.value.length / PAGE_SIZE)))
+
+const paginatedItems = computed(() => {
+  const page = Math.min(currentPage.value, totalPages.value)
+  const start = (page - 1) * PAGE_SIZE
+  return filteredItems.value.slice(start, start + PAGE_SIZE)
+})
+
+function selectCategory(cat) {
+  if (selectedCategory.value === cat) return
+  selectedCategory.value = cat
+  if (currentPage.value !== 1) {
+    currentPage.value = 1
+    syncPageQuery(1)
+  }
+}
+
+function goToPage(page) {
+  if (page === currentPage.value) return
+  currentPage.value = page
+  syncPageQuery(page)
+  if (import.meta.client) {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
 
 function categoryLabel(cat) {
   const map = { ANIME: '番剧', GAME: '游戏', MANGA: '漫画/小说', MUSIC: '音乐' }

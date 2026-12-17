@@ -25,6 +25,8 @@ public class ArticleDetailDTO {
     private String channel;
     private String[] tags;
     private Integer viewCount;
+    private Integer likesCount;
+    private Boolean liked;
     private Boolean isPinned;
     private Integer wordCount;
     private Integer readingTime;
@@ -33,6 +35,10 @@ public class ArticleDetailDTO {
     private OffsetDateTime updatedAt;
 
     public static ArticleDetailDTO from(Article article, int viewCount) {
+        return from(article, viewCount, article.getLikesCount() != null ? article.getLikesCount() : 0, false);
+    }
+
+    public static ArticleDetailDTO from(Article article, int viewCount, int likesCount, boolean liked) {
         ArticleDetailDTO dto = new ArticleDetailDTO();
         dto.setId(article.getId());
         dto.setTitle(article.getTitle());
@@ -44,6 +50,8 @@ public class ArticleDetailDTO {
         dto.setChannel(article.getChannel() != null ? article.getChannel() : "dev");
         dto.setTags(article.getTags());
         dto.setViewCount(viewCount);
+        dto.setLikesCount(likesCount);
+        dto.setLiked(liked);
         dto.setIsPinned(Boolean.TRUE.equals(article.getIsPinned()));
         dto.setWordCount(article.getWordCount() != null ? article.getWordCount() : 0);
         dto.setReadingTime(article.getReadingTime() != null ? article.getReadingTime() : 1);

@@ -47,8 +47,8 @@ export function useThemeToggle() {
           clipPath
         },
         {
-          duration: 720,
-          easing: 'cubic-bezier(0.2, 0, 0, 1)',
+          duration: 1050,
+          easing: 'cubic-bezier(0.32, 0.08, 0.24, 1)',
           pseudoElement: '::view-transition-new(root)'
         }
       )

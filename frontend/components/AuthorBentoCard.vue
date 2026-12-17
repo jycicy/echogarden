@@ -125,7 +125,7 @@ defineEmits(['open-sponsor'])
 const { settings, refreshSettings } = useSiteSettings()
 
 const quickEntries = [
-  { label: '全部笔记', tag: 'Notes', to: '/articles' },
+  { label: '开发调优', tag: 'Dev', to: '/channel/dev' },
   { label: '谈天说地', tag: 'Talk', to: '/moments' },
   { label: '留言板', tag: 'Wall', to: '/guestbook' }
 ]

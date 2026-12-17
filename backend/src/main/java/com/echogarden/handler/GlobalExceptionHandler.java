@@ -50,6 +50,17 @@ public class GlobalExceptionHandler {
         ));
     }
 
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<Map<String, Object>> handleIllegalState(IllegalStateException e) {
+        log.error("Operation failed: {}", e.getMessage(), e);
+        String msg = (e.getMessage() != null && !e.getMessage().isBlank())
+                ? e.getMessage()
+                : "服务状态异常，请检查配置后重试";
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of(
+                "error", msg
+        ));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneral(Exception e) {
         log.error("Unhandled exception: {}", e.getMessage(), e);

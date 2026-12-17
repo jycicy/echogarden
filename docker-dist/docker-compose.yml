@@ -1,14 +1,19 @@
 version: '3.8'
 
+# 所有配置（数据库密码、JWT、管理员密码、Notion、R2 密钥等）集中在同目录 .env 文件里，
+# 复制 .env.example 为 .env 后填写即可。 .env 已被 .gitignore 忽略，绝不要提交到仓库。
+
 services:
   # 1. 数据库容器（服务器端拉取官方自带向量扩展镜像）
   postgres:
     image: pgvector/pgvector:pg16
     container_name: echogarden-db
+    env_file:
+      - .env
     environment:
       POSTGRES_DB: echogarden
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: your_db_password # 请替换为您的生产数据库密码
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?请在 .env 中设置 DB_PASSWORD}
     ports:
       - "5432:5432"
     volumes:
@@ -23,21 +28,15 @@ services:
   backend:
     image: echogarden-backend:latest
     container_name: echogarden-api
+    env_file:
+      - .env
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/echogarden
-      SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: your_db_password # 必须与上面保持一致
-      
-      # 大模型密钥环境配置
-      SPRING_AI_OPENAI_API_KEY: ${SPRING_AI_OPENAI_API_KEY:-your_api_key}
-      FALLBACK_OPENAI_API_KEY: ${FALLBACK_OPENAI_API_KEY:-your_fallback_api_key}
-      
-      # Notion 配置
-      NOTION_API_TOKEN: ${NOTION_API_TOKEN:-your_notion_api_token}
-      NOTION_DATABASE_ID: ${NOTION_DATABASE_ID:-your_notion_database_id}
-      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD to at least 12 characters}
-      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET to at least 32 random characters}
+      # 容器内数据库地址固定指向 postgres 服务；密码与 .env 的 DB_PASSWORD 一致
+      DB_URL: jdbc:postgresql://postgres:5432/echogarden
+      DB_USERNAME: postgres
+    volumes:
+      # 本地图片回退兜底：未配置 R2 密钥时图片存这里，挂卷避免容器重建丢失
+      - ./static-images:/app/static/images
     depends_on:
       - postgres
     deploy:

@@ -1,0 +1,4 @@
+# 真实配置只存在本地/服务器的 .env 里，绝不提交
+.env
+static-images/
+*.tar

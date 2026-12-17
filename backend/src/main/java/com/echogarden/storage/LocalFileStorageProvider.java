@@ -2,9 +2,6 @@ package com.echogarden.storage;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -17,10 +14,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * 本地文件系统存储实现（开发与单机阶段使用）
+ * 本地文件系统存储实现（未配置 R2 密钥时的回退）
  */
-@Component
-@ConditionalOnProperty(name = "storage.type", havingValue = "local", matchIfMissing = true)
 public class LocalFileStorageProvider implements MediaStorageProvider {
 
     private static final Logger log = LoggerFactory.getLogger(LocalFileStorageProvider.class);
@@ -29,12 +24,11 @@ public class LocalFileStorageProvider implements MediaStorageProvider {
     private final Path baseDir;
     private final String publicBaseUrl;
 
-    public LocalFileStorageProvider(
-            @Value("${storage.image-path:./static/images/}") String imagePath,
-            @Value("${storage.public-base-url:/api/images/}") String publicBaseUrl
-    ) throws IOException {
+    public LocalFileStorageProvider(String imagePath, String publicBaseUrl) throws IOException {
         this.baseDir = Paths.get(imagePath).toAbsolutePath().normalize();
-        this.publicBaseUrl = publicBaseUrl.endsWith("/") ? publicBaseUrl : publicBaseUrl + "/";
+        String base = (publicBaseUrl == null || publicBaseUrl.isBlank())
+                ? "/api/images/" : publicBaseUrl;
+        this.publicBaseUrl = base.endsWith("/") ? base : base + "/";
         Files.createDirectories(this.baseDir);
     }
 
@@ -77,6 +71,16 @@ public class LocalFileStorageProvider implements MediaStorageProvider {
     @Override
     public String getStorageType() {
         return "local";
+    }
+
+    @Override
+    public String urlFor(String fileKey) {
+        return publicBaseUrl + fileKey;
+    }
+
+    @Override
+    public String publicBaseUrl() {
+        return publicBaseUrl;
     }
 
     private String extractExtension(String filename, String contentType) {

@@ -2,6 +2,14 @@ server:
   port: 8080
 
 spring:
+  # Automatically load local .env file (root, backend/, or docker-dist/) without manual env exports
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+      - optional:file:../docker-dist/.env[.properties]
+      - optional:file:docker-dist/.env[.properties]
+
   # PostgreSQL Configuration
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/echogarden}

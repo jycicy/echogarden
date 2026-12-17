@@ -14,12 +14,14 @@ import java.util.*;
 @Service
 public class ContentLikeService {
 
+    public static final String TYPE_ARTICLE = "ARTICLE";
     public static final String TYPE_ARTICLE_COMMENT = "ARTICLE_COMMENT";
     public static final String TYPE_MOMENT = "MOMENT";
     public static final String TYPE_MOMENT_COMMENT = "MOMENT_COMMENT";
     public static final String TYPE_GUESTBOOK_MESSAGE = "GUESTBOOK_MESSAGE";
 
     private final ContentLikeMapper likeMapper;
+    private final ArticleMapper articleMapper;
     private final ArticleCommentMapper articleCommentMapper;
     private final MomentMapper momentMapper;
     private final MomentCommentMapper momentCommentMapper;
@@ -27,11 +29,13 @@ public class ContentLikeService {
 
     public ContentLikeService(
             ContentLikeMapper likeMapper,
+            ArticleMapper articleMapper,
             ArticleCommentMapper articleCommentMapper,
             MomentMapper momentMapper,
             MomentCommentMapper momentCommentMapper,
             GuestbookMessageMapper guestbookMapper) {
         this.likeMapper = likeMapper;
+        this.articleMapper = articleMapper;
         this.articleCommentMapper = articleCommentMapper;
         this.momentMapper = momentMapper;
         this.momentCommentMapper = momentCommentMapper;
@@ -115,6 +119,7 @@ public class ContentLikeService {
         }
         String type = targetType.trim().toUpperCase();
         switch (type) {
+            case TYPE_ARTICLE:
             case TYPE_ARTICLE_COMMENT:
             case TYPE_MOMENT:
             case TYPE_MOMENT_COMMENT:
@@ -131,6 +136,9 @@ public class ContentLikeService {
         }
         boolean exists;
         switch (type) {
+            case TYPE_ARTICLE:
+                exists = articleMapper.selectById(id) != null;
+                break;
             case TYPE_ARTICLE_COMMENT:
                 exists = articleCommentMapper.selectById(id) != null;
                 break;
@@ -153,6 +161,10 @@ public class ContentLikeService {
 
     private void changeCount(String type, Long id, int delta) {
         switch (type) {
+            case TYPE_ARTICLE:
+                if (delta > 0) articleMapper.incrementLikes(id);
+                else articleMapper.decrementLikes(id);
+                break;
             case TYPE_ARTICLE_COMMENT:
                 if (delta > 0) articleCommentMapper.incrementLikes(id);
                 else articleCommentMapper.decrementLikes(id);
@@ -177,6 +189,7 @@ public class ContentLikeService {
     /** 直接查计数列，避免拿到 MyBatis 一级缓存里的旧实体值。 */
     private int currentCount(String type, Long id) {
         Integer count = switch (type) {
+            case TYPE_ARTICLE -> articleMapper.selectLikesCount(id);
             case TYPE_ARTICLE_COMMENT -> articleCommentMapper.selectLikesCount(id);
             case TYPE_MOMENT -> momentMapper.selectLikesCount(id);
             case TYPE_MOMENT_COMMENT -> momentCommentMapper.selectLikesCount(id);

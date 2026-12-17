@@ -52,6 +52,7 @@ public class ArticleService {
                         Article::getChannel,
                         Article::getTags,
                         Article::getViewCount,
+                        Article::getLikesCount,
                         Article::getIsPublished,
                         Article::getIsPinned,
                         Article::getStatus,
@@ -114,6 +115,10 @@ public class ArticleService {
      * 不计数时（HEAD）直查当前值。缓存实体只读不改，避免并发下计数串扰。
      */
     public ArticleDetailDTO getPublishedBySlug(String slug, boolean countView) {
+        return getPublishedBySlug(slug, countView, null);
+    }
+
+    public ArticleDetailDTO getPublishedBySlug(String slug, boolean countView, Long userId) {
         Article cached = getCachedPublishedArticle(slug);
         if (cached == null) {
             return null;
@@ -121,7 +126,27 @@ public class ArticleService {
         Integer viewCount = countView
                 ? articleMapper.incrementViewCountAndGet(cached.getId())
                 : articleMapper.selectViewCount(cached.getId());
-        return ArticleDetailDTO.from(cached, viewCount != null ? viewCount : 0);
+        Integer likesCount = articleMapper.selectLikesCount(cached.getId());
+        boolean liked = userId != null && contentLikeService
+                .likedIds(userId, ContentLikeService.TYPE_ARTICLE, List.of(cached.getId()))
+                .contains(cached.getId());
+        return ArticleDetailDTO.from(
+                cached,
+                viewCount != null ? viewCount : 0,
+                likesCount != null ? likesCount : 0,
+                liked
+        );
+    }
+
+    @Caching(evict = {
+            @CacheEvict(value = "articleList", allEntries = true)
+    })
+    public Map<String, Object> toggleLike(String slug, Long userId) {
+        Article article = getCachedPublishedArticle(slug);
+        if (article == null) {
+            throw new IllegalArgumentException("文章不存在或未发布");
+        }
+        return contentLikeService.toggle(userId, ContentLikeService.TYPE_ARTICLE, article.getId());
     }
 
     @Cacheable(value = "articleDetail", key = "#slug", unless = "#result == null")
@@ -182,9 +207,9 @@ public class ArticleService {
     }
 
     /**
-     * 管理后台：获取文章列表（含草稿与已发布，不返回大字段正文）
+     * 管理后台：获取文章列表（含草稿与已发布，不返回大字段正文，附带评论数与排序筛选）
      */
-    public Map<String, Object> listAdmin(int page, int size, String status, String query) {
+    public Map<String, Object> listAdmin(int page, int size, String status, String channel, String sort, String query) {
         Page<Article> pageParam = new Page<>(clampPage(page), clampSize(size, 100));
         LambdaQueryWrapper<Article> wrapper = new LambdaQueryWrapper<Article>()
                 .select(
@@ -196,6 +221,7 @@ public class ArticleService {
                         Article::getChannel,
                         Article::getTags,
                         Article::getViewCount,
+                        Article::getLikesCount,
                         Article::getIsPublished,
                         Article::getIsPinned,
                         Article::getStatus,
@@ -205,14 +231,24 @@ public class ArticleService {
                         Article::getPublishedAt,
                         Article::getCreatedAt,
                         Article::getUpdatedAt
-                )
-                .orderByDesc(Article::getIsPinned)
-                .orderByDesc(Article::getUpdatedAt);
+                );
+
+        if ("views".equalsIgnoreCase(sort)) {
+            wrapper.orderByDesc(Article::getViewCount).orderByDesc(Article::getUpdatedAt);
+        } else if ("likes".equalsIgnoreCase(sort)) {
+            wrapper.orderByDesc(Article::getLikesCount).orderByDesc(Article::getUpdatedAt);
+        } else {
+            wrapper.orderByDesc(Article::getIsPinned).orderByDesc(Article::getUpdatedAt);
+        }
 
         if ("PUBLISHED".equalsIgnoreCase(status)) {
             wrapper.eq(Article::getIsPublished, true);
         } else if ("DRAFT".equalsIgnoreCase(status)) {
             wrapper.eq(Article::getIsPublished, false);
+        }
+
+        if (channel != null && !channel.isBlank() && !"ALL".equalsIgnoreCase(channel.trim())) {
+            wrapper.eq(Article::getChannel, channel.trim().toLowerCase());
         }
 
         if (query != null && !query.isBlank()) {
@@ -224,6 +260,7 @@ public class ArticleService {
         List<ArticleSummaryDTO> items = result.getRecords().stream()
                 .map(ArticleSummaryDTO::from)
                 .toList();
+        attachCommentCounts(items);
 
         Map<String, Object> resp = new HashMap<>();
         resp.put("articles", items);
@@ -231,6 +268,32 @@ public class ArticleService {
         resp.put("pages", result.getPages());
         resp.put("current", result.getCurrent());
         return resp;
+    }
+
+    /** 批量补齐文章有效评论数（排除 HIDDEN），避免 N+1 查询。 */
+    public void attachCommentCounts(List<ArticleSummaryDTO> items) {
+        if (items == null || items.isEmpty()) {
+            return;
+        }
+        List<Long> ids = items.stream().map(ArticleSummaryDTO::getId).filter(Objects::nonNull).toList();
+        if (ids.isEmpty()) {
+            return;
+        }
+        List<ArticleComment> comments = articleCommentMapper.selectList(
+                new LambdaQueryWrapper<ArticleComment>()
+                        .select(ArticleComment::getArticleId)
+                        .in(ArticleComment::getArticleId, ids)
+                        .and(w -> w.isNull(ArticleComment::getStatus).or().ne(ArticleComment::getStatus, "HIDDEN"))
+        );
+        Map<Long, Integer> counts = new HashMap<>();
+        for (ArticleComment c : comments) {
+            if (c.getArticleId() != null) {
+                counts.merge(c.getArticleId(), 1, Integer::sum);
+            }
+        }
+        for (ArticleSummaryDTO item : items) {
+            item.setCommentCount(counts.getOrDefault(item.getId(), 0));
+        }
     }
 
     public Article getAdminById(Long id) {
@@ -298,6 +361,7 @@ public class ArticleService {
                                 .eq(ArticleComment::getArticleId, id))
                 .stream().map(ArticleComment::getId).toList();
         contentLikeService.deleteLikesFor(ContentLikeService.TYPE_ARTICLE_COMMENT, commentIds);
+        contentLikeService.deleteLikesFor(ContentLikeService.TYPE_ARTICLE, List.of(id));
         vectorIndexService.deleteArticleVector(existing.getId());
         articleMapper.deleteById(id);
     }
@@ -361,7 +425,8 @@ public class ArticleService {
         article.setCoverImage(req.getCoverImage() != null && !req.getCoverImage().isBlank() ? req.getCoverImage().trim() : null);
 
         if (req.getChannel() != null && !req.getChannel().isBlank()) {
-            article.setChannel(req.getChannel().trim().toLowerCase());
+            String ch = req.getChannel().trim().toLowerCase();
+            article.setChannel("algo".equals(ch) ? "algo" : "dev");
         } else if (isNew || article.getChannel() == null || article.getChannel().isBlank()) {
             article.setChannel("dev");
         }

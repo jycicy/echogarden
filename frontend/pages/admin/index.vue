@@ -1,193 +1,233 @@
 <template>
-  <div class="max-w-6xl mx-auto px-6 animate-fade-in-up">
-    <!-- Top Header & Actions -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+  <div class="max-w-6xl mx-auto animate-fade-in-up space-y-6">
+    <!-- Top Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
-        <h1 class="font-sans text-3xl font-bold text-txt dark:text-txt-dark">文章管理</h1>
+        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider bg-black/[0.045] dark:bg-white/[0.07] text-txt-secondary dark:text-txt-dark-secondary mb-2">
+          <span>STUDIO OVERVIEW</span>
+        </div>
+        <h1 class="font-sans text-3xl font-bold tracking-tight text-txt dark:text-txt-dark">工作台概览</h1>
         <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary font-mono mt-1">
-          共 {{ articles.length }} 篇文章 · 写作即自动异步更新 AI 向量知识库
+          全站创作数据、阅读热度、用户生态与存储状态一览
         </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
-        <button
-          @click="importFromNotion"
-          :disabled="importing"
-          class="px-4 py-2 rounded-full border border-border dark:border-border-dark bg-bg-elevated/80 dark:bg-bg-dark-elevated/80 hover:border-accent dark:hover:border-accent-dark text-xs font-medium text-txt-secondary dark:text-txt-dark-secondary hover:text-accent dark:hover:text-accent-dark apple-spring-fast flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-          title="手动从 Notion 同步历史文章"
+        <NuxtLink
+          to="/admin/media"
+          class="px-4 py-2 rounded-full border border-border/90 dark:border-border-dark/90 bg-bg-elevated/85 dark:bg-bg-dark-elevated/85 hover:border-txt/30 dark:hover:border-txt-dark/30 text-xs font-medium text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark apple-spring-fast"
         >
-          <svg class="w-3.5 h-3.5" :class="{ 'animate-spin': importing }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
-          </svg>
-          <span>{{ importing ? '导入中...' : '从 Notion 导入' }}</span>
-        </button>
-
+          图床上传
+        </NuxtLink>
         <NuxtLink
           to="/admin/editor/new"
-          class="px-5 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast shadow-sm flex items-center gap-1.5"
+          class="px-5 py-2 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast shadow-sm flex items-center gap-1.5"
         >
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           <span>写新文章</span>
         </NuxtLink>
       </div>
     </div>
 
-    <!-- Import Toast -->
-    <div v-if="statusNotice" class="mb-6 px-4 py-3 rounded-2xl bg-accent/10 dark:bg-accent-dark/15 border border-accent/25 dark:border-accent-dark/25 text-xs text-accent dark:text-accent-dark flex items-center justify-between">
-      <span>{{ statusNotice }}</span>
-      <button @click="statusNotice = ''" class="cursor-pointer opacity-70 hover:opacity-100">✕</button>
+    <!-- Storage Warning if any -->
+    <div
+      v-if="overview.storageWarning"
+      class="px-4 py-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs flex items-start gap-2.5"
+    >
+      <svg class="w-4 h-4 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span class="[overflow-wrap:anywhere]">{{ overview.storageWarning }}</span>
     </div>
 
-    <!-- Filter & Search Bar -->
-    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-6">
-      <div class="ios-segmented-tray inline-flex items-center gap-1 self-start">
-        <button
-          v-for="tab in statusTabs"
-          :key="tab.value"
-          @click="statusFilter = tab.value; loadArticles()"
-          class="px-4 py-1.5 text-xs font-medium rounded-full apple-spring-fast cursor-pointer"
-          :class="statusFilter === tab.value ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary'"
-        >
-          {{ tab.label }}
-        </button>
-      </div>
-
-      <div class="google-search-pill px-4 py-1.5 flex items-center gap-2 sm:w-72">
-        <svg class="w-3.5 h-3.5 text-txt-muted dark:text-txt-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
-        <input
-          v-model="queryText"
-          @keyup.enter="loadArticles()"
-          type="text"
-          placeholder="搜索标题或 slug..."
-          class="flex-1 bg-transparent text-xs outline-none text-txt dark:text-txt-dark placeholder:text-txt-muted dark:placeholder:text-txt-dark-muted"
-        />
-        <button v-if="queryText" @click="queryText = ''; loadArticles()" class="text-xs text-txt-muted hover:text-txt cursor-pointer">✕</button>
-      </div>
+    <!-- 6-Card KPI Bento Grid -->
+    <div v-if="loading" class="grid grid-cols-2 lg:grid-cols-3 gap-4">
+      <div v-for="i in 6" :key="i" class="tonal-card p-5 h-28 animate-pulse"></div>
     </div>
 
-    <!-- Articles List -->
-    <div v-if="loading" class="space-y-3">
-      <div v-for="i in 4" :key="i" class="tonal-card p-5 h-24 animate-pulse"></div>
-    </div>
-
-    <div v-else-if="articles.length" class="space-y-3">
-      <div
-        v-for="a in articles"
-        :key="a.id"
-        class="tonal-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
-      >
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-2 mb-1.5">
-            <span
-              class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold font-mono"
-              :class="a.isPublished ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'"
-            >
-              {{ a.isPublished ? '已发布' : '草稿' }}
-            </span>
-            <span
-              v-if="a.isPinned"
-              class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-accent/15 dark:bg-accent-dark/20 text-accent dark:text-accent-dark"
-            >
-              置顶
-            </span>
-            <span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-accent/10 text-accent dark:text-accent-dark">
-              {{ a.channel === 'algo' ? '算法' : (a.channel === 'notes' ? '随笔' : '开发调优') }}
-            </span>
-            <span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-black/[0.04] dark:bg-white/[0.06] text-txt-muted dark:text-txt-dark-muted">
-              {{ a.source === 'notion' ? 'Notion' : '本地' }}
-            </span>
-            <span class="text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">
-              /{{ a.slug }}
-            </span>
-          </div>
-
-          <NuxtLink :to="`/admin/editor/${a.id}`" class="font-sans text-lg font-bold text-txt dark:text-txt-dark hover:text-accent dark:hover:text-accent-dark transition-colors block truncate">
-            {{ a.title }}
-          </NuxtLink>
-
-          <div class="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-txt-muted dark:text-txt-dark-muted font-mono">
-            <span>{{ formatDate(a.updatedAt || a.createdAt) }}</span>
-            <span>·</span>
-            <span>{{ a.wordCount || 0 }} 字</span>
-            <span>·</span>
-            <span>{{ a.viewCount || 0 }} 阅读</span>
-            <template v-if="a.tags?.length">
-              <span>·</span>
-              <span class="truncate max-w-xs">{{ a.tags.map(t => `#${t}`).join(' ') }}</span>
-            </template>
-          </div>
+    <div v-else class="grid grid-cols-2 lg:grid-cols-3 gap-4">
+      <NuxtLink to="/admin/articles" class="tonal-card p-5 hover:border-txt/20 dark:hover:border-txt-dark/20 flex flex-col justify-between gap-2">
+        <div class="flex items-center justify-between text-xs text-txt-muted dark:text-txt-dark-muted font-mono">
+          <span>文章总数</span>
+          <span class="px-2 py-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.07] text-[10px]">
+            {{ kpis.publishedArticles }} 发布 · {{ kpis.draftArticles }} 草稿
+          </span>
         </div>
+        <p class="font-sans text-3xl font-bold text-txt dark:text-txt-dark tabular-nums">{{ kpis.totalArticles }}</p>
+      </NuxtLink>
 
-        <!-- Actions -->
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            @click="togglePin(a)"
-            class="px-3 py-1.5 rounded-xl border border-border/80 dark:border-border-dark/80 text-xs font-medium hover:border-accent dark:hover:border-accent-dark text-txt-secondary dark:text-txt-dark-secondary apple-spring-fast cursor-pointer"
-          >
-            {{ a.isPinned ? '取消置顶' : '置顶' }}
-          </button>
-
-          <button
-            @click="togglePublish(a)"
-            class="px-3 py-1.5 rounded-xl border border-border/80 dark:border-border-dark/80 text-xs font-medium hover:border-accent dark:hover:border-accent-dark text-txt-secondary dark:text-txt-dark-secondary apple-spring-fast cursor-pointer"
-          >
-            {{ a.isPublished ? '转草稿' : '发布' }}
-          </button>
-
-          <NuxtLink
-            v-if="a.isPublished"
-            :to="`/article/${a.slug}`"
-            target="_blank"
-            class="px-3 py-1.5 rounded-xl border border-border/80 dark:border-border-dark/80 text-xs font-medium text-txt-secondary dark:text-txt-dark-secondary hover:text-accent dark:hover:text-accent-dark apple-spring-fast"
-          >
-            预览
-          </NuxtLink>
-
-          <NuxtLink
-            :to="`/admin/editor/${a.id}`"
-            class="px-3.5 py-1.5 rounded-xl bg-accent/10 dark:bg-accent-dark/15 text-accent dark:text-accent-dark text-xs font-semibold hover:bg-accent hover:text-white dark:hover:bg-accent-dark dark:hover:text-white apple-spring-fast"
-          >
-            编辑
-          </NuxtLink>
-
-          <button
-            @click="pendingDelete = a"
-            class="px-3 py-1.5 rounded-xl text-xs font-medium text-red-500 hover:bg-red-500/10 apple-spring-fast cursor-pointer"
-          >
-            删除
-          </button>
+      <NuxtLink to="/admin/articles" class="tonal-card p-5 hover:border-txt/20 dark:hover:border-txt-dark/20 flex flex-col justify-between gap-2">
+        <div class="flex items-center justify-between text-xs text-txt-muted dark:text-txt-dark-muted font-mono">
+          <span>累计阅读</span>
+          <span class="text-[10px]">全站文章 PV</span>
         </div>
-      </div>
-    </div>
+        <p class="font-sans text-3xl font-bold text-txt dark:text-txt-dark tabular-nums">{{ kpis.totalViews }}</p>
+      </NuxtLink>
 
-    <div v-else class="tonal-card p-12 text-center">
-      <p class="font-sans text-lg text-txt-secondary dark:text-txt-dark-secondary mb-4">暂无符合条件的文章</p>
-      <NuxtLink to="/admin/editor/new" class="inline-flex px-5 py-2 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold">
-        开始写第一篇
+      <div class="tonal-card p-5 flex flex-col justify-between gap-2">
+        <div class="flex items-center justify-between text-xs text-txt-muted dark:text-txt-dark-muted font-mono">
+          <span>文章获赞</span>
+          <span class="text-[10px]">正文点赞累计</span>
+        </div>
+        <p class="font-sans text-3xl font-bold text-txt dark:text-txt-dark tabular-nums">{{ kpis.totalArticleLikes }}</p>
+      </div>
+
+      <div class="tonal-card p-5 flex flex-col justify-between gap-2">
+        <div class="flex items-center justify-between text-xs text-txt-muted dark:text-txt-dark-muted font-mono">
+          <span>社区互动</span>
+          <span class="text-[10px]">留言 {{ kpis.totalGuestbook }} · 碎念 {{ kpis.totalMoments }}</span>
+        </div>
+        <p class="font-sans text-3xl font-bold text-txt dark:text-txt-dark tabular-nums">{{ kpis.totalComments }}</p>
+        <p class="text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">有效文章评论数</p>
+      </div>
+
+      <NuxtLink to="/admin/users" class="tonal-card p-5 hover:border-txt/20 dark:hover:border-txt-dark/20 flex flex-col justify-between gap-2">
+        <div class="flex items-center justify-between text-xs text-txt-muted dark:text-txt-dark-muted font-mono">
+          <span>注册用户</span>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px]">
+            {{ kpis.activeUsers }} 正常 · {{ kpis.disabledUsers }} 停用
+          </span>
+        </div>
+        <p class="font-sans text-3xl font-bold text-txt dark:text-txt-dark tabular-nums">{{ kpis.totalUsers }}</p>
+      </NuxtLink>
+
+      <NuxtLink to="/admin/media" class="tonal-card p-5 hover:border-txt/20 dark:hover:border-txt-dark/20 flex flex-col justify-between gap-2">
+        <div class="flex items-center justify-between text-xs text-txt-muted dark:text-txt-dark-muted font-mono">
+          <span>图床资源</span>
+          <span
+            class="px-2 py-0.5 rounded-full text-[10px] font-semibold"
+            :class="overview.storageType === 'r2' ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'"
+          >
+            {{ overview.storageType === 'r2' ? 'Cloudflare R2' : '本地存储' }}
+          </span>
+        </div>
+        <p class="font-sans text-3xl font-bold text-txt dark:text-txt-dark tabular-nums">{{ kpis.totalMedia }}</p>
       </NuxtLink>
     </div>
 
-    <!-- Delete Confirmation Modal -->
-    <Transition name="modal-fade">
-      <div v-if="pendingDelete" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-50 flex items-center justify-center p-4" @click.self="pendingDelete = null">
-        <div class="w-full max-w-sm p-6 rounded-3xl bg-bg-elevated dark:bg-bg-dark-elevated border border-border/60 dark:border-border-dark/60 shadow-2xl text-center">
-          <h3 class="font-sans text-lg font-bold text-txt dark:text-txt-dark mb-2">确认删除文章？</h3>
-          <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mb-6">
-            将永久删除「{{ pendingDelete.title }}」及其对应的向量知识库索引，无法恢复。
-          </p>
-          <div class="flex gap-3">
-            <button @click="pendingDelete = null" class="flex-1 py-2 rounded-xl border border-border dark:border-border-dark text-xs font-semibold cursor-pointer">
-              取消
-            </button>
-            <button @click="confirmDelete" class="flex-1 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-semibold cursor-pointer">
-              确认删除
-            </button>
+    <!-- Lower 2-Column Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left 7 Cols: Top 5 Articles by Views -->
+      <section class="lg:col-span-7 tonal-card p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-sans text-base font-bold text-txt dark:text-txt-dark">热门文章排行 Top 5</h2>
+            <p class="text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted mt-0.5">按阅读量降序展示各篇阅读、点赞与评论表现</p>
+          </div>
+          <NuxtLink to="/admin/articles" class="text-xs font-medium text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark">
+            全部文章 →
+          </NuxtLink>
+        </div>
+
+        <div v-if="overview.topArticles?.length" class="space-y-3">
+          <div
+            v-for="(item, idx) in overview.topArticles"
+            :key="item.id"
+            class="p-3.5 rounded-2xl border border-border/50 dark:border-border-dark/50 bg-black/[0.015] dark:bg-white/[0.02] hover:border-txt/20 dark:hover:border-txt-dark/20 transition-colors"
+          >
+            <div class="flex items-start justify-between gap-3 mb-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-5 h-5 rounded-md bg-black/[0.06] dark:bg-white/[0.09] text-[11px] font-mono font-semibold flex items-center justify-center shrink-0">
+                  {{ idx + 1 }}
+                </span>
+                <NuxtLink :to="`/admin/editor/${item.id}`" class="text-sm font-semibold text-txt dark:text-txt-dark hover:opacity-75 truncate">
+                  {{ item.title }}
+                </NuxtLink>
+              </div>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-black/[0.045] dark:bg-white/[0.07] text-txt-secondary dark:text-txt-dark-secondary shrink-0">
+                {{ item.channel === 'algo' ? '算法' : '开发调优' }}
+              </span>
+            </div>
+
+            <!-- Horizontal View Gauge -->
+            <div class="h-1.5 w-full rounded-full bg-black/[0.05] dark:bg-white/[0.06] overflow-hidden mb-2.5">
+              <div
+                class="h-full rounded-full bg-[#141413] dark:bg-[#F4F3EF] transition-all duration-500"
+                :style="{ width: `${viewBarWidth(item.viewCount)}%` }"
+              ></div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">
+              <div class="flex items-center gap-3">
+                <span>{{ item.viewCount || 0 }} 阅读</span>
+                <span>·</span>
+                <span>{{ item.likesCount || 0 }} 点赞</span>
+                <span>·</span>
+                <span>{{ item.commentCount || 0 }} 评论</span>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <NuxtLink v-if="item.isPublished" :to="`/article/${item.slug}`" target="_blank" class="hover:text-txt dark:hover:text-txt-dark">预览</NuxtLink>
+                <NuxtLink :to="`/admin/editor/${item.id}`" class="font-semibold text-txt dark:text-txt-dark hover:underline">编辑</NuxtLink>
+              </div>
+            </div>
           </div>
         </div>
+
+        <div v-else class="py-10 text-center text-xs text-txt-muted dark:text-txt-dark-muted">
+          暂无文章数据，去写第一篇文章吧。
+        </div>
+      </section>
+
+      <!-- Right 5 Cols: Recent Users & Quick Actions -->
+      <div class="lg:col-span-5 space-y-5">
+        <section class="tonal-card p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="font-sans text-base font-bold text-txt dark:text-txt-dark">最近加入用户</h2>
+              <p class="text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted mt-0.5">最新注册或活跃账号</p>
+            </div>
+            <NuxtLink to="/admin/users" class="text-xs font-medium text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark">
+              管理用户 →
+            </NuxtLink>
+          </div>
+
+          <div v-if="overview.recentUsers?.length" class="space-y-2.5">
+            <div
+              v-for="u in overview.recentUsers"
+              :key="u.id"
+              class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.025]"
+            >
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img v-if="u.avatarUrl" :src="u.avatarUrl" alt="" class="w-8 h-8 rounded-full object-cover border border-border/70 dark:border-border-dark/70 shrink-0" />
+                <div v-else class="w-8 h-8 rounded-full bg-black/[0.07] dark:bg-white/[0.1] flex items-center justify-center text-xs font-semibold shrink-0">
+                  {{ (u.displayName || u.username || 'U').charAt(0).toUpperCase() }}
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-txt dark:text-txt-dark truncate">{{ u.displayName || u.username }}</p>
+                  <p class="text-[10px] font-mono text-txt-muted dark:text-txt-dark-muted truncate">@{{ u.username }}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span v-if="u.role === 'ADMIN'" class="px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113]">ADMIN</span>
+                <span
+                  class="px-2 py-0.5 rounded-full text-[10px] font-mono"
+                  :class="u.status === 'DISABLED' ? 'bg-red-500/10 text-red-500' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'"
+                >
+                  {{ u.status === 'DISABLED' ? '停用' : '正常' }}
+                </span>
+              </div>
+            </div>
+          </div>
+          <div v-else class="py-6 text-center text-xs text-txt-muted dark:text-txt-dark-muted">暂无用户</div>
+        </section>
+
+        <section class="tonal-card p-5 sm:p-6">
+          <h2 class="font-sans text-base font-bold text-txt dark:text-txt-dark mb-3">快捷入口</h2>
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <NuxtLink to="/admin/editor/new" class="p-3 rounded-xl border border-border/70 dark:border-border-dark/70 hover:border-txt/30 dark:hover:border-txt-dark/30 font-medium text-txt dark:text-txt-dark transition-colors">
+              撰写新文章 →
+            </NuxtLink>
+            <NuxtLink to="/admin/articles" class="p-3 rounded-xl border border-border/70 dark:border-border-dark/70 hover:border-txt/30 dark:hover:border-txt-dark/30 font-medium text-txt dark:text-txt-dark transition-colors">
+              文章管理 →
+            </NuxtLink>
+            <NuxtLink to="/admin/acg" class="p-3 rounded-xl border border-border/70 dark:border-border-dark/70 hover:border-txt/30 dark:hover:border-txt-dark/30 font-medium text-txt dark:text-txt-dark transition-colors">
+              二次元档案 ({{ kpis.totalAcg }}) →
+            </NuxtLink>
+            <NuxtLink to="/admin/settings" class="p-3 rounded-xl border border-border/70 dark:border-border-dark/70 hover:border-txt/30 dark:hover:border-txt-dark/30 font-medium text-txt dark:text-txt-dark transition-colors">
+              站点与密码设置 →
+            </NuxtLink>
+          </div>
+        </section>
       </div>
-    </Transition>
+    </div>
   </div>
 </template>
 
@@ -195,90 +235,57 @@
 definePageMeta({ layout: 'admin' })
 
 const { adminFetch, ensureAuth } = useAdminAuth()
-const articles = ref([])
 const loading = ref(true)
-const statusFilter = ref('ALL')
-const queryText = ref('')
-const importing = ref(false)
-const statusNotice = ref('')
-const pendingDelete = ref(null)
+const overview = ref({
+  kpis: {},
+  storageType: 'local',
+  storageWarning: '',
+  topArticles: [],
+  recentUsers: []
+})
 
-const statusTabs = [
-  { label: '全部', value: 'ALL' },
-  { label: '已发布', value: 'PUBLISHED' },
-  { label: '草稿', value: 'DRAFT' }
-]
+const kpis = computed(() => ({
+  totalArticles: 0,
+  publishedArticles: 0,
+  draftArticles: 0,
+  totalViews: 0,
+  totalArticleLikes: 0,
+  totalComments: 0,
+  totalUsers: 0,
+  activeUsers: 0,
+  disabledUsers: 0,
+  totalMedia: 0,
+  totalMoments: 0,
+  totalGuestbook: 0,
+  totalAcg: 0,
+  ...(overview.value.kpis || {})
+}))
+
+const maxTopViews = computed(() => {
+  const list = overview.value.topArticles || []
+  const max = Math.max(1, ...list.map(a => a.viewCount || 0))
+  return max
+})
+
+function viewBarWidth(views) {
+  if (!views) return 4
+  return Math.max(8, Math.round((views / maxTopViews.value) * 100))
+}
 
 onMounted(async () => {
-  const ok = await ensureAuth()
-  if (ok) {
-    await loadArticles()
+  if (await ensureAuth()) {
+    await loadOverview()
   }
 })
 
-async function loadArticles() {
+async function loadOverview() {
   loading.value = true
   try {
-    const params = new URLSearchParams({ page: '1', size: '100' })
-    if (statusFilter.value !== 'ALL') params.set('status', statusFilter.value)
-    if (queryText.value.trim()) params.set('q', queryText.value.trim())
-    const res = await adminFetch(`/admin/articles?${params.toString()}`)
-    articles.value = res.articles || []
+    overview.value = await adminFetch('/admin/overview')
   } catch (e) {
-    console.error('Load admin articles failed', e)
+    console.error('Load admin overview failed', e)
   } finally {
     loading.value = false
   }
-}
-
-async function togglePublish(article) {
-  try {
-    await adminFetch(`/admin/articles/${article.id}/publish`, { method: 'PATCH' })
-    await loadArticles()
-  } catch (e) {
-    statusNotice.value = e?.data?.error || '切换发布状态失败'
-  }
-}
-
-async function togglePin(article) {
-  try {
-    await adminFetch(`/admin/articles/${article.id}/pin`, { method: 'PATCH' })
-    await loadArticles()
-  } catch (e) {
-    statusNotice.value = e?.data?.error || '置顶操作失败'
-  }
-}
-
-async function confirmDelete() {
-  if (!pendingDelete.value) return
-  const target = pendingDelete.value
-  pendingDelete.value = null
-  try {
-    await adminFetch(`/admin/articles/${target.id}`, { method: 'DELETE' })
-    statusNotice.value = `已删除文章「${target.title}」`
-    await loadArticles()
-  } catch (e) {
-    statusNotice.value = e?.data?.error || '删除失败'
-  }
-}
-
-async function importFromNotion() {
-  importing.value = true
-  statusNotice.value = ''
-  try {
-    const res = await adminFetch('/admin/import/notion', { method: 'POST' })
-    statusNotice.value = `Notion 导入完成：新增 ${res.created || 0}，更新 ${res.updated || 0}，跳过 ${res.skipped || 0}`
-    await loadArticles()
-  } catch (e) {
-    statusNotice.value = e?.data?.error || 'Notion 导入失败，请检查配置'
-  } finally {
-    importing.value = false
-  }
-}
-
-function formatDate(d) {
-  if (!d) return ''
-  const dt = new Date(d)
-  return `${dt.getFullYear()}.${String(dt.getMonth() + 1).padStart(2, '0')}.${String(dt.getDate()).padStart(2, '0')}`
 }
 </script>

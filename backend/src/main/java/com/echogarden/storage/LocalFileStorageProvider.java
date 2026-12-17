@@ -23,12 +23,18 @@ public class LocalFileStorageProvider implements MediaStorageProvider {
 
     private final Path baseDir;
     private final String publicBaseUrl;
+    private final String fallbackReason;
 
     public LocalFileStorageProvider(String imagePath, String publicBaseUrl) throws IOException {
+        this(imagePath, publicBaseUrl, null);
+    }
+
+    public LocalFileStorageProvider(String imagePath, String publicBaseUrl, String fallbackReason) throws IOException {
         this.baseDir = Paths.get(imagePath).toAbsolutePath().normalize();
         String base = (publicBaseUrl == null || publicBaseUrl.isBlank())
                 ? "/api/images/" : publicBaseUrl;
         this.publicBaseUrl = base.endsWith("/") ? base : base + "/";
+        this.fallbackReason = fallbackReason;
         Files.createDirectories(this.baseDir);
     }
 
@@ -81,6 +87,11 @@ public class LocalFileStorageProvider implements MediaStorageProvider {
     @Override
     public String publicBaseUrl() {
         return publicBaseUrl;
+    }
+
+    @Override
+    public String fallbackReason() {
+        return fallbackReason;
     }
 
     private String extractExtension(String filename, String contentType) {

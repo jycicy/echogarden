@@ -59,7 +59,7 @@
         <button
           @click="publishMoment"
           :disabled="publishing || !draft.content.trim()"
-          class="px-5 py-1.5 rounded-full bg-accent dark:bg-accent-dark text-white text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+          class="px-5 py-1.5 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast disabled:opacity-50 cursor-pointer"
         >
           {{ publishing ? '发布中...' : '发布动态' }}
         </button>
@@ -178,7 +178,7 @@
               placeholder="说点什么..."
               class="flex-1 min-w-0 px-3 py-1.5 rounded-xl text-xs bg-bg dark:bg-bg-dark border border-border/70 dark:border-border-dark/70 outline-none focus:border-accent"
             />
-            <button type="submit" :disabled="commentSubmitting || !commentInput.trim()" class="px-4 py-1.5 rounded-xl bg-accent dark:bg-accent-dark text-white text-xs font-semibold disabled:opacity-50 cursor-pointer shrink-0">
+            <button type="submit" :disabled="commentSubmitting || !commentInput.trim()" class="px-4 py-1.5 rounded-xl bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer shrink-0">
               {{ commentSubmitting ? '发送中…' : '发送' }}
             </button>
           </form>
@@ -207,34 +207,83 @@
     <div v-else class="tonal-card p-10 sm:p-14 text-center">
       <p class="font-sans text-lg text-txt-secondary dark:text-txt-dark-secondary">茶室还很安静，等待第一条日常碎片</p>
     </div>
+
+    <!-- Pagination -->
+    <PaginationBar
+      :current-page="currentPage"
+      :total-pages="totalPages"
+      :total-items="total"
+      item-label="条动态"
+      @change="goToPage"
+    />
   </div>
 </template>
 
 <script setup>
+const PAGE_SIZE = 10
+
+const route = useRoute()
+const router = useRouter()
 const { user, isAuthenticated, isAdmin, authFetch, openAuthModal } = useAuth()
+
+function parsePage(val) {
+  const n = Number.parseInt(String(val || '1'), 10)
+  return Number.isFinite(n) && n >= 1 ? n : 1
+}
+
+const currentPage = ref(parsePage(route.query.page))
+
+watch(() => route.query.page, (qPage) => {
+  const nextPage = parsePage(qPage)
+  if (nextPage !== currentPage.value) {
+    currentPage.value = nextPage
+  }
+})
+
+function syncPageQuery(page) {
+  const query = { ...route.query }
+  if (page > 1) query.page = String(page)
+  else delete query.page
+  router.replace({ query })
+}
 
 // Load failure is tracked separately from "no moments yet"; on a failed
 // refresh the previously loaded list stays on screen with a retry option.
 const loadError = useState('moments-load-error', () => '')
 let lastGood = null
 
-const { data: momentsData, pending, refresh } = await useAsyncData('moments-list', async () => {
-  try {
-    const res = await authFetch('/moments?page=1&size=30')
-    loadError.value = ''
-    lastGood = res
-    return res
-  } catch (e) {
-    loadError.value = getErrorMessage(e, '动态加载失败，请稍后重试')
-    return lastGood || { items: [] }
-  }
-})
+const { data: momentsData, pending, refresh } = await useAsyncData(
+  () => `moments-list-${currentPage.value}`,
+  async () => {
+    try {
+      const res = await authFetch(`/moments?page=${currentPage.value}&size=${PAGE_SIZE}`)
+      loadError.value = ''
+      lastGood = res
+      return res
+    } catch (e) {
+      loadError.value = getErrorMessage(e, '动态加载失败，请稍后重试')
+      return lastGood || { items: [], total: 0, pages: 1, current: 1 }
+    }
+  },
+  { watch: [currentPage] }
+)
 
 // Refresh likedByMe / delete buttons whenever the account identity
 // changes (login, logout, or switching to a different account).
 watch(() => user.value?.id ?? null, () => refresh())
 
 const moments = computed(() => momentsData.value?.items || [])
+const total = computed(() => Number(momentsData.value?.total ?? moments.value.length))
+const totalPages = computed(() => Math.max(1, Number(momentsData.value?.pages || 1)))
+
+function goToPage(page) {
+  if (page === currentPage.value) return
+  currentPage.value = page
+  syncPageQuery(page)
+  if (import.meta.client) {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
 
 const draft = reactive({
   content: '',
@@ -292,7 +341,12 @@ async function publishMoment() {
     draft.images = []
     draft.mood = ''
     draft.isPinned = false
-    await refresh()
+    if (currentPage.value !== 1) {
+      currentPage.value = 1
+      syncPageQuery(1)
+    } else {
+      await refresh()
+    }
   } catch (e) {
     actionError.value = getErrorStatus(e) === 401
       ? '登录状态已失效，请重新登录'
@@ -310,7 +364,13 @@ async function deleteMoment(m) {
   actionError.value = ''
   try {
     await authFetch(`/admin/moments/${m.id}`, { method: 'DELETE' })
-    await refresh()
+    if (moments.value.length <= 1 && currentPage.value > 1) {
+      const prev = currentPage.value - 1
+      currentPage.value = prev
+      syncPageQuery(prev)
+    } else {
+      await refresh()
+    }
   } catch (e) {
     actionError.value = getErrorStatus(e) === 401
       ? '登录状态已失效，请重新登录'

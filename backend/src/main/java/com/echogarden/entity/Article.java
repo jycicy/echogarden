@@ -39,6 +39,9 @@ public class Article {
     @TableField("view_count")
     private Integer viewCount;
 
+    @TableField("likes_count")
+    private Integer likesCount;
+
     @TableField("is_published")
     private Boolean isPublished;
 

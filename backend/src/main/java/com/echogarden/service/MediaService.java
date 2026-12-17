@@ -71,6 +71,11 @@ public class MediaService {
         resp.put("total", result.getTotal());
         resp.put("pages", result.getPages());
         resp.put("current", result.getCurrent());
+        resp.put("storageType", storageProvider.getStorageType());
+        resp.put("publicBaseUrl", storageProvider.publicBaseUrl());
+        if (storageProvider.fallbackReason() != null) {
+            resp.put("storageWarning", storageProvider.fallbackReason());
+        }
         return resp;
     }
 

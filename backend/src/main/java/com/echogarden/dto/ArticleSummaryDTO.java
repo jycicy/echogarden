@@ -15,6 +15,8 @@ public class ArticleSummaryDTO {
     private String channel;
     private String[] tags;
     private Integer viewCount;
+    private Integer likesCount;
+    private Integer commentCount;
     private Boolean isPublished;
     private Boolean isPinned;
     private String status;
@@ -35,6 +37,8 @@ public class ArticleSummaryDTO {
         dto.setChannel(article.getChannel() != null ? article.getChannel() : "dev");
         dto.setTags(article.getTags());
         dto.setViewCount(article.getViewCount() != null ? article.getViewCount() : 0);
+        dto.setLikesCount(article.getLikesCount() != null ? article.getLikesCount() : 0);
+        dto.setCommentCount(0);
         dto.setIsPublished(Boolean.TRUE.equals(article.getIsPublished()));
         dto.setIsPinned(Boolean.TRUE.equals(article.getIsPinned()));
         dto.setStatus(article.getStatus() != null ? article.getStatus() : (Boolean.TRUE.equals(article.getIsPublished()) ? "PUBLISHED" : "DRAFT"));

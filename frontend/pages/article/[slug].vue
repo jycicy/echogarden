@@ -73,13 +73,13 @@
       <header class="max-w-[720px] mx-auto px-6 pt-12 sm:pt-14 pb-7 border-b border-border/50 dark:border-border-dark/50 mb-8 animate-fade-in-up">
         <div class="mb-5">
           <NuxtLink
-            to="/articles"
+            :to="article ? backChannelTo : '/'"
             class="inline-flex items-center gap-1.5 text-xs font-medium text-txt-muted dark:text-txt-dark-muted hover:text-txt dark:hover:text-txt-dark transition-colors"
           >
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <path d="m15 18-6-6 6-6" />
             </svg>
-            <span>返回文章列表</span>
+            <span>{{ article ? `返回${backChannelLabel}` : '返回首页' }}</span>
           </NuxtLink>
         </div>
 
@@ -91,6 +91,8 @@
             <time>{{ formatDate(article.publishedAt || article.createdAt) }}</time>
             <span aria-hidden="true">·</span>
             <span>{{ article.viewCount || 0 }} 阅读</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ article.likesCount || 0 }} 点赞</span>
             <template v-if="article.readingTime">
               <span aria-hidden="true">·</span>
               <span>约 {{ article.readingTime }} 分钟</span>
@@ -130,6 +132,21 @@
             <!-- Tactile post-article action bar -->
             <div class="mt-14 pt-8 border-t border-border/50 dark:border-border-dark/50">
               <div class="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  :disabled="liking"
+                  @click="toggleArticleLike"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border text-xs font-medium apple-spring-fast cursor-pointer disabled:opacity-60"
+                  :class="article.liked
+                    ? 'border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                    : 'border-border/80 dark:border-border-dark/80 bg-bg-elevated/80 dark:bg-bg-dark-elevated/80 hover:border-txt/30 dark:hover:border-txt-dark/30 text-txt dark:text-txt-dark'"
+                >
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" :fill="article.liked ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                    <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z" />
+                  </svg>
+                  <span>{{ article.liked ? '已赞' : '点赞' }}</span>
+                  <span class="font-mono text-[11px] opacity-80">{{ article.likesCount || 0 }}</span>
+                </button>
                 <button
                   type="button"
                   @click="showAiChat = true"
@@ -511,6 +528,12 @@ const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
 
 const article = ref(null)
+const backChannelTo = computed(() =>
+  article.value?.channel === 'algo' ? '/channel/algo' : '/channel/dev'
+)
+const backChannelLabel = computed(() =>
+  article.value?.channel === 'algo' ? '算法笔记' : '开发调优'
+)
 const notFound = ref(false)
 const loadError = ref(false)
 const { scrollBehavior } = useReducedMotion()
@@ -554,7 +577,29 @@ watch(drawerOpen, (val) => {
 
 const showAiChat = ref(false)
 const { openSponsor } = useSponsorModal()
+const { token, isAuthenticated, authFetch, openAuthModal } = useAuth()
 const copiedLink = ref(false)
+const liking = ref(false)
+
+async function toggleArticleLike() {
+  if (!article.value || liking.value) return
+  if (!isAuthenticated.value) {
+    openAuthModal('login')
+    return
+  }
+  liking.value = true
+  try {
+    const res = await authFetch(`/articles/${encodeURIComponent(article.value.slug)}/like`, {
+      method: 'POST'
+    })
+    article.value.liked = Boolean(res.liked)
+    article.value.likesCount = res.likesCount ?? article.value.likesCount
+  } catch (e) {
+    console.error('Toggle article like failed', e)
+  } finally {
+    liking.value = false
+  }
+}
 
 const currentArticleUrl = computed(() => {
   if (process.client) {
@@ -807,7 +852,8 @@ async function loadArticle(slug) {
   notFound.value = false
   loadError.value = false
   try {
-    const res = await fetch(`${apiBase}/articles/${slug}`)
+    const headers = token.value ? { Authorization: `Bearer ${token.value}` } : {}
+    const res = await fetch(`${apiBase}/articles/${slug}`, { headers })
     if (res.status === 404) {
       article.value = null
       notFound.value = true

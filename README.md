@@ -61,23 +61,15 @@ psql -d echogarden -f backend/src/main/resources/schema.sql
 ### 后端启动
 
 ```bash
+# 在项目根目录（或 docker-dist/ 目录）复制配置模板并填写本地配置
+cp docker-dist/.env.example .env
+
+# 启动后端（Spring Boot 会自动加载根目录、backend/ 或 docker-dist/ 下的 .env）
 cd backend
-
-# 设置环境变量
-export DB_USERNAME=postgres
-export DB_PASSWORD=your_password
-export DEEPSEEK_API_KEY=your_api_key
-export NOTION_API_TOKEN=your_notion_token
-export NOTION_DATABASE_ID=your_database_id
-export ADMIN_USERNAME=admin
-export ADMIN_PASSWORD='<at-least-12-characters>'
-export JWT_SECRET='<at-least-32-random-characters>'
-
-# 启动
 ./mvnw spring-boot:run
 ```
 
-`JWT_SECRET` 必填且至少 32 个字符；首次启动创建管理员时 `ADMIN_PASSWORD` 必填且至少 12 个字符。已有管理员的数据库重启时可不再提供 `ADMIN_PASSWORD`，但不要把真实密钥提交到仓库。
+`JWT_SECRET` 必填且至少 32 个字符；首次启动创建管理员时 `ADMIN_PASSWORD` 必填且至少 12 个字符。已有管理员的数据库重启时可不再提供 `ADMIN_PASSWORD`。`.env` 已被 `.gitignore` 忽略，切勿将真实密钥提交到仓库。
 
 后端将在 http://localhost:8080 启动
 

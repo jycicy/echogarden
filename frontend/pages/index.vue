@@ -36,10 +36,10 @@
         <!-- Hero Action Pills -->
         <div class="flex flex-wrap items-center justify-center gap-3">
           <NuxtLink
-            to="/articles"
+            to="/channel/dev"
             class="px-5 py-2.5 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs sm:text-sm font-semibold hover:opacity-90 active:scale-[0.98] apple-spring-fast shadow-sm inline-flex items-center gap-1.5"
           >
-            <span>探索全部文章</span>
+            <span>探索开发调优</span>
             <span aria-hidden="true">→</span>
           </NuxtLink>
           <NuxtLink

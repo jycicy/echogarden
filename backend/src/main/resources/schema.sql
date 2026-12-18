@@ -180,6 +180,8 @@ CREATE TABLE IF NOT EXISTS guestbook_message (
 );
 
 CREATE INDEX IF NOT EXISTS idx_guestbook_created ON guestbook_message(created_at DESC);
+ALTER TABLE guestbook_message ADD COLUMN IF NOT EXISTS mood VARCHAR(32);
+ALTER TABLE guestbook_message ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- Guestbook likes toggle support
 ALTER TABLE moment_comment ADD COLUMN IF NOT EXISTS likes_count INT NOT NULL DEFAULT 0;

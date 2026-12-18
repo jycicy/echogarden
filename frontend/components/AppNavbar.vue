@@ -4,16 +4,10 @@
     <header class="fixed top-4 left-0 right-0 z-50 flex justify-center px-3 sm:px-4 pointer-events-none">
       <nav class="pointer-events-auto w-full max-w-6xl h-14 rounded-full apple-glass px-3.5 sm:px-5 flex items-center justify-between gap-2 apple-spring">
         <!-- Logo -->
-        <NuxtLink to="/" class="flex items-center gap-2.5 group shrink-0">
-          <div class="w-7 h-7 rounded-full border border-border/75 dark:border-border-dark/80 bg-white/80 dark:bg-white/[0.06] flex items-center justify-center text-txt dark:text-txt-dark group-hover:scale-110 apple-spring-fast shadow-xs">
-            <svg width="15" height="15" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-              <circle cx="14" cy="14" r="11" stroke="currentColor" stroke-width="1.35" stroke-opacity="0.28" />
-              <circle cx="14" cy="14" r="7" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.68" stroke-dasharray="16 8" />
-              <circle cx="14" cy="14" r="2.6" fill="currentColor" />
-            </svg>
-          </div>
-          <div class="font-sans text-[15px] font-semibold tracking-tight text-txt dark:text-txt-dark flex items-center">
-            <span>Echo</span><span class="font-medium text-txt-secondary dark:text-txt-dark-secondary">Garden</span>
+        <NuxtLink to="/" class="flex items-center gap-2.5 group shrink-0 focus:outline-none" aria-label="EchoGarden 首页">
+          <BrandMark :size="30" interactive />
+          <div class="font-sans text-[15.5px] tracking-[-0.024em] flex items-baseline select-none">
+            <span class="font-semibold text-txt dark:text-txt-dark">Echo</span><span class="font-normal text-txt-secondary dark:text-txt-dark-secondary group-hover:text-txt dark:group-hover:text-txt-dark transition-colors duration-200">Garden</span>
           </div>
         </NuxtLink>
 
@@ -138,7 +132,7 @@
               class="flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-full border border-border/60 dark:border-border-dark/60 hover:border-accent/50 dark:hover:border-accent-dark/50 bg-white/50 dark:bg-white/[0.04] apple-spring-fast cursor-pointer"
             >
               <img
-                :src="user?.avatarUrl || '/avatar.jpg'"
+                :src="user?.avatarUrl || (isAdmin ? '/avatar.jpg' : '/avatars/pixel-cat.svg')"
                 :alt="user?.displayName"
                 class="w-6 h-6 rounded-full object-cover ring-1 ring-accent/30"
               />

@@ -39,18 +39,6 @@
       </div>
     </div>
 
-    <!-- Notice Toast -->
-    <div
-      v-if="notice"
-      class="mb-6 px-4 py-3 rounded-2xl border text-xs flex items-center justify-between"
-      :class="noticeError
-        ? 'bg-red-500/10 border-red-500/25 text-red-600 dark:text-red-400'
-        : 'bg-black/[0.04] dark:bg-white/[0.06] border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark'"
-    >
-      <span class="[overflow-wrap:anywhere]">{{ notice }}</span>
-      <button type="button" @click="notice = ''" class="cursor-pointer opacity-70 hover:opacity-100 px-1 shrink-0">✕</button>
-    </div>
-
     <!-- Filter & Search -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
       <div class="flex flex-wrap items-center gap-2.5">
@@ -226,13 +214,12 @@
 definePageMeta({ layout: 'admin' })
 
 const { adminFetch, ensureAuth, adminUser } = useAdminAuth()
+const toast = useToast()
 const users = ref([])
 const loading = ref(true)
 const roleFilter = ref('ALL')
 const statusFilter = ref('ALL')
 const queryText = ref('')
-const notice = ref('')
-const noticeError = ref(false)
 const pendingDelete = ref(null)
 const summary = reactive({ totalUsers: 0, activeUsers: 0, disabledUsers: 0, adminCount: 0 })
 let searchTimer = null
@@ -271,44 +258,37 @@ async function loadUsers() {
       Object.assign(summary, res.summary)
     }
   } catch (e) {
-    noticeError.value = true
-    notice.value = e?.data?.error || '加载用户列表失败'
+    toast.error(e?.data?.error || '加载用户列表失败')
   } finally {
     loading.value = false
   }
 }
 
 async function toggleStatus(u) {
-  notice.value = ''
-  noticeError.value = false
   const nextStatus = u.status === 'DISABLED' ? 'ACTIVE' : 'DISABLED'
   try {
     await adminFetch(`/admin/users/${u.id}/status`, {
       method: 'PATCH',
       body: { status: nextStatus }
     })
-    notice.value = `已将 @${u.username} 状态更新为「${nextStatus === 'ACTIVE' ? '正常' : '已停用'}」`
+    toast.success(`已将 @${u.username} 状态更新为「${nextStatus === 'ACTIVE' ? '正常' : '已停用'}」`)
     await loadUsers()
   } catch (e) {
-    noticeError.value = true
-    notice.value = e?.data?.error || '更新状态失败'
+    toast.error(e?.data?.error || '更新状态失败')
   }
 }
 
 async function toggleRole(u) {
-  notice.value = ''
-  noticeError.value = false
   const nextRole = u.role === 'ADMIN' ? 'USER' : 'ADMIN'
   try {
     await adminFetch(`/admin/users/${u.id}/role`, {
       method: 'PATCH',
       body: { role: nextRole }
     })
-    notice.value = `已将 @${u.username} 角色调整为「${nextRole === 'ADMIN' ? '管理员' : '普通用户'}」`
+    toast.success(`已将 @${u.username} 角色调整为「${nextRole === 'ADMIN' ? '管理员' : '普通用户'}」`)
     await loadUsers()
   } catch (e) {
-    noticeError.value = true
-    notice.value = e?.data?.error || '更新角色失败'
+    toast.error(e?.data?.error || '更新角色失败')
   }
 }
 
@@ -316,15 +296,12 @@ async function confirmDelete() {
   if (!pendingDelete.value) return
   const target = pendingDelete.value
   pendingDelete.value = null
-  notice.value = ''
-  noticeError.value = false
   try {
     await adminFetch(`/admin/users/${target.id}`, { method: 'DELETE' })
-    notice.value = `已删除用户 @${target.username}`
+    toast.success(`已删除用户 @${target.username}`)
     await loadUsers()
   } catch (e) {
-    noticeError.value = true
-    notice.value = e?.data?.error || '删除用户失败'
+    toast.error(e?.data?.error || '删除用户失败')
   }
 }
 

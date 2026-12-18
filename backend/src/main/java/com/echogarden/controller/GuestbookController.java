@@ -32,8 +32,11 @@ public class GuestbookController {
     public ResponseEntity<Map<String, Object>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "latest") String sort,
+            @RequestParam(required = false) String filter,
             HttpServletRequest request) {
-        return ResponseEntity.ok(guestbookService.list(page, size, currentUserId(request)));
+        boolean isAdmin = "ADMIN".equalsIgnoreCase(currentRole(request));
+        return ResponseEntity.ok(guestbookService.list(page, size, currentUserId(request), isAdmin, sort, filter));
     }
 
     @PostMapping
@@ -48,7 +51,25 @@ public class GuestbookController {
         }
         Long parentId = body.get("parentId") instanceof Number num ? num.longValue() : null;
         String content = body.get("content") != null ? String.valueOf(body.get("content")) : "";
-        return ResponseEntity.ok(guestbookService.create(parentId, user, content));
+        String mood = body.get("mood") != null ? String.valueOf(body.get("mood")) : null;
+        return ResponseEntity.ok(guestbookService.create(parentId, user, content, mood));
+    }
+
+    @PatchMapping("/{id}/pin")
+    public ResponseEntity<Object> togglePin(@PathVariable Long id, HttpServletRequest request) {
+        Long userId = currentUserId(request);
+        if (userId == null) {
+            return unauthorized("请先登录");
+        }
+        BlogUser user = authService.getUserEntity(userId);
+        if (user == null) {
+            return unauthorized("登录已失效，请重新登录");
+        }
+        if (!"ADMIN".equalsIgnoreCase(user.getRole())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "仅管理员可置顶留言"));
+        }
+        return ResponseEntity.ok(guestbookService.togglePin(id));
     }
 
     @PostMapping("/{id}/like")

@@ -15,13 +15,7 @@
       <div class="max-w-5xl mx-auto px-6">
         <div class="flex flex-col md:flex-row items-center justify-between gap-6">
           <div class="flex items-center gap-2">
-            <div class="w-6 h-6 rounded-full border border-border/80 dark:border-border-dark/80 bg-white/75 dark:bg-white/[0.06] flex items-center justify-center text-txt dark:text-txt-dark">
-              <svg width="13" height="13" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-                <circle cx="14" cy="14" r="11" stroke="currentColor" stroke-width="1.35" stroke-opacity="0.28" />
-                <circle cx="14" cy="14" r="7" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.65" stroke-dasharray="16 8" />
-                <circle cx="14" cy="14" r="2.6" fill="currentColor" />
-              </svg>
-            </div>
+            <BrandMark :size="24" />
             <span class="font-sans text-sm font-semibold tracking-tight text-txt dark:text-txt-dark">EchoGarden</span>
           </div>
 

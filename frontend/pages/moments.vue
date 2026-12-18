@@ -66,10 +66,6 @@
       </div>
     </div>
 
-    <p v-if="actionError" class="mb-6 text-xs text-red-500 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2 [overflow-wrap:anywhere]">
-      {{ actionError }}
-    </p>
-
     <!-- Moments Timeline -->
     <div v-if="loadError && moments.length" class="mb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-red-500 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">
       <span class="[overflow-wrap:anywhere]">{{ loadError }}</span>
@@ -225,6 +221,7 @@ const PAGE_SIZE = 10
 const route = useRoute()
 const router = useRouter()
 const { user, isAuthenticated, isAdmin, authFetch, openAuthModal } = useAuth()
+const toast = useToast()
 
 function parsePage(val) {
   const n = Number.parseInt(String(val || '1'), 10)
@@ -297,7 +294,6 @@ const publishing = ref(false)
 const activeCommentId = ref(null)
 const commentInput = ref('')
 const commentSubmitting = ref(false)
-const actionError = ref('')
 const likePending = reactive(new Set())
 const deletePending = reactive(new Set())
 
@@ -305,18 +301,21 @@ async function uploadMomentImages(e) {
   const files = Array.from(e.target?.files || [])
   if (!files.length) return
   uploading.value = true
-  actionError.value = ''
   try {
-    for (const f of files.slice(0, 4 - draft.images.length)) {
+    const targets = files.slice(0, 4 - draft.images.length)
+    for (const f of targets) {
       const fd = new FormData()
       fd.append('file', f)
       const asset = await authFetch('/admin/media/upload', { method: 'POST', body: fd })
       draft.images.push(asset.url)
     }
+    if (targets.length) {
+      toast.success(`已上传 ${targets.length} 张配图`)
+    }
   } catch (err) {
-    actionError.value = getErrorStatus(err) === 401
+    toast.error(getErrorStatus(err) === 401
       ? '登录状态已失效，请重新登录'
-      : getErrorMessage(err, '图片上传失败，请稍后重试')
+      : getErrorMessage(err, '图片上传失败，请稍后重试'))
   } finally {
     uploading.value = false
     e.target.value = ''
@@ -326,7 +325,6 @@ async function uploadMomentImages(e) {
 async function publishMoment() {
   if (!draft.content.trim() || publishing.value) return
   publishing.value = true
-  actionError.value = ''
   try {
     await authFetch('/admin/moments', {
       method: 'POST',
@@ -341,6 +339,7 @@ async function publishMoment() {
     draft.images = []
     draft.mood = ''
     draft.isPinned = false
+    toast.success('动态已发布')
     if (currentPage.value !== 1) {
       currentPage.value = 1
       syncPageQuery(1)
@@ -348,9 +347,9 @@ async function publishMoment() {
       await refresh()
     }
   } catch (e) {
-    actionError.value = getErrorStatus(e) === 401
+    toast.error(getErrorStatus(e) === 401
       ? '登录状态已失效，请重新登录'
-      : getErrorMessage(e, '发布失败，请稍后重试')
+      : getErrorMessage(e, '发布失败，请稍后重试'))
   } finally {
     publishing.value = false
   }
@@ -361,9 +360,9 @@ async function deleteMoment(m) {
   if (deletePending.has(key)) return
   if (!window.confirm('确定要删除这条动态吗？删除后无法恢复。')) return
   deletePending.add(key)
-  actionError.value = ''
   try {
     await authFetch(`/admin/moments/${m.id}`, { method: 'DELETE' })
+    toast.success('动态已删除')
     if (moments.value.length <= 1 && currentPage.value > 1) {
       const prev = currentPage.value - 1
       currentPage.value = prev
@@ -372,9 +371,9 @@ async function deleteMoment(m) {
       await refresh()
     }
   } catch (e) {
-    actionError.value = getErrorStatus(e) === 401
+    toast.error(getErrorStatus(e) === 401
       ? '登录状态已失效，请重新登录'
-      : getErrorMessage(e, '删除失败，请稍后重试')
+      : getErrorMessage(e, '删除失败，请稍后重试'))
   } finally {
     deletePending.delete(key)
   }
@@ -393,9 +392,9 @@ async function toggleLikeMoment(m) {
     m.likedByMe = res.liked
     m.likesCount = res.likesCount
   } catch (e) {
-    actionError.value = getErrorStatus(e) === 401
+    toast.error(getErrorStatus(e) === 401
       ? '登录后即可点赞'
-      : getErrorMessage(e, '点赞失败，请稍后重试')
+      : getErrorMessage(e, '点赞失败，请稍后重试'))
   } finally {
     likePending.delete(key)
   }
@@ -414,9 +413,9 @@ async function toggleLikeComment(c) {
     c.likedByMe = res.liked
     c.likesCount = res.likesCount
   } catch (e) {
-    actionError.value = getErrorStatus(e) === 401
+    toast.error(getErrorStatus(e) === 401
       ? '登录后即可点赞'
-      : getErrorMessage(e, '点赞失败，请稍后重试')
+      : getErrorMessage(e, '点赞失败，请稍后重试'))
   } finally {
     likePending.delete(key)
   }
@@ -434,18 +433,18 @@ function toggleCommentBox(id) {
 async function submitComment(momentId) {
   if (!commentInput.value.trim() || commentSubmitting.value) return
   commentSubmitting.value = true
-  actionError.value = ''
   try {
     await authFetch(`/moments/${momentId}/comments`, {
       method: 'POST',
       body: { content: commentInput.value.trim() }
     })
     commentInput.value = ''
+    toast.success('评论已发送')
     await refresh()
   } catch (e) {
-    actionError.value = getErrorStatus(e) === 401
+    toast.error(getErrorStatus(e) === 401
       ? '登录后即可评论'
-      : getErrorMessage(e, '发送失败，请稍后重试')
+      : getErrorMessage(e, '发送失败，请稍后重试'))
   } finally {
     commentSubmitting.value = false
   }
@@ -456,14 +455,14 @@ async function deleteComment(c) {
   if (deletePending.has(key)) return
   if (!window.confirm('确定要删除这条评论吗？删除后无法恢复。')) return
   deletePending.add(key)
-  actionError.value = ''
   try {
     await authFetch(`/moments/comments/${c.id}`, { method: 'DELETE' })
+    toast.success('评论已删除')
     await refresh()
   } catch (e) {
-    actionError.value = getErrorStatus(e) === 401
+    toast.error(getErrorStatus(e) === 401
       ? '登录状态已失效，请重新登录'
-      : getErrorMessage(e, '删除失败，请稍后重试')
+      : getErrorMessage(e, '删除失败，请稍后重试'))
   } finally {
     deletePending.delete(key)
   }

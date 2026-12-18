@@ -41,9 +41,6 @@
           </div>
         </div>
       </div>
-      <p v-if="errorMsg" class="mt-2 text-xs text-red-500 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">
-        {{ errorMsg }}
-      </p>
     </div>
 
     <!-- Guest prompt -->
@@ -93,9 +90,6 @@
           {{ loading ? '加载中…' : '重试' }}
         </button>
       </div>
-      <p v-if="errorMsg && !isAuthenticated" class="text-xs text-red-500 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2 [overflow-wrap:anywhere]">
-        {{ errorMsg }}
-      </p>
       <div v-for="c in comments" :key="c.id">
         <div class="flex items-start gap-3">
           <img
@@ -235,15 +229,15 @@
 const props = defineProps<{ slug: string; articleId?: number }>()
 
 const { user, isAuthenticated, isAdmin, openAuthModal, authFetch } = useAuth()
+const toast = useToast()
 
 const comments = ref<any[]>([])
 const total = ref(0)
 const page = ref(1)
 const pages = ref(0)
 const loading = ref(false)
-/** Load failure, kept separate from the empty state and action errors. */
+/** Load failure, kept separate from the empty state. */
 const loadError = ref('')
-const errorMsg = ref('')
 
 const draft = ref('')
 const submitting = ref(false)
@@ -323,7 +317,6 @@ async function submitComment(parentId: number | null) {
   if (!text.trim()) return
   if (isReply) replySubmitting.value = true
   else submitting.value = true
-  errorMsg.value = ''
   try {
     await authFetch(`/articles/${props.slug}/comments`, {
       method: 'POST',
@@ -332,16 +325,17 @@ async function submitComment(parentId: number | null) {
     if (isReply) {
       replyDraft.value = ''
       replyTo.value = null
+      toast.success('回复已发送')
     } else {
       draft.value = ''
+      toast.success('评论已发表')
     }
     await load(true)
   } catch (e: any) {
     if (getErrorStatus(e) === 401) {
-      // authFetch already cleared the session and opened the login modal.
-      errorMsg.value = '登录后即可发表评论'
+      toast.error('登录后即可发表评论')
     } else {
-      errorMsg.value = getErrorMessage(e, '发送失败，请稍后重试')
+      toast.error(getErrorMessage(e, '发送失败，请稍后重试'))
     }
   } finally {
     submitting.value = false
@@ -361,9 +355,9 @@ async function toggleLike(c: any) {
     c.likedByMe = res.liked
     c.likesCount = res.likesCount
   } catch (e: any) {
-    errorMsg.value = getErrorStatus(e) === 401
+    toast.error(getErrorStatus(e) === 401
       ? '登录后即可点赞'
-      : getErrorMessage(e, '点赞失败，请稍后重试')
+      : getErrorMessage(e, '点赞失败，请稍后重试'))
   } finally {
     likePending.delete(c.id)
   }
@@ -382,14 +376,14 @@ async function removeComment(c: any) {
   if (deletePending.has(c.id)) return
   if (!window.confirm('确定要删除这条评论吗？删除后无法恢复。')) return
   deletePending.add(c.id)
-  errorMsg.value = ''
   try {
     await authFetch(`/articles/${props.slug}/comments/${c.id}`, { method: 'DELETE' })
+    toast.success('评论已删除')
     await load(true)
   } catch (e: any) {
-    errorMsg.value = getErrorStatus(e) === 401
+    toast.error(getErrorStatus(e) === 401
       ? '登录状态已失效，请重新登录'
-      : getErrorMessage(e, '删除失败，请稍后重试')
+      : getErrorMessage(e, '删除失败，请稍后重试'))
   } finally {
     deletePending.delete(c.id)
   }
@@ -400,7 +394,6 @@ function resetForSlug() {
   draft.value = ''
   replyDraft.value = ''
   replyTo.value = null
-  errorMsg.value = ''
   loadError.value = ''
   comments.value = []
   total.value = 0

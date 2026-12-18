@@ -19,7 +19,11 @@ export default defineNuxtConfig({
       ],
       // No webfont dependency: system font stack only (see main.css /
       // tailwind.config.ts), so first paint never waits on Google Fonts.
-      link: []
+      link: [
+        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico', sizes: '48x48' },
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' }
+      ]
     }
   },
   routeRules: {

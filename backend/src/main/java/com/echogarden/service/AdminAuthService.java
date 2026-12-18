@@ -26,6 +26,29 @@ public class AdminAuthService {
 
     private static final Logger log = LoggerFactory.getLogger(AdminAuthService.class);
 
+    public static final List<String> PRESET_AVATARS = List.of(
+            "/avatars/pixel-cat.svg",
+            "/avatars/pixel-ghost.svg",
+            "/avatars/pixel-sprout.svg",
+            "/avatars/pixel-bot.svg",
+            "/avatars/pixel-fox.svg",
+            "/avatars/pixel-moon.svg",
+            "/avatars/pixel-coffee.svg",
+            "/avatars/pixel-planet.svg"
+    );
+
+    public static boolean isPresetAvatar(String url) {
+        return url != null && PRESET_AVATARS.contains(url);
+    }
+
+    public static String defaultPresetAvatarFor(String username) {
+        if (username == null || username.isBlank()) {
+            return PRESET_AVATARS.get(0);
+        }
+        int idx = Math.floorMod(username.trim().toLowerCase(Locale.ROOT).hashCode(), PRESET_AVATARS.size());
+        return PRESET_AVATARS.get(idx);
+    }
+
     private final BlogUserMapper blogUserMapper;
     private final AdminUserMapper adminUserMapper;
     private final JwtUtil jwtUtil;
@@ -114,6 +137,7 @@ public class AdminAuthService {
         user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(req.getPassword()));
         user.setDisplayName(username);
+        user.setAvatarUrl(defaultPresetAvatarFor(username));
         user.setRole("USER");
         user.setEmailVerified(false);
         user.setStatus("ACTIVE");
@@ -257,7 +281,12 @@ public class AdminAuthService {
             user.setEmail(normalized);
         }
         if (avatarUrl != null) {
-            user.setAvatarUrl(avatarUrl.isBlank() ? null : avatarUrl.trim());
+            String trimmed = avatarUrl.trim();
+            boolean isAdmin = "ADMIN".equalsIgnoreCase(user.getRole());
+            if (!isAdmin && !trimmed.isEmpty() && !isPresetAvatar(trimmed)) {
+                throw new IllegalArgumentException("普通用户仅支持选择系统预设像素头像");
+            }
+            user.setAvatarUrl(trimmed.isEmpty() ? null : trimmed);
         }
         if (bio != null) {
             user.setBio(bio.trim());

@@ -19,11 +19,6 @@
       </button>
     </div>
 
-    <div v-if="statusMsg" class="mb-6 px-4 py-3 rounded-2xl border text-xs flex items-center justify-between" :class="statusIsError ? 'bg-red-500/10 border-red-500/25 text-red-600 dark:text-red-400' : 'bg-black/[0.04] dark:bg-white/[0.06] border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark'">
-      <span>{{ statusMsg }}</span>
-      <button type="button" @click="statusMsg = ''" class="cursor-pointer opacity-70 hover:opacity-100 px-1">✕</button>
-    </div>
-
     <!-- Form Card -->
     <div v-if="editing" class="tonal-card p-6 mb-8 space-y-4">
       <div class="flex items-center justify-between">
@@ -121,9 +116,8 @@ const items = ref([])
 const editing = ref(false)
 const editingId = ref(null)
 const tagsText = ref('')
+const toast = useToast()
 const uploadingCover = ref(false)
-const statusMsg = ref('')
-const statusIsError = ref(false)
 
 const form = reactive({
   title: '',
@@ -175,17 +169,14 @@ async function uploadCover(e) {
   const file = e.target?.files?.[0]
   if (!file) return
   uploadingCover.value = true
-  statusMsg.value = ''
-  statusIsError.value = false
   try {
     const fd = new FormData()
     fd.append('file', file)
     const asset = await adminFetch('/admin/media/upload', { method: 'POST', body: fd })
     form.coverUrl = asset.url
-    statusMsg.value = '封面图已上传'
+    toast.success('封面图已上传')
   } catch (err) {
-    statusIsError.value = true
-    statusMsg.value = err?.data?.error || '封面上传失败'
+    toast.error(err?.data?.error || '封面上传失败')
   } finally {
     uploadingCover.value = false
     e.target.value = ''
@@ -198,17 +189,28 @@ async function saveItem() {
     ...form,
     tags: tagsText.value.split(',').map(s => s.trim()).filter(Boolean)
   }
-  if (editingId.value) {
-    await adminFetch(`/admin/acg/${editingId.value}`, { method: 'PUT', body: payload })
-  } else {
-    await adminFetch('/admin/acg', { method: 'POST', body: payload })
+  const isUpdate = Boolean(editingId.value)
+  try {
+    if (isUpdate) {
+      await adminFetch(`/admin/acg/${editingId.value}`, { method: 'PUT', body: payload })
+    } else {
+      await adminFetch('/admin/acg', { method: 'POST', body: payload })
+    }
+    editing.value = false
+    toast.success(isUpdate ? '作品信息已更新' : '已添加作品记录')
+    await loadItems()
+  } catch (err) {
+    toast.error(err?.data?.error || '保存作品失败')
   }
-  editing.value = false
-  await loadItems()
 }
 
 async function removeItem(id) {
-  await adminFetch(`/admin/acg/${id}`, { method: 'DELETE' })
-  await loadItems()
+  try {
+    await adminFetch(`/admin/acg/${id}`, { method: 'DELETE' })
+    toast.success('已删除该作品记录')
+    await loadItems()
+  } catch (err) {
+    toast.error(err?.data?.error || '删除作品失败')
+  }
 }
 </script>

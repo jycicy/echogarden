@@ -61,13 +61,7 @@
       <!-- Brand Header -->
       <div class="h-16 px-4 flex items-center justify-between border-b border-border/50 dark:border-border-dark/50 shrink-0">
         <NuxtLink to="/admin" class="flex items-center gap-2.5 group" @click="mobileOpen = false">
-          <div class="w-8 h-8 rounded-full border border-border/80 dark:border-border-dark/80 bg-bg/70 dark:bg-white/[0.05] flex items-center justify-center text-txt dark:text-txt-dark group-hover:scale-105 apple-spring-fast">
-            <svg width="16" height="16" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-              <circle cx="14" cy="14" r="11" stroke="currentColor" stroke-width="1.35" stroke-opacity="0.28" />
-              <circle cx="14" cy="14" r="7" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.68" stroke-dasharray="16 8" />
-              <circle cx="14" cy="14" r="2.6" fill="currentColor" />
-            </svg>
-          </div>
+          <BrandMark :size="30" interactive />
           <div class="flex items-center gap-1.5">
             <span class="font-sans text-[15px] font-semibold tracking-tight text-txt dark:text-txt-dark">Echo</span>
             <span class="px-1.5 py-0.5 rounded-md bg-black/[0.055] dark:bg-white/[0.08] text-[10px] font-mono font-semibold text-txt-secondary dark:text-txt-dark-secondary">Studio</span>

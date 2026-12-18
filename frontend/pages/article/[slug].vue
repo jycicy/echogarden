@@ -578,6 +578,7 @@ watch(drawerOpen, (val) => {
 const showAiChat = ref(false)
 const { openSponsor } = useSponsorModal()
 const { token, isAuthenticated, authFetch, openAuthModal } = useAuth()
+const toast = useToast()
 const copiedLink = ref(false)
 const liking = ref(false)
 
@@ -595,7 +596,7 @@ async function toggleArticleLike() {
     article.value.liked = Boolean(res.liked)
     article.value.likesCount = res.likesCount ?? article.value.likesCount
   } catch (e) {
-    console.error('Toggle article like failed', e)
+    toast.error(e?.data?.error || '点赞失败，请稍后重试')
   } finally {
     liking.value = false
   }
@@ -633,6 +634,7 @@ function copyArticleLink() {
   if (navigator.clipboard && window.isSecureContext) {
     navigator.clipboard.writeText(url).then(() => {
       copiedLink.value = true
+      toast.success('文章链接已复制')
       setTimeout(() => { copiedLink.value = false }, 2200)
     }).catch(() => fallbackCopy(url))
   } else {
@@ -649,9 +651,10 @@ function fallbackCopy(text) {
     document.execCommand('copy')
     document.body.removeChild(dummy)
     copiedLink.value = true
+    toast.success('文章链接已复制')
     setTimeout(() => { copiedLink.value = false }, 2200)
   } catch (err) {
-    console.error('Copy failed', err)
+    toast.error('复制失败，请手动复制链接')
   }
 }
 const aiMessages = ref([])

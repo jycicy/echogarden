@@ -7,11 +7,18 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 
 @Mapper
 public interface GuestbookMessageMapper extends BaseMapper<GuestbookMessage> {
+
+    @Select("SELECT COUNT(*) FROM guestbook_message WHERE user_id = #{userId} AND created_at >= #{since}")
+    long countUserMessagesSince(@Param("userId") Long userId, @Param("since") OffsetDateTime since);
+
+    @Select("SELECT pg_advisory_xact_lock(710010000000000 + #{userId})")
+    String lockUserQuota(@Param("userId") Long userId);
 
     @Update("UPDATE guestbook_message SET likes_count = GREATEST(COALESCE(likes_count, 0) + 1, 0) WHERE id = #{id}")
     int incrementLikes(@Param("id") Long id);

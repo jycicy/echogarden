@@ -12,8 +12,9 @@
     <div v-if="isAuthenticated" class="mb-7">
       <div class="flex items-start gap-3">
         <img
-          :src="user?.avatarUrl || '/avatar.jpg'"
-          class="w-8 h-8 rounded-full object-cover ring-1 ring-accent/25 shrink-0"
+          :src="user?.avatarUrl || (isAdmin ? '/avatar.jpg' : '/avatars/pixel-cat.svg')"
+          class="w-8 h-8 rounded-full object-cover ring-1 ring-black/10 dark:ring-white/15 shrink-0"
+          :class="{ 'pixel-crisp': (user?.avatarUrl || (isAdmin ? '/avatar.jpg' : '/avatars/pixel-cat.svg')).startsWith('/avatars/pixel-') }"
           alt=""
         />
         <div class="flex-1 min-w-0">
@@ -41,9 +42,6 @@
           </div>
         </div>
       </div>
-      <p v-if="errorMsg" class="mt-2 text-xs text-red-500 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">
-        {{ errorMsg }}
-      </p>
     </div>
 
     <!-- Guest prompt -->
@@ -93,25 +91,23 @@
           {{ loading ? '加载中…' : '重试' }}
         </button>
       </div>
-      <p v-if="errorMsg && !isAuthenticated" class="text-xs text-red-500 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2 [overflow-wrap:anywhere]">
-        {{ errorMsg }}
-      </p>
       <div v-for="c in comments" :key="c.id">
         <div class="flex items-start gap-3">
           <img
             v-if="c.authorAvatar"
             :src="c.authorAvatar"
             class="w-8 h-8 rounded-full object-cover ring-1 ring-border/60 dark:ring-border-dark/60 shrink-0"
+            :class="{ 'pixel-crisp': c.authorAvatar.startsWith('/avatars/pixel-') }"
             alt=""
           />
-          <div v-else class="w-8 h-8 rounded-full bg-accent/15 dark:bg-accent-dark/20 text-accent dark:text-accent-dark flex items-center justify-center text-xs font-semibold shrink-0">
+          <div v-else class="w-8 h-8 rounded-full bg-black/[0.06] dark:bg-white/[0.09] text-txt dark:text-txt-dark flex items-center justify-center text-xs font-semibold shrink-0">
             {{ (c.authorName || 'U').charAt(0).toUpperCase() }}
           </div>
 
           <div class="flex-1 min-w-0">
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <span class="font-semibold text-txt dark:text-txt-dark truncate max-w-[9rem] sm:max-w-[14rem]" :title="c.authorName">{{ c.authorName }}</span>
-              <span v-if="c.isAdmin" class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-accent/15 text-accent dark:text-accent-dark font-semibold">园丁</span>
+              <span v-if="c.isAdmin" class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] font-semibold">园丁</span>
               <span class="text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">{{ formatTime(c.createdAt) }}</span>
             </div>
             <p class="mt-1.5 text-sm leading-relaxed text-txt dark:text-txt-dark whitespace-pre-wrap [overflow-wrap:anywhere]">{{ c.content }}</p>
@@ -171,21 +167,22 @@
             </form>
 
             <!-- Replies -->
-            <div v-if="c.replies?.length" class="mt-4 space-y-3 pl-1 border-l border-border/50 dark:border-border-dark/50 pl-4">
+            <div v-if="c.replies?.length" class="mt-4 space-y-3 border-l border-border/50 dark:border-border-dark/50 pl-4">
               <div v-for="r in c.replies" :key="r.id" class="flex items-start gap-2.5">
                 <img
                   v-if="r.authorAvatar"
                   :src="r.authorAvatar"
                   class="w-6 h-6 rounded-full object-cover shrink-0"
+                  :class="{ 'pixel-crisp': r.authorAvatar.startsWith('/avatars/pixel-') }"
                   alt=""
                 />
-                <div v-else class="w-6 h-6 rounded-full bg-accent/15 dark:bg-accent-dark/20 text-accent dark:text-accent-dark flex items-center justify-center text-[10px] font-semibold shrink-0">
+                <div v-else class="w-6 h-6 rounded-full bg-black/[0.06] dark:bg-white/[0.09] text-txt dark:text-txt-dark flex items-center justify-center text-[10px] font-semibold shrink-0">
                   {{ (r.authorName || 'U').charAt(0).toUpperCase() }}
                 </div>
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2 text-[11px]">
                     <span class="font-semibold text-txt dark:text-txt-dark truncate max-w-[8rem] sm:max-w-[12rem]" :title="r.authorName">{{ r.authorName }}</span>
-                    <span v-if="r.isAdmin" class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-accent/15 text-accent dark:text-accent-dark font-semibold">园丁</span>
+                    <span v-if="r.isAdmin" class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] font-semibold">园丁</span>
                     <span class="font-mono text-txt-muted dark:text-txt-dark-muted">{{ formatTime(r.createdAt) }}</span>
                     <button
                       type="button"
@@ -228,6 +225,48 @@
         </button>
       </div>
     </div>
+
+    <!-- Custom Frosted-Glass Delete Confirmation Modal -->
+    <Teleport to="body">
+      <Transition name="pop-fade">
+        <div
+          v-if="pendingDelete"
+          class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/35 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="comment-delete-modal-title"
+          @click.self="pendingDelete = null"
+        >
+          <div class="w-full max-w-sm rounded-3xl apple-glass p-6 shadow-2xl border border-white/60 dark:border-white/10">
+            <h3 id="comment-delete-modal-title" class="font-sans text-base font-bold text-txt dark:text-txt-dark">
+              确认删除这条评论？
+            </h3>
+            <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mt-2 leading-relaxed line-clamp-3">
+              「{{ pendingDelete.content }}」
+            </p>
+            <p class="text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted mt-2">
+              删除后无法恢复{{ pendingDelete.parentId ? '' : '，其下回复也会一并移除' }}。
+            </p>
+            <div class="flex items-center justify-end gap-2.5 mt-6">
+              <button
+                type="button"
+                @click="pendingDelete = null"
+                class="px-4 py-2 rounded-full border border-border/80 dark:border-border-dark/80 text-xs font-medium text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark cursor-pointer"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                @click="confirmDeleteComment"
+                class="px-4 py-2 rounded-full bg-red-500 hover:bg-red-600 text-white text-xs font-semibold active:scale-95 transition-all cursor-pointer"
+              >
+                确认删除
+              </button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </section>
 </template>
 
@@ -235,15 +274,15 @@
 const props = defineProps<{ slug: string; articleId?: number }>()
 
 const { user, isAuthenticated, isAdmin, openAuthModal, authFetch } = useAuth()
+const toast = useToast()
 
 const comments = ref<any[]>([])
 const total = ref(0)
 const page = ref(1)
 const pages = ref(0)
 const loading = ref(false)
-/** Load failure, kept separate from the empty state and action errors. */
+/** Load failure, kept separate from the empty state. */
 const loadError = ref('')
-const errorMsg = ref('')
 
 const draft = ref('')
 const submitting = ref(false)
@@ -252,6 +291,13 @@ const replyDraft = ref('')
 const replySubmitting = ref(false)
 const likePending = reactive(new Set<number>())
 const deletePending = reactive(new Set<number>())
+const pendingDelete = ref<any>(null)
+
+function handleDeleteKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && pendingDelete.value) {
+    pendingDelete.value = null
+  }
+}
 
 let loadSeq = 0
 let lastLoadWasReset = true
@@ -323,7 +369,6 @@ async function submitComment(parentId: number | null) {
   if (!text.trim()) return
   if (isReply) replySubmitting.value = true
   else submitting.value = true
-  errorMsg.value = ''
   try {
     await authFetch(`/articles/${props.slug}/comments`, {
       method: 'POST',
@@ -332,16 +377,17 @@ async function submitComment(parentId: number | null) {
     if (isReply) {
       replyDraft.value = ''
       replyTo.value = null
+      toast.success('回复已发送')
     } else {
       draft.value = ''
+      toast.success('评论已发表')
     }
     await load(true)
   } catch (e: any) {
     if (getErrorStatus(e) === 401) {
-      // authFetch already cleared the session and opened the login modal.
-      errorMsg.value = '登录后即可发表评论'
+      toast.error('登录后即可发表评论')
     } else {
-      errorMsg.value = getErrorMessage(e, '发送失败，请稍后重试')
+      toast.error(getErrorMessage(e, '发送失败，请稍后重试'))
     }
   } finally {
     submitting.value = false
@@ -361,9 +407,9 @@ async function toggleLike(c: any) {
     c.likedByMe = res.liked
     c.likesCount = res.likesCount
   } catch (e: any) {
-    errorMsg.value = getErrorStatus(e) === 401
+    toast.error(getErrorStatus(e) === 401
       ? '登录后即可点赞'
-      : getErrorMessage(e, '点赞失败，请稍后重试')
+      : getErrorMessage(e, '点赞失败，请稍后重试'))
   } finally {
     likePending.delete(c.id)
   }
@@ -378,18 +424,24 @@ function startReply(c: any) {
   replyDraft.value = ''
 }
 
-async function removeComment(c: any) {
+function removeComment(c: any) {
   if (deletePending.has(c.id)) return
-  if (!window.confirm('确定要删除这条评论吗？删除后无法恢复。')) return
+  pendingDelete.value = c
+}
+
+async function confirmDeleteComment() {
+  const c = pendingDelete.value
+  if (!c || deletePending.has(c.id)) return
+  pendingDelete.value = null
   deletePending.add(c.id)
-  errorMsg.value = ''
   try {
     await authFetch(`/articles/${props.slug}/comments/${c.id}`, { method: 'DELETE' })
+    toast.success('评论已删除')
     await load(true)
   } catch (e: any) {
-    errorMsg.value = getErrorStatus(e) === 401
+    toast.error(getErrorStatus(e) === 401
       ? '登录状态已失效，请重新登录'
-      : getErrorMessage(e, '删除失败，请稍后重试')
+      : getErrorMessage(e, '删除失败，请稍后重试'))
   } finally {
     deletePending.delete(c.id)
   }
@@ -400,7 +452,6 @@ function resetForSlug() {
   draft.value = ''
   replyDraft.value = ''
   replyTo.value = null
-  errorMsg.value = ''
   loadError.value = ''
   comments.value = []
   total.value = 0
@@ -408,7 +459,17 @@ function resetForSlug() {
   pages.value = 0
 }
 
-onMounted(() => load(true))
+onMounted(() => {
+  load(true)
+  if (import.meta.client) {
+    window.addEventListener('keydown', handleDeleteKeydown)
+  }
+})
+onBeforeUnmount(() => {
+  if (import.meta.client) {
+    window.removeEventListener('keydown', handleDeleteKeydown)
+  }
+})
 watch(() => props.slug, () => {
   resetForSlug()
   load(true)
@@ -417,3 +478,16 @@ watch(() => props.slug, () => {
 // changes (login, logout, or switching to a different account).
 watch(() => user.value?.id ?? null, () => load(true))
 </script>
+
+<style scoped>
+.pop-fade-enter-active,
+.pop-fade-leave-active {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pop-fade-enter-from,
+.pop-fade-leave-to {
+  opacity: 0;
+  transform: translateY(4px) scale(0.97);
+}
+</style>

@@ -76,18 +76,6 @@
       <input type="file" accept="image/*" multiple class="hidden" @change="handleUpload" />
     </label>
 
-    <!-- Notice / Error Banner -->
-    <div
-      v-if="notice"
-      class="mb-6 px-4 py-3 rounded-2xl border text-xs flex items-center justify-between"
-      :class="noticeType === 'error'
-        ? 'bg-red-500/10 border-red-500/25 text-red-600 dark:text-red-400'
-        : 'bg-black/[0.04] dark:bg-white/[0.06] border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark'"
-    >
-      <span class="[overflow-wrap:anywhere]">{{ notice }}</span>
-      <button type="button" @click="notice = ''" class="cursor-pointer opacity-70 hover:opacity-100 px-1 shrink-0">✕</button>
-    </div>
-
     <!-- Filter & Search Bar -->
     <div v-if="assets.length" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
       <div class="ios-segmented-tray inline-flex items-center gap-1 self-start">
@@ -207,10 +195,9 @@ const storageType = ref('local')
 const publicBaseUrl = ref('')
 const storageWarning = ref('')
 const loading = ref(true)
+const toast = useToast()
 const uploading = ref(false)
 const dragging = ref(false)
-const notice = ref('')
-const noticeType = ref('info')
 const storageFilter = ref('ALL')
 const queryText = ref('')
 const lightboxItem = ref(null)
@@ -261,19 +248,16 @@ async function loadAssets() {
 async function uploadFiles(files) {
   if (!files.length) return
   uploading.value = true
-  notice.value = ''
   try {
     for (const file of files) {
       const fd = new FormData()
       fd.append('file', file)
       await adminFetch('/admin/media/upload', { method: 'POST', body: fd })
     }
-    noticeType.value = 'info'
-    notice.value = `成功上传 ${files.length} 张图片`
+    toast.success(`成功上传 ${files.length} 张图片`)
     await loadAssets()
   } catch (err) {
-    noticeType.value = 'error'
-    notice.value = err?.data?.error || '上传失败，请检查文件或存储配置'
+    toast.error(err?.data?.error || '上传失败，请检查文件或存储配置')
   } finally {
     uploading.value = false
   }
@@ -292,8 +276,7 @@ async function handleDrop(e) {
   dragging.value = false
   const files = Array.from(e.dataTransfer?.files || []).filter(f => f.type.startsWith('image/'))
   if (!files.length) {
-    noticeType.value = 'error'
-    notice.value = '请拖入图片格式的文件'
+    toast.warning('请拖入图片格式的文件')
     return
   }
   await uploadFiles(files)
@@ -305,23 +288,19 @@ async function confirmRemoveAsset() {
   pendingDelete.value = null
   try {
     await adminFetch(`/admin/media/${item.id}`, { method: 'DELETE' })
-    noticeType.value = 'info'
-    notice.value = `已删除 ${item.originalName || item.fileKey}`
+    toast.success(`已删除 ${item.originalName || item.fileKey}`)
     await loadAssets()
   } catch (err) {
-    noticeType.value = 'error'
-    notice.value = err?.data?.error || '删除失败'
+    toast.error(err?.data?.error || '删除失败')
   }
 }
 
 async function copyText(text, msg) {
   try {
     await navigator.clipboard.writeText(text)
-    noticeType.value = 'info'
-    notice.value = msg
+    toast.success(msg)
   } catch {
-    noticeType.value = 'error'
-    notice.value = '复制失败，请手动复制'
+    toast.error('复制失败，请手动复制')
   }
 }
 

@@ -32,6 +32,11 @@ public class GuestbookMessage {
 
     private String content;
 
+    private String mood;
+
+    @TableField("is_pinned")
+    private Boolean isPinned;
+
     @TableField("likes_count")
     private Integer likesCount;
 

@@ -15,13 +15,7 @@
 
     <!-- Minimal geometric brand mark (visible in modal & mobile) -->
     <div class="auth-brand" aria-hidden="true">
-      <span class="auth-brand__mark">
-        <svg viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.3" stroke-opacity="0.28" />
-          <circle cx="12" cy="12" r="5.8" stroke="currentColor" stroke-width="1.4" stroke-opacity="0.65" stroke-dasharray="13 7" />
-          <circle cx="12" cy="12" r="2.1" fill="currentColor" />
-        </svg>
-      </span>
+      <BrandMark :size="26" />
       <span class="auth-brand__text">EchoGarden</span>
     </div>
 
@@ -978,7 +972,7 @@ async function submitRegister() {
 }
 
 .auth-captcha-question {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: SFMono-Regular, Menlo, Consolas, ui-monospace, "Liberation Mono", monospace;
   font-size: 0.82rem;
   font-weight: 600;
   white-space: nowrap;

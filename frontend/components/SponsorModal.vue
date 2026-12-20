@@ -6,10 +6,7 @@
         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 dark:bg-black/70 backdrop-blur-md"
         @click.self="$emit('update:modelValue', false)"
       >
-        <div class="w-full max-w-sm rounded-[32px] apple-glass p-7 border border-white/60 dark:border-white/10 shadow-2xl relative scale-up-anim overflow-hidden">
-          <!-- Top Accent Light -->
-          <div class="absolute -top-16 -right-16 w-36 h-36 bg-accent/20 dark:bg-accent-dark/20 rounded-full blur-2xl pointer-events-none"></div>
-
+        <div class="w-full max-w-sm rounded-[32px] apple-glass p-7 border border-white/60 dark:border-white/10 shadow-2xl relative scale-up-anim overflow-hidden" role="dialog" aria-modal="true" aria-label="赞赏投喂">
           <!-- Close button -->
           <button
             type="button"
@@ -25,7 +22,7 @@
 
           <!-- Header -->
           <div class="text-center mb-6">
-            <div class="w-12 h-12 rounded-2xl bg-accent/15 dark:bg-accent-dark/20 text-accent dark:text-accent-dark flex items-center justify-center mx-auto mb-3 shadow-inner">
+            <div class="w-12 h-12 rounded-2xl bg-black/[0.05] dark:bg-white/[0.08] text-txt dark:text-txt-dark flex items-center justify-center mx-auto mb-3 border border-black/[0.05] dark:border-white/[0.08]">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
                 <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
@@ -116,19 +113,47 @@
 </template>
 
 <script setup>
-defineProps({
+const props = defineProps({
   modelValue: {
     type: Boolean,
     default: false
   }
 })
 
-defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue'])
 
 const activeMethod = ref('wechat')
 const { settings, refreshSettings } = useSiteSettings()
+let previousOverflow = ''
+
+function handleEscape(e) {
+  if (e.key === 'Escape' && props.modelValue) {
+    emit('update:modelValue', false)
+  }
+}
+
+watch(() => props.modelValue, (open) => {
+  if (!import.meta.client) return
+  if (open) {
+    previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', handleEscape)
+  } else {
+    document.body.style.overflow = previousOverflow
+    window.removeEventListener('keydown', handleEscape)
+  }
+})
+
 onMounted(() => {
   refreshSettings()
+})
+
+onBeforeUnmount(() => {
+  if (!import.meta.client) return
+  window.removeEventListener('keydown', handleEscape)
+  if (props.modelValue) {
+    document.body.style.overflow = previousOverflow
+  }
 })
 </script>
 

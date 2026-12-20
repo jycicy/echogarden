@@ -1,4 +1,5 @@
 <template>
+  <ToastHost />
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>

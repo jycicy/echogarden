@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <rect width="16" height="16" fill="#EFF5EE" />
+  <!-- Sprout Leaves -->
+  <rect x="4" y="3" width="3" height="2" fill="#5F8D61" />
+  <rect x="5" y="2" width="2" height="1" fill="#7FB081" />
+  <rect x="9" y="3" width="3" height="2" fill="#4D7A50" />
+  <rect x="9" y="2" width="2" height="1" fill="#6EA071" />
+  <rect x="7" y="4" width="2" height="3" fill="#4D7A50" />
+  <!-- Cute Pot -->
+  <rect x="4" y="7" width="8" height="2" fill="#D98A6C" />
+  <rect x="5" y="9" width="6" height="5" fill="#C97355" />
+  <rect x="5" y="9" width="2" height="5" fill="#D98A6C" />
+  <!-- Pot Face -->
+  <rect x="6" y="10" width="1" height="1" fill="#2A1F1B" />
+  <rect x="9" y="10" width="1" height="1" fill="#2A1F1B" />
+  <rect x="7" y="11" width="2" height="1" fill="#8C4934" />
+</svg>

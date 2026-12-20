@@ -124,8 +124,10 @@ CREATE TABLE IF NOT EXISTS acg_item (
     title           VARCHAR(255) NOT NULL,
     category        VARCHAR(32) NOT NULL DEFAULT 'ANIME',
     cover_url       TEXT,
+    gallery         VARCHAR(1000)[],
     status          VARCHAR(32) NOT NULL DEFAULT 'COMPLETED',
     rating          INT NOT NULL DEFAULT 8,
+    likes_count     INT NOT NULL DEFAULT 0,
     comment         TEXT,
     tags            VARCHAR(255)[],
     link_url        TEXT,
@@ -134,6 +136,10 @@ CREATE TABLE IF NOT EXISTS acg_item (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Idempotent migrations for existing acg_item tables
+ALTER TABLE acg_item ADD COLUMN IF NOT EXISTS gallery VARCHAR(1000)[];
+ALTER TABLE acg_item ADD COLUMN IF NOT EXISTS likes_count INT NOT NULL DEFAULT 0;
 
 -- Moments (谈天说地)
 CREATE TABLE IF NOT EXISTS moment (
@@ -180,6 +186,8 @@ CREATE TABLE IF NOT EXISTS guestbook_message (
 );
 
 CREATE INDEX IF NOT EXISTS idx_guestbook_created ON guestbook_message(created_at DESC);
+ALTER TABLE guestbook_message ADD COLUMN IF NOT EXISTS mood VARCHAR(32);
+ALTER TABLE guestbook_message ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- Guestbook likes toggle support
 ALTER TABLE moment_comment ADD COLUMN IF NOT EXISTS likes_count INT NOT NULL DEFAULT 0;

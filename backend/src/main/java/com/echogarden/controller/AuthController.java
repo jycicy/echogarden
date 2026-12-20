@@ -3,6 +3,7 @@ package com.echogarden.controller;
 import com.echogarden.dto.ChangePasswordRequest;
 import com.echogarden.dto.LoginRequest;
 import com.echogarden.dto.RegisterRequest;
+import com.echogarden.entity.BlogUser;
 import com.echogarden.entity.MediaAsset;
 import com.echogarden.security.AdminAuthInterceptor;
 import com.echogarden.service.AdminAuthService;
@@ -11,6 +12,7 @@ import com.echogarden.service.MediaService;
 import com.echogarden.util.RequestUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -75,6 +77,15 @@ public class AuthController {
             HttpServletRequest request,
             @RequestParam("file") MultipartFile file) {
         Long userId = (Long) request.getAttribute(AdminAuthInterceptor.ATTR_ADMIN_USER_ID);
+        BlogUser user = authService.getUserEntity(userId);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("error", "未登录或登录已过期"));
+        }
+        if (!"ADMIN".equalsIgnoreCase(user.getRole())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "普通用户不支持上传自定义头像，请在个人资料中选择系统像素头像"));
+        }
         MediaAsset asset = mediaService.uploadImage(file);
         return ResponseEntity.ok(authService.updateProfile(userId, null, null, asset.getUrl(), null));
     }

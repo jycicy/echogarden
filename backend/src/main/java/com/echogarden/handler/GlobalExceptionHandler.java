@@ -1,5 +1,6 @@
 package com.echogarden.handler;
 
+import com.echogarden.exception.GuestbookQuotaExceededException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
@@ -21,6 +22,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleNotFound(NoResourceFoundException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
                 "error", "请求的资源不存在"
+        ));
+    }
+
+    @ExceptionHandler(GuestbookQuotaExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleGuestbookQuotaExceeded(GuestbookQuotaExceededException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of(
+                "error", e.getMessage()
         ));
     }
 

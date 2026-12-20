@@ -38,11 +38,7 @@
       <div class="admin-login__card">
         <div class="admin-login__head">
           <div class="admin-login__mark" aria-hidden="true">
-            <svg viewBox="0 0 28 28" fill="none">
-              <circle cx="14" cy="14" r="11" stroke="currentColor" stroke-width="1.25" stroke-opacity="0.28" />
-              <circle cx="14" cy="14" r="7" stroke="currentColor" stroke-width="1.45" stroke-opacity="0.65" stroke-dasharray="16 8" />
-              <circle cx="14" cy="14" r="2.6" fill="currentColor" />
-            </svg>
+            <BrandMark :size="44" />
           </div>
           <p class="admin-login__eyebrow">ADMIN CONSOLE</p>
           <h1>EchoStudio</h1>
@@ -296,26 +292,14 @@ async function handleLogin() {
 }
 
 .admin-login__mark {
-  display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
-  margin-inline: auto;
-  margin-bottom: 0.85rem;
-  place-items: center;
-  border: 1px solid var(--al-border);
-  border-radius: 999px;
-  background: var(--al-input-bg);
-  color: var(--al-ink);
-}
-
-.admin-login__mark svg {
-  width: 1.45rem;
-  height: 1.45rem;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.9rem;
 }
 
 .admin-login__eyebrow {
   color: var(--al-ink-3);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: SFMono-Regular, Menlo, Consolas, ui-monospace, "Liberation Mono", monospace;
   font-size: 0.64rem;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -447,7 +431,7 @@ async function handleLogin() {
   padding-top: 1rem;
   border-top: 1px solid var(--al-border);
   color: var(--al-ink-3);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: SFMono-Regular, Menlo, Consolas, ui-monospace, "Liberation Mono", monospace;
   font-size: 0.68rem;
   text-align: center;
 }

@@ -45,31 +45,35 @@ export default <Config>{
         '3.5xl': ['2rem', { lineHeight: '2.35rem' }]
       },
       fontFamily: {
-        // 系统字体栈（苹果 SF/苹方、Windows Segoe UI/雅黑、Android Noto Sans SC
-        // 均为系统自带），不依赖 Google Fonts，国内加载不阻塞首屏
+        // 本地自托管 Inter Variable + Noto Sans SC Variable (unicode-range 按需分片)，不依赖外部 CDN
         sans: [
-          'system-ui',
-          '-apple-system',
-          'BlinkMacSystemFont',
-          '"Segoe UI"',
+          '"Inter Variable"',
+          '"Inter"',
+          '"Noto Sans SC Variable"',
+          '"Noto Sans SC"',
           '"PingFang SC"',
           '"Hiragino Sans GB"',
           '"Microsoft YaHei"',
-          '"Noto Sans SC"',
           'sans-serif'
         ],
-        // 历史类名兜底，不再渲染宋体
+        // 历史类名兜底，统一为无衬线
         serif: [
-          'system-ui',
-          '-apple-system',
-          'BlinkMacSystemFont',
-          '"Segoe UI"',
+          '"Inter Variable"',
+          '"Inter"',
+          '"Noto Sans SC Variable"',
+          '"Noto Sans SC"',
           '"PingFang SC"',
           '"Microsoft YaHei"',
-          '"Noto Sans SC"',
           'sans-serif'
         ],
-        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', '"Liberation Mono"', 'monospace']
+        mono: [
+          'SFMono-Regular',
+          'Menlo',
+          'Consolas',
+          'ui-monospace',
+          '"Liberation Mono"',
+          'monospace'
+        ]
       }
     }
   },

@@ -23,9 +23,6 @@
       </div>
 
       <div class="flex items-center gap-2.5">
-        <span v-if="saveMsg" class="text-xs font-mono text-emerald-600 dark:text-emerald-400">{{ saveMsg }}</span>
-        <span v-if="errorMsg" class="text-xs font-mono text-red-500">{{ errorMsg }}</span>
-
         <button
           type="button"
           @click="saveArticle(false)"
@@ -253,10 +250,9 @@ const hoverCols = ref(3)
 const syncPreview = ref(true)
 const metaCollapsed = ref(false)
 const saving = ref(false)
+const toast = useToast()
 const uploadingImg = ref(false)
 const uploadingCover = ref(false)
-const saveMsg = ref('')
-const errorMsg = ref('')
 let scrollRaf = null
 
 const form = reactive({
@@ -300,7 +296,7 @@ onMounted(async () => {
       form.isPinned = Boolean(data.isPinned)
       tagsInput.value = Array.isArray(data.tags) ? data.tags.join(', ') : ''
     } catch (e) {
-      errorMsg.value = '加载文章失败'
+      toast.error('加载文章失败')
     }
   }
 })
@@ -390,10 +386,8 @@ function syncPreviewToCursor() {
 }
 
 async function saveArticle(publishFlag) {
-  errorMsg.value = ''
-  saveMsg.value = ''
   if (!form.title.trim()) {
-    errorMsg.value = '请输入文章标题'
+    toast.warning('请输入文章标题')
     return
   }
 
@@ -416,16 +410,16 @@ async function saveArticle(publishFlag) {
       const created = await adminFetch('/admin/articles', { method: 'POST', body: payload })
       form.isPublished = Boolean(created.isPublished)
       form.slug = created.slug
-      saveMsg.value = publishFlag ? '已发布并触发知识库索引' : '草稿已保存'
+      toast.success(publishFlag ? '已发布并触发知识库索引' : '草稿已保存')
       router.replace(`/admin/editor/${created.id}`)
     } else {
       const updated = await adminFetch(`/admin/articles/${route.params.id}`, { method: 'PUT', body: payload })
       form.isPublished = Boolean(updated.isPublished)
       form.slug = updated.slug
-      saveMsg.value = publishFlag ? '已更新发布并同步向量索引' : '草稿已更新'
+      toast.success(publishFlag ? '已更新发布并同步向量索引' : '草稿已更新')
     }
   } catch (e) {
-    errorMsg.value = e?.data?.error || '保存失败'
+    toast.error(e?.data?.error || '保存失败')
   } finally {
     saving.value = false
   }
@@ -433,14 +427,14 @@ async function saveArticle(publishFlag) {
 
 async function uploadImageFile(file) {
   uploadingImg.value = true
-  errorMsg.value = ''
   try {
     const fd = new FormData()
     fd.append('file', file)
     const asset = await adminFetch('/admin/media/upload', { method: 'POST', body: fd })
     insertAtCursor(`\n![${file.name || 'image'}](${asset.url})\n`)
+    toast.success('图片已上传并插入正文')
   } catch (e) {
-    errorMsg.value = e?.data?.error || '图片上传失败'
+    toast.error(e?.data?.error || '图片上传失败')
   } finally {
     uploadingImg.value = false
   }
@@ -450,15 +444,14 @@ async function uploadCoverImage(e) {
   const file = e.target?.files?.[0]
   if (!file) return
   uploadingCover.value = true
-  errorMsg.value = ''
   try {
     const fd = new FormData()
     fd.append('file', file)
     const asset = await adminFetch('/admin/media/upload', { method: 'POST', body: fd })
     form.coverImage = asset.url
-    saveMsg.value = '封面图已上传'
+    toast.success('封面图已上传')
   } catch (err) {
-    errorMsg.value = err?.data?.error || '封面上传失败'
+    toast.error(err?.data?.error || '封面上传失败')
   } finally {
     uploadingCover.value = false
     e.target.value = ''

@@ -62,8 +62,7 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-between pt-2">
-        <span class="text-xs font-mono" :class="saveErr ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'">{{ saveErr || saveMsg }}</span>
+      <div class="flex items-center justify-end pt-2">
         <button type="submit" :disabled="saving" class="px-5 py-2 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:opacity-90 active:scale-95 apple-spring-fast cursor-pointer disabled:opacity-60">
           {{ saving ? '保存中...' : '保存设置' }}
         </button>
@@ -83,8 +82,7 @@
           <input v-model="pwd.newPassword" type="password" required minlength="6" class="w-full px-3.5 py-2 rounded-xl text-sm bg-bg/70 dark:bg-bg-dark/60 border border-border/80 dark:border-border-dark/80 outline-none focus:border-accent" />
         </div>
       </div>
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-mono" :class="pwdErr ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'">{{ pwdErr || pwdMsg }}</span>
+      <div class="flex items-center justify-end">
         <button type="submit" class="px-5 py-2 rounded-full border border-border dark:border-border-dark hover:border-txt/35 dark:hover:border-txt-dark/35 text-xs font-semibold text-txt dark:text-txt-dark cursor-pointer transition-colors">
           更新密码
         </button>
@@ -98,6 +96,7 @@ definePageMeta({ layout: 'admin' })
 
 const { adminFetch, ensureAuth } = useAdminAuth()
 const { refreshSettings } = useSiteSettings()
+const toast = useToast()
 
 const form = reactive({
   siteTitle: 'EchoGarden',
@@ -113,12 +112,8 @@ const form = reactive({
 })
 
 const saving = ref(false)
-const saveMsg = ref('')
-const saveErr = ref('')
 const uploadingQrKey = ref('')
 const pwd = reactive({ oldPassword: '', newPassword: '' })
-const pwdMsg = ref('')
-const pwdErr = ref('')
 
 onMounted(async () => {
   if (!(await ensureAuth())) return
@@ -132,14 +127,12 @@ onMounted(async () => {
 
 async function saveSettings() {
   saving.value = true
-  saveMsg.value = ''
-  saveErr.value = ''
   try {
     await adminFetch('/admin/settings', { method: 'PUT', body: { ...form } })
     await refreshSettings(true)
-    saveMsg.value = '设置已保存并生效'
+    toast.success('设置已保存并生效')
   } catch (err) {
-    saveErr.value = err?.data?.error || '保存失败'
+    toast.error(err?.data?.error || '保存失败')
   } finally {
     saving.value = false
   }
@@ -149,16 +142,14 @@ async function uploadQr(e, key) {
   const file = e.target?.files?.[0]
   if (!file) return
   uploadingQrKey.value = key
-  saveMsg.value = ''
-  saveErr.value = ''
   try {
     const fd = new FormData()
     fd.append('file', file)
     const asset = await adminFetch('/admin/media/upload', { method: 'POST', body: fd })
     form[key] = asset.url
-    saveMsg.value = '收款码已上传，请点击「保存设置」生效'
+    toast.success('收款码已上传，请点击「保存设置」生效')
   } catch (err) {
-    saveErr.value = err?.data?.error || '收款码上传失败'
+    toast.error(err?.data?.error || '收款码上传失败')
   } finally {
     uploadingQrKey.value = ''
     e.target.value = ''
@@ -166,15 +157,13 @@ async function uploadQr(e, key) {
 }
 
 async function changePassword() {
-  pwdMsg.value = ''
-  pwdErr.value = ''
   try {
     await adminFetch('/admin/password', { method: 'PUT', body: { ...pwd } })
-    pwdMsg.value = '密码修改成功'
+    toast.success('密码修改成功')
     pwd.oldPassword = ''
     pwd.newPassword = ''
   } catch (e) {
-    pwdErr.value = e?.data?.error || '修改失败'
+    toast.error(e?.data?.error || '修改失败')
   }
 }
 </script>

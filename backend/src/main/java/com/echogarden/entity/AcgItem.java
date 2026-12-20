@@ -20,9 +20,15 @@ public class AcgItem {
     @TableField("cover_url")
     private String coverUrl;
 
+    @TableField(value = "gallery", typeHandler = StringArrayTypeHandler.class)
+    private String[] gallery;
+
     private String status;
 
     private Integer rating;
+
+    @TableField("likes_count")
+    private Integer likesCount;
 
     private String comment;
 

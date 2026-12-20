@@ -58,12 +58,6 @@
       </div>
     </div>
 
-    <!-- Status Toast -->
-    <div v-if="statusNotice" class="mb-6 px-4 py-3 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] border border-border/80 dark:border-border-dark/80 text-xs text-txt dark:text-txt-dark flex items-center justify-between">
-      <span>{{ statusNotice }}</span>
-      <button type="button" @click="statusNotice = ''" class="cursor-pointer opacity-70 hover:opacity-100 px-1">✕</button>
-    </div>
-
     <!-- Filter, Channel, Sort & Debounced Search Bar -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-6">
       <div class="flex flex-wrap items-center gap-2.5">
@@ -257,6 +251,7 @@
 definePageMeta({ layout: 'admin' })
 
 const { adminFetch, ensureAuth } = useAdminAuth()
+const toast = useToast()
 const articles = ref([])
 const total = ref(0)
 const loading = ref(true)
@@ -265,7 +260,6 @@ const channelFilter = ref('ALL')
 const sortBy = ref('updated')
 const queryText = ref('')
 const importing = ref(false)
-const statusNotice = ref('')
 const pendingDelete = ref(null)
 let searchTimer = null
 
@@ -315,18 +309,20 @@ async function loadArticles() {
 async function togglePublish(article) {
   try {
     await adminFetch(`/admin/articles/${article.id}/publish`, { method: 'PATCH' })
+    toast.success(article.isPublished ? `已将「${article.title}」设为草稿` : `已发布文章「${article.title}」`)
     await loadArticles()
   } catch (e) {
-    statusNotice.value = e?.data?.error || '切换发布状态失败'
+    toast.error(e?.data?.error || '切换发布状态失败')
   }
 }
 
 async function togglePin(article) {
   try {
     await adminFetch(`/admin/articles/${article.id}/pin`, { method: 'PATCH' })
+    toast.success(article.isPinned ? `已取消置顶「${article.title}」` : `已置顶文章「${article.title}」`)
     await loadArticles()
   } catch (e) {
-    statusNotice.value = e?.data?.error || '置顶操作失败'
+    toast.error(e?.data?.error || '置顶操作失败')
   }
 }
 
@@ -336,22 +332,21 @@ async function confirmDelete() {
   pendingDelete.value = null
   try {
     await adminFetch(`/admin/articles/${target.id}`, { method: 'DELETE' })
-    statusNotice.value = `已删除文章「${target.title}」`
+    toast.success(`已删除文章「${target.title}」`)
     await loadArticles()
   } catch (e) {
-    statusNotice.value = e?.data?.error || '删除失败'
+    toast.error(e?.data?.error || '删除失败')
   }
 }
 
 async function importFromNotion() {
   importing.value = true
-  statusNotice.value = ''
   try {
     const res = await adminFetch('/admin/import/notion', { method: 'POST' })
-    statusNotice.value = `Notion 导入完成：新增 ${res.created || 0}，更新 ${res.updated || 0}，跳过 ${res.skipped || 0}`
+    toast.success(`Notion 导入完成：新增 ${res.created || 0}，更新 ${res.updated || 0}，跳过 ${res.skipped || 0}`, 4200)
     await loadArticles()
   } catch (e) {
-    statusNotice.value = e?.data?.error || 'Notion 导入失败，请检查配置'
+    toast.error(e?.data?.error || 'Notion 导入失败，请检查配置')
   } finally {
     importing.value = false
   }

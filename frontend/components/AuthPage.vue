@@ -17,14 +17,8 @@
     <!-- Unified Topbar -->
     <header class="auth-topbar">
       <div class="auth-topbar__left">
-        <NuxtLink to="/" class="auth-brand-lockup">
-          <span class="auth-brand-lockup__icon" aria-hidden="true">
-            <svg viewBox="0 0 28 28" fill="none">
-              <circle cx="14" cy="14" r="11" stroke="currentColor" stroke-width="1.25" stroke-opacity="0.28" />
-              <circle cx="14" cy="14" r="7" stroke="currentColor" stroke-width="1.4" stroke-opacity="0.62" stroke-dasharray="16 8" />
-              <circle cx="14" cy="14" r="2.6" fill="currentColor" />
-            </svg>
-          </span>
+        <NuxtLink to="/" class="auth-brand-lockup group">
+          <BrandMark :size="30" interactive />
           <span class="auth-brand-lockup__name">EchoGarden</span>
         </NuxtLink>
 
@@ -334,26 +328,9 @@ onBeforeUnmount(() => {
 .auth-brand-lockup {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.6rem;
   color: var(--auth-ink);
   text-decoration: none;
-}
-
-.auth-brand-lockup__icon {
-  display: grid;
-  width: 2rem;
-  height: 2rem;
-  place-items: center;
-  border: 1px solid var(--auth-border);
-  border-radius: 999px;
-  background: var(--auth-pill-bg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-
-.auth-brand-lockup__icon svg {
-  width: 1.2rem;
-  height: 1.2rem;
 }
 
 .auth-brand-lockup__name {
@@ -485,7 +462,7 @@ onBeforeUnmount(() => {
 
 .auth-showcase__colophon {
   color: var(--auth-ink-3);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: SFMono-Regular, Menlo, Consolas, ui-monospace, "Liberation Mono", monospace;
   font-size: 0.65rem;
   letter-spacing: 0.14em;
 }

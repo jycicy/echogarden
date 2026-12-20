@@ -2,10 +2,12 @@ package com.echogarden.controller;
 
 import com.echogarden.entity.BlogUser;
 import com.echogarden.security.AdminAuthInterceptor;
+import com.echogarden.security.CurrentUserResolver;
 import com.echogarden.service.AdminAuthService;
 import com.echogarden.service.ContentLikeService;
 import com.echogarden.service.MomentService;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -37,6 +39,7 @@ public class MomentController {
     }
 
     @PostMapping("/{id}/like")
+    @CacheEvict(value = "portalOverview", allEntries = true)
     public ResponseEntity<Object> like(@PathVariable Long id, HttpServletRequest request) {
         Long userId = currentUserId(request);
         if (userId == null) {
@@ -65,7 +68,10 @@ public class MomentController {
         if (userId == null) {
             return unauthorized("请先登录后评论");
         }
-        BlogUser user = authService.getUserEntity(userId);
+        BlogUser user = CurrentUserResolver.getCachedUser(request);
+        if (user == null) {
+            user = authService.getUserEntity(userId);
+        }
         if (user == null) {
             return unauthorized("登录已失效，请重新登录");
         }

@@ -293,4 +293,23 @@ BEGIN
 END
 ';
 
+-- Hot-path composite, partial, and FK indexes for high-concurrency read/write paths
+CREATE INDEX IF NOT EXISTS idx_article_channel_pub_sort
+    ON article(channel, is_published, is_pinned DESC, published_at DESC, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_guestbook_parent_created
+    ON guestbook_message(parent_id, created_at ASC);
+CREATE INDEX IF NOT EXISTS idx_guestbook_pinned_created
+    ON guestbook_message(is_pinned DESC, created_at DESC)
+    WHERE parent_id IS NULL;
+CREATE INDEX IF NOT EXISTS idx_guestbook_user_created
+    ON guestbook_message(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_acg_featured_rating
+    ON acg_item(is_featured DESC, rating DESC, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_article_comment_user
+    ON article_comment(user_id);
+CREATE INDEX IF NOT EXISTS idx_moment_user
+    ON moment(user_id);
+CREATE INDEX IF NOT EXISTS idx_moment_comment_user
+    ON moment_comment(user_id);
+
 -- Note: vector_store table will be created automatically by Spring AI PgVectorStore

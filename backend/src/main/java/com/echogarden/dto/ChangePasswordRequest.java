@@ -11,6 +11,6 @@ public class ChangePasswordRequest {
     private String oldPassword;
 
     @NotBlank(message = "新密码不能为空")
-    @Size(min = 6, message = "新密码长度不能少于 6 位")
+    @Size(min = 8, max = 64, message = "新密码长度须在 8 至 64 位之间")
     private String newPassword;
 }

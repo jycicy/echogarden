@@ -6,9 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 @RestController
 @RequestMapping("/api/chat")
@@ -20,39 +18,26 @@ public class ChatController {
         this.chatService = chatService;
     }
 
-    /**
-     * SSE streaming chat endpoint
-     * POST /api/chat/stream
-     * Returns text/event-stream of text chunks
-     */
     @PostMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> chatStream(@RequestBody Map<String, Object> body) {
-        String sessionId = (String) body.getOrDefault("sessionId", UUID.randomUUID().toString());
-        String message = (String) body.get("message");
-        List<Map<String, String>> history = (List<Map<String, String>>) body.get("history");
+        String sessionId = extractSessionId(body);
+        String message = extractString(body, "message");
+        List<Map<String, String>> history = extractHistory(body);
 
         if (message == null || message.trim().isEmpty()) {
             return Flux.error(new IllegalArgumentException("message is required"));
         }
-
         return chatService.chatStream(sessionId, message, history);
     }
 
-    /**
-     * Non-streaming chat endpoint
-     * POST /api/chat
-     * Returns complete response as JSON
-     */
     @PostMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Map<String, Object>> chat(@RequestBody Map<String, Object> body) {
-        String sessionId = (String) body.getOrDefault("sessionId", UUID.randomUUID().toString());
-        String message = (String) body.get("message");
-        List<Map<String, String>> history = (List<Map<String, String>>) body.get("history");
+        String sessionId = extractSessionId(body);
+        String message = extractString(body, "message");
+        List<Map<String, String>> history = extractHistory(body);
 
         if (message == null || message.trim().isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "error", "message is required"
-            ));
+            return ResponseEntity.badRequest().body(Map.of("error", "message is required"));
         }
 
         String response = chatService.chat(sessionId, message, history);
@@ -63,25 +48,21 @@ public class ChatController {
         ));
     }
 
-    /**
-     * Non-streaming article chat endpoint
-     * POST /api/chat/article
-     */
     @PostMapping(value = "/article", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Map<String, Object>> chatArticle(@RequestBody Map<String, Object> body) {
-        String sessionId = (String) body.getOrDefault("sessionId", UUID.randomUUID().toString());
-        String message = (String) body.get("message");
-        Number articleIdNum = (Number) body.get("articleId");
-        List<Map<String, String>> history = (List<Map<String, String>>) body.get("history");
+        String sessionId = extractSessionId(body);
+        String message = extractString(body, "message");
+        Long articleId = extractLong(body, "articleId");
+        List<Map<String, String>> history = extractHistory(body);
 
         if (message == null || message.trim().isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("error", "message is required"));
         }
-        if (articleIdNum == null) {
+        if (articleId == null || articleId <= 0) {
             return ResponseEntity.badRequest().body(Map.of("error", "articleId is required"));
         }
 
-        String response = chatService.chatArticle(sessionId, articleIdNum.longValue(), message, history);
+        String response = chatService.chatArticle(sessionId, articleId, message, history);
         return ResponseEntity.ok(Map.of(
                 "sessionId", sessionId,
                 "message", response,
@@ -89,31 +70,23 @@ public class ChatController {
         ));
     }
 
-    /**
-     * SSE streaming article chat endpoint
-     * POST /api/chat/article/stream
-     */
     @PostMapping(value = "/article/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> chatArticleStream(@RequestBody Map<String, Object> body) {
-        String sessionId = (String) body.getOrDefault("sessionId", UUID.randomUUID().toString());
-        String message = (String) body.get("message");
-        Number articleIdNum = (Number) body.get("articleId");
-        List<Map<String, String>> history = (List<Map<String, String>>) body.get("history");
+        String sessionId = extractSessionId(body);
+        String message = extractString(body, "message");
+        Long articleId = extractLong(body, "articleId");
+        List<Map<String, String>> history = extractHistory(body);
 
         if (message == null || message.trim().isEmpty()) {
             return Flux.error(new IllegalArgumentException("message is required"));
         }
-        if (articleIdNum == null) {
+        if (articleId == null || articleId <= 0) {
             return Flux.error(new IllegalArgumentException("articleId is required"));
         }
 
-        return chatService.chatArticleStream(sessionId, articleIdNum.longValue(), message, history);
+        return chatService.chatArticleStream(sessionId, articleId, message, history);
     }
 
-    /**
-     * Clear session history
-     * DELETE /api/chat/session/{sessionId}
-     */
     @DeleteMapping("/session/{sessionId}")
     public ResponseEntity<Map<String, Object>> clearSession(@PathVariable String sessionId) {
         chatService.clearSession(sessionId);
@@ -124,10 +97,6 @@ public class ChatController {
         ));
     }
 
-    /**
-     * Get session info
-     * GET /api/chat/session/{sessionId}
-     */
     @GetMapping("/session/{sessionId}")
     public ResponseEntity<Map<String, Object>> getSession(@PathVariable String sessionId) {
         int historySize = chatService.getSessionHistorySize(sessionId);
@@ -135,5 +104,55 @@ public class ChatController {
                 "sessionId", sessionId,
                 "historySize", historySize
         ));
+    }
+
+    private String extractSessionId(Map<String, Object> body) {
+        Object val = body != null ? body.get("sessionId") : null;
+        if (val instanceof String s && !s.isBlank()) {
+            String trimmed = s.trim();
+            return trimmed.length() > 128 ? trimmed.substring(0, 128) : trimmed;
+        }
+        return UUID.randomUUID().toString();
+    }
+
+    private String extractString(Map<String, Object> body, String key) {
+        Object val = body != null ? body.get(key) : null;
+        return val instanceof String s ? s : null;
+    }
+
+    private Long extractLong(Map<String, Object> body, String key) {
+        Object val = body != null ? body.get(key) : null;
+        if (val instanceof Number n) {
+            return n.longValue();
+        }
+        if (val instanceof String s && !s.isBlank()) {
+            try {
+                return Long.parseLong(s.trim());
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, String>> extractHistory(Map<String, Object> body) {
+        Object val = body != null ? body.get("history") : null;
+        if (!(val instanceof List<?> rawList)) {
+            return null;
+        }
+        List<Map<String, String>> result = new ArrayList<>();
+        for (Object item : rawList) {
+            if (item instanceof Map<?, ?> rawMap) {
+                Map<String, String> entry = new HashMap<>();
+                for (Map.Entry<?, ?> e : rawMap.entrySet()) {
+                    if (e.getKey() instanceof String k && e.getValue() instanceof String v) {
+                        entry.put(k, v);
+                    }
+                }
+                result.add(entry);
+            }
+        }
+        return result;
     }
 }

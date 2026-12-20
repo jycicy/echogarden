@@ -2,25 +2,24 @@ package com.echogarden.client;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PreDestroy;
+import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.classic.methods.HttpPost;
+import org.apache.hc.client5.http.config.ConnectionConfig;
+import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
-import org.apache.hc.client5.http.io.HttpClientConnectionManager;
-import org.apache.hc.client5.http.ssl.SSLConnectionSocketFactoryBuilder;
-import org.apache.hc.client5.http.ssl.TrustAllStrategy;
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.apache.hc.core5.http.io.entity.StringEntity;
-import org.apache.hc.core5.ssl.SSLContexts;
+import org.apache.hc.core5.util.Timeout;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.*;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
 
-import javax.net.ssl.SSLContext;
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -38,32 +37,37 @@ public class NotionClient {
     @Value("${notion.api-version:2022-06-28}")
     private String apiVersion;
 
-    private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final CloseableHttpClient httpClient;
 
     private static final String NOTION_API_URL = "https://api.notion.com/v1";
 
     public NotionClient() {
-        this.restTemplate = new RestTemplate();
-        CloseableHttpClient client;
+        var connConfig = ConnectionConfig.custom()
+                .setConnectTimeout(Timeout.ofSeconds(10))
+                .setSocketTimeout(Timeout.ofSeconds(30))
+                .build();
+        var connectionManager = PoolingHttpClientConnectionManagerBuilder.create()
+                .setDefaultConnectionConfig(connConfig)
+                .setMaxConnTotal(20)
+                .setMaxConnPerRoute(10)
+                .build();
+        var requestConfig = RequestConfig.custom()
+                .setResponseTimeout(Timeout.ofSeconds(30))
+                .build();
+        this.httpClient = HttpClients.custom()
+                .setConnectionManager(connectionManager)
+                .setDefaultRequestConfig(requestConfig)
+                .build();
+    }
+
+    @PreDestroy
+    public void close() {
         try {
-            SSLContext sslContext = SSLContexts.custom()
-                    .loadTrustMaterial(null, TrustAllStrategy.INSTANCE)
-                    .build();
-            HttpClientConnectionManager connectionManager = PoolingHttpClientConnectionManagerBuilder.create()
-                    .setSSLSocketFactory(SSLConnectionSocketFactoryBuilder.create()
-                            .setSslContext(sslContext)
-                            .build())
-                    .build();
-            client = HttpClients.custom()
-                    .setConnectionManager(connectionManager)
-                    .build();
-        } catch (Exception e) {
-            log.warn("Failed to create custom HttpClient, falling back to default", e);
-            client = HttpClients.createDefault();
+            httpClient.close();
+        } catch (IOException e) {
+            log.debug("Failed to close NotionClient httpClient: {}", e.getMessage());
         }
-        this.httpClient = client;
     }
 
     /**

@@ -48,9 +48,10 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
-import { marked } from 'marked'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { Marked } from 'marked'
 import katex from 'katex'
+import 'katex/dist/katex.min.css'
 
 const props = defineProps({
   content: {
@@ -61,27 +62,49 @@ const props = defineProps({
 
 const emit = defineEmits(['headings'])
 const copiedIndex = ref(null)
+let copyTimer = null
+
+function escapeHtml(raw) {
+  return String(raw)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
+}
 
 function slugify(text) {
-  return text
+  return String(text || '')
     .toLowerCase()
     .replace(/<[^>]*>/g, '')
+    .replace(/[`*_~]/g, '')
     .replace(/[^\w\u4e00-\u9fff]+/g, '-')
-    .replace(/^-|-$/g, '')
+    .replace(/^-|-$/g, '') || 'section'
 }
 
 function renderMathString(expr, displayMode) {
   try {
     return katex.renderToString(expr, { displayMode, throwOnError: false })
   } catch {
-    return displayMode ? `<pre>$$${expr}$$</pre>` : `<code>$${expr}$</code>`
+    const safe = escapeHtml(expr)
+    return displayMode ? `<pre>$$${safe}$$</pre>` : `<code>$${safe}$</code>`
   }
 }
 
-function renderInlineMath(html) {
-  return html.replace(/(?<!\$)\$(?!\$)([^$\n]+?)\$(?!\$)/g, (_, expr) => {
-    return renderMathString(expr.trim(), false)
-  })
+/**
+ * Only transform inline $...$ math outside <code>...</code> tags so shell variables
+ * like `$HOME ... $PATH` inside inline code are never corrupted.
+ */
+function renderInlineMathSafe(html) {
+  const parts = html.split(/(<code\b[^>]*>[\s\S]*?<\/code>)/gi)
+  return parts
+    .map((part, idx) => {
+      if (idx % 2 === 1) return part
+      return part.replace(/(?<!\$)\$(?!\$)([^$\n<]+?)\$(?!\$)/g, (_, expr) => {
+        return renderMathString(expr.trim(), false)
+      })
+    })
+    .join('')
 }
 
 const parsed = computed(() => {
@@ -90,34 +113,43 @@ const parsed = computed(() => {
     return { segments: [], headings: [] }
   }
 
-  marked.setOptions({ breaks: true, gfm: true })
-  const tokens = marked.lexer(md)
-  const segments = []
   const headings = []
+  const slugCounts = new Map()
+  const uniqueSlug = (text) => {
+    const base = slugify(text)
+    const count = (slugCounts.get(base) || 0) + 1
+    slugCounts.set(base, count)
+    return count === 1 ? base : `${base}-${count}`
+  }
+
+  const mdInstance = new Marked({ breaks: true, gfm: true })
+  mdInstance.use({
+    renderer: {
+      heading({ tokens, depth, text }) {
+        const inner = this.parser.parseInline(tokens)
+        if (depth <= 3) {
+          const id = uniqueSlug(text)
+          headings.push({ level: depth, text: text.trim(), id })
+          return `<h${depth} id="${id}">${inner}</h${depth}>\n`
+        }
+        return `<h${depth}>${inner}</h${depth}>\n`
+      }
+    }
+  })
+
+  const tokens = mdInstance.lexer(md)
+  const segments = []
   let htmlChunkTokens = []
 
   const flushHtml = () => {
     if (!htmlChunkTokens.length) return
-    // Extract headings before parsing
-    for (const tok of htmlChunkTokens) {
-      if (tok.type === 'heading' && tok.depth <= 3) {
-        headings.push({
-          level: tok.depth,
-          text: tok.text.trim(),
-          id: slugify(tok.text.trim())
-        })
-      }
-    }
-    let html = marked.parser(htmlChunkTokens)
-    for (const h of headings) {
-      const safe = h.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      html = html.replace(new RegExp(`(<h${h.level})(>)(${safe})`), `$1 id="${h.id}"$2$3`)
-    }
-    // Render block math $$...$$ inside paragraphs if present
+    let html = mdInstance.parser(htmlChunkTokens)
+    // Sanitize raw markdown HTML BEFORE injecting KaTeX markup.
+    html = sanitizeHtml(html)
     html = html.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => {
       return `<div class="my-4 overflow-x-auto py-2 flex justify-center">${renderMathString(expr.trim(), true)}</div>`
     })
-    html = renderInlineMath(html)
+    html = renderInlineMathSafe(html)
     html = html.replace(/<table(\b[^>]*)>([\s\S]*?)<\/table>/g, '<div class="prose-table-wrap"><table$1>$2</table></div>')
     segments.push({ type: 'html', html })
     htmlChunkTokens = []
@@ -159,11 +191,20 @@ async function copyCode(idx, code) {
   try {
     await navigator.clipboard.writeText(code)
     copiedIndex.value = idx
-    setTimeout(() => {
+    if (copyTimer) clearTimeout(copyTimer)
+    copyTimer = setTimeout(() => {
       if (copiedIndex.value === idx) copiedIndex.value = null
+      copyTimer = null
     }, 2000)
   } catch (e) {
     console.error('Copy failed', e)
   }
 }
+
+onBeforeUnmount(() => {
+  if (copyTimer) {
+    clearTimeout(copyTimer)
+    copyTimer = null
+  }
+})
 </script>

@@ -743,7 +743,6 @@ watch(item, (val) => {
 async function handleLike() {
   if (!item.value || liking.value) return
   if (hasLiked.value) {
-    toast.info('你已经为这部作品打过 Call 啦')
     return
   }
   liking.value = true
@@ -754,7 +753,6 @@ async function handleLike() {
     if (import.meta.client) {
       localStorage.setItem(`acg_liked_${item.value.id}`, '1')
     }
-    toast.success('打 Call 成功！感谢喜欢')
   } catch (err) {
     toast.error(err?.data?.error || '操作失败，请稍后重试')
   } finally {
@@ -787,7 +785,6 @@ async function downloadImage(url, filename, silent = false) {
     link.click()
     link.remove()
     setTimeout(() => URL.revokeObjectURL(objectUrl), 1500)
-    if (!silent) toast.success(`已开始下载 ${filename}`)
     return true
   } catch {
     window.open(url, '_blank', 'noopener,noreferrer')

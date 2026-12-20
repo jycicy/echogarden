@@ -19,7 +19,7 @@ import java.util.UUID;
 public class LocalFileStorageProvider implements MediaStorageProvider {
 
     private static final Logger log = LoggerFactory.getLogger(LocalFileStorageProvider.class);
-    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("png", "jpg", "jpeg", "gif", "webp", "svg", "avif");
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("png", "jpg", "jpeg", "gif", "webp");
 
     private final Path baseDir;
     private final String publicBaseUrl;
@@ -107,8 +107,6 @@ public class LocalFileStorageProvider implements MediaStorageProvider {
             if (lower.contains("jpeg") || lower.contains("jpg")) return "jpg";
             if (lower.contains("gif")) return "gif";
             if (lower.contains("webp")) return "webp";
-            if (lower.contains("svg")) return "svg";
-            if (lower.contains("avif")) return "avif";
         }
         return "png";
     }

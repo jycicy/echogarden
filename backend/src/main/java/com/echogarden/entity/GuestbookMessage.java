@@ -1,6 +1,7 @@
 package com.echogarden.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 
 import java.time.OffsetDateTime;
@@ -21,6 +22,7 @@ public class GuestbookMessage {
     @TableField("author_name")
     private String authorName;
 
+    @JsonIgnore
     @TableField("author_email")
     private String authorEmail;
 

@@ -397,9 +397,6 @@ async function uploadMomentImages(e) {
       const asset = await authFetch('/admin/media/upload', { method: 'POST', body: fd })
       draft.images.push(asset.url)
     }
-    if (targets.length) {
-      toast.success(`已上传 ${targets.length} 张配图`)
-    }
   } catch (err) {
     toast.error(getErrorStatus(err) === 401
       ? '登录状态已失效，请重新登录'
@@ -427,7 +424,6 @@ async function publishMoment() {
     draft.images = []
     draft.mood = ''
     draft.isPinned = false
-    toast.success('动态已发布')
     if (currentPage.value !== 1) {
       currentPage.value = 1
       syncPageQuery(1)
@@ -466,7 +462,6 @@ async function executeDeleteMoment(m) {
   deletePending.add(key)
   try {
     await authFetch(`/admin/moments/${m.id}`, { method: 'DELETE' })
-    toast.success('动态已删除')
     if (moments.value.length <= 1 && currentPage.value > 1) {
       const prev = currentPage.value - 1
       currentPage.value = prev
@@ -543,7 +538,6 @@ async function submitComment(momentId) {
       body: { content: commentInput.value.trim() }
     })
     commentInput.value = ''
-    toast.success('评论已发送')
     await refresh()
   } catch (e) {
     toast.error(getErrorStatus(e) === 401
@@ -566,7 +560,6 @@ async function executeDeleteComment(c) {
   deletePending.add(key)
   try {
     await authFetch(`/moments/comments/${c.id}`, { method: 'DELETE' })
-    toast.success('评论已删除')
     await refresh()
   } catch (e) {
     toast.error(getErrorStatus(e) === 401

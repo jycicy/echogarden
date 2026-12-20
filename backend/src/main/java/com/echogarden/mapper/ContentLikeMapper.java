@@ -6,11 +6,19 @@ import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface ContentLikeMapper extends BaseMapper<ContentLike> {
+
+    @Select("<script>SELECT user_id, COUNT(*) AS cnt FROM content_like "
+            + "WHERE user_id IN <foreach collection='userIds' item='uid' open='(' separator=',' close=')'>#{uid}</foreach> "
+            + "GROUP BY user_id</script>")
+    List<Map<String, Object>> countByUserIds(@Param("userIds") Collection<Long> userIds);
 
     /**
      * 原子插入点赞记录：并发重复点赞时 ON CONFLICT DO NOTHING 返回 0，

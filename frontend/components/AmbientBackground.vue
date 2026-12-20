@@ -31,6 +31,7 @@ const isDarkActive = computed(() => colorMode.value === 'dark' || domDark.value)
 const canvasRef = ref(null)
 
 let rafId = 0
+let ambientTimer = 0
 let motionQuery = null
 let classObserver = null
 let handleResize = null
@@ -188,7 +189,7 @@ onMounted(() => {
       }
     }
 
-    // Draw interactive dot matrix without per-dot heap allocations
+    // Draw interactive dot matrix batched into 8 discrete alpha buckets (zero per-dot rgba allocs)
     const dotRgb = dark ? '244, 243, 239' : '20, 20, 19'
     const baseOpacity = dark
       ? (reading ? 0.08 : 0.13)
@@ -209,12 +210,17 @@ onMounted(() => {
     const offsetX = (width - (cols - 1) * spacing) * 0.5
     const offsetY = (height - (rows - 1) * spacing) * 0.5
 
+    const BUCKETS = 8
+    const bucketCoords = Array.from({ length: BUCKETS }, () => [])
+    const bucketRadii = Array.from({ length: BUCKETS }, () => [])
+    const hasPointer = pointer.strength > 0.01
+    const hasRipples = ripples.length > 0
+
     for (let row = 0; row < rows; row++) {
       const gy = offsetY + row * spacing
       for (let col = 0; col < cols; col++) {
         const gx = offsetX + col * spacing
 
-        // Slow diagonal harmonic breathing wave
         const wave = animate
           ? 0.5 + 0.5 * Math.sin(gx * 0.014 + gy * 0.011 - time * 1.15)
           : 0.45
@@ -224,8 +230,7 @@ onMounted(() => {
         let radius = baseRadius + wave * (reading ? 0.16 : 0.32)
         let alpha = baseOpacity + wave * waveAlphaBoost
 
-        // Cursor magnetic illumination & gentle parting
-        if (pointer.strength > 0.01) {
+        if (hasPointer) {
           const dx = gx - pointer.x
           const dy = gy - pointer.y
           const distSq = dx * dx + dy * dy
@@ -241,32 +246,68 @@ onMounted(() => {
           }
         }
 
-        // Echo ripple wavefront modulation
-        for (let r = 0; r < ripples.length; r++) {
-          const rp = ripples[r]
-          const rdx = gx - rp.x
-          const rdy = gy - rp.y
-          const rDist = Math.sqrt(rdx * rdx + rdy * rdy)
-          const diff = Math.abs(rDist - rp.radius)
-          if (diff < RIPPLE_BAND && rDist > 0.001) {
-            const progress = rp.radius / RIPPLE_MAX_RADIUS
-            const fade = (1 - progress) * rp.alpha
-            const crest = Math.cos((diff / RIPPLE_BAND) * Math.PI * 0.5)
-            const impulse = crest * crest * fade
-            const push = impulse * (reading ? 2.4 : 4.8)
-            px += (rdx / rDist) * push
-            py += (rdy / rDist) * push
-            radius += impulse * (dark ? (reading ? 0.65 : 1.25) : (reading ? 0.55 : 1.1))
-            alpha += impulse * (dark ? (reading ? 0.18 : 0.35) : (reading ? 0.11 : 0.22))
+        if (hasRipples) {
+          for (let r = 0; r < ripples.length; r++) {
+            const rp = ripples[r]
+            const rdx = gx - rp.x
+            const rdy = gy - rp.y
+            const rDist = Math.sqrt(rdx * rdx + rdy * rdy)
+            const diff = Math.abs(rDist - rp.radius)
+            if (diff < RIPPLE_BAND && rDist > 0.001) {
+              const progress = rp.radius / RIPPLE_MAX_RADIUS
+              const fade = (1 - progress) * rp.alpha
+              const crest = Math.cos((diff / RIPPLE_BAND) * Math.PI * 0.5)
+              const impulse = crest * crest * fade
+              const push = impulse * (reading ? 2.4 : 4.8)
+              px += (rdx / rDist) * push
+              py += (rdy / rDist) * push
+              radius += impulse * (dark ? (reading ? 0.65 : 1.25) : (reading ? 0.55 : 1.1))
+              alpha += impulse * (dark ? (reading ? 0.18 : 0.35) : (reading ? 0.11 : 0.22))
+            }
           }
         }
 
-        ctx.fillStyle = `rgba(${dotRgb}, ${Math.min(alpha, maxDotAlpha).toFixed(3)})`
-        ctx.beginPath()
-        ctx.arc(px, py, radius, 0, Math.PI * 2)
-        ctx.fill()
+        const clamped = Math.min(alpha, maxDotAlpha)
+        const b = Math.min(BUCKETS - 1, Math.floor((clamped / maxDotAlpha) * BUCKETS))
+        bucketCoords[b].push(px, py)
+        bucketRadii[b].push(radius)
       }
     }
+
+    for (let b = 0; b < BUCKETS; b++) {
+      const coords = bucketCoords[b]
+      if (!coords.length) continue
+      const radii = bucketRadii[b]
+      const bAlpha = maxDotAlpha * ((b + 0.5) / BUCKETS)
+      ctx.fillStyle = `rgba(${dotRgb}, ${bAlpha.toFixed(3)})`
+      ctx.beginPath()
+      for (let i = 0, j = 0; i < coords.length; i += 2, j++) {
+        const px = coords[i]
+        const py = coords[i + 1]
+        const rad = radii[j]
+        ctx.moveTo(px + rad, py)
+        ctx.arc(px, py, rad, 0, Math.PI * 2)
+      }
+      ctx.fill()
+    }
+  }
+
+  function scheduleIdleRipple() {
+    if (ambientTimer || isReading() || reducedMotion) return
+    ambientTimer = window.setTimeout(() => {
+      ambientTimer = 0
+      if (reducedMotion || document.hidden || isReading()) return
+      const now = performance.now()
+      if (now - lastInteractionAt >= AMBIENT_IDLE_MS) {
+        const rx = width * (0.18 + Math.random() * 0.64)
+        const ry = height * (0.18 + Math.random() * 0.58)
+        spawnRipple(rx, ry, 0.75)
+        lastAmbientAt = now
+        startLoop()
+      } else {
+        scheduleIdleRipple()
+      }
+    }, AMBIENT_IDLE_MS)
   }
 
   function loop(now) {
@@ -275,16 +316,14 @@ onMounted(() => {
       return
     }
 
-    // Periodic ambient zen-pond echo ripple when idle (default layout only)
-    if (
-      !isReading() &&
-      now - lastInteractionAt >= AMBIENT_IDLE_MS &&
-      now - lastAmbientAt >= AMBIENT_IDLE_MS
-    ) {
-      const rx = width * (0.18 + Math.random() * 0.64)
-      const ry = height * (0.18 + Math.random() * 0.58)
-      spawnRipple(rx, ry, 0.75)
-      lastAmbientAt = now
+    const active = pointer.strength > 0.006 || pointer.targetStrength > 0 || ripples.length > 0
+    if (!active) {
+      // Sleep rAF completely when idle (0% CPU/GPU usage) instead of redrawing 60fps.
+      pointer.strength = 0
+      drawFrame(now, false)
+      rafId = 0
+      scheduleIdleRipple()
+      return
     }
 
     drawFrame(now, true)
@@ -328,10 +367,15 @@ onMounted(() => {
     pointer.targetX = e.clientX
     pointer.targetY = e.clientY
     pointer.targetStrength = 1
+    lastInteractionAt = performance.now()
+    startLoop()
   }
 
   handlePointerLeave = () => {
     pointer.targetStrength = 0
+    if (!rafId && pointer.strength > 0.006) {
+      startLoop()
+    }
   }
 
   handlePointerDown = (e) => {
@@ -339,6 +383,7 @@ onMounted(() => {
     lastInteractionAt = performance.now()
     lastAmbientAt = lastInteractionAt
     spawnRipple(e.clientX, e.clientY, 1)
+    startLoop()
   }
 
   handleVisibilityChange = () => {
@@ -377,6 +422,10 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (ambientTimer) {
+    window.clearTimeout(ambientTimer)
+    ambientTimer = 0
+  }
   if (rafId) {
     window.cancelAnimationFrame(rafId)
     rafId = 0

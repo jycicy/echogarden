@@ -11,11 +11,15 @@ import com.echogarden.entity.Article;
 import com.echogarden.entity.ArticleComment;
 import com.echogarden.mapper.ArticleCommentMapper;
 import com.echogarden.mapper.ArticleMapper;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.OffsetDateTime;
 import java.util.*;
@@ -23,23 +27,36 @@ import java.util.*;
 @Service
 public class ArticleService {
 
+    private static final Set<String> RESERVED_SLUGS = Set.of("nav", "tags");
+    private static final int MAX_SLUG_LEN = 200;
+
     private final ArticleMapper articleMapper;
     private final ArticleCommentMapper articleCommentMapper;
     private final ContentLikeService contentLikeService;
     private final VectorIndexService vectorIndexService;
+    private final MediaService mediaService;
+    private final CacheManager cacheManager;
 
     public ArticleService(ArticleMapper articleMapper, ArticleCommentMapper articleCommentMapper,
-                          ContentLikeService contentLikeService, VectorIndexService vectorIndexService) {
+                          ContentLikeService contentLikeService, VectorIndexService vectorIndexService,
+                          MediaService mediaService, CacheManager cacheManager) {
         this.articleMapper = articleMapper;
         this.articleCommentMapper = articleCommentMapper;
         this.contentLikeService = contentLikeService;
         this.vectorIndexService = vectorIndexService;
+        this.mediaService = mediaService;
+        this.cacheManager = cacheManager;
     }
 
     /**
-     * 前台文章列表（只查询摘要字段，剥离正文 contentMd / contentJson，支持按 channel 筛选）
+     * 前台文章列表（只查询摘要字段，剥离正文 contentMd / contentJson，支持按 channel 筛选）。
+     * 搜索词 query 非空时不缓存，防止随机关键词打爆 Caffeine 缓存淘汰热页。
      */
-    @Cacheable(value = "articleList", key = "#page + '_' + #size + '_' + (#channel ?: '') + '_' + (#tag ?: '') + '_' + (#query ?: '')")
+    @Cacheable(
+            value = "articleList",
+            key = "T(com.echogarden.service.ArticleService).clampPage(#page) + '|' + T(com.echogarden.service.ArticleService).clampSize(#size, 100) + '|' + (#channel != null ? #channel.trim().toLowerCase() : '') + '|' + (#tag != null ? #tag.trim() : '')",
+            condition = "#query == null || #query.isBlank()"
+    )
     public Map<String, Object> listPublished(int page, int size, String channel, String tag, String query) {
         Page<Article> pageParam = new Page<>(clampPage(page), clampSize(size, 100));
         LambdaQueryWrapper<Article> wrapper = new LambdaQueryWrapper<Article>()
@@ -73,12 +90,13 @@ public class ArticleService {
         }
 
         if (tag != null && !tag.isBlank() && !"全部".equals(tag.trim())) {
-            wrapper.apply("{0} = ANY(tags)", tag.trim());
+            // Use @> operator so PostgreSQL can actually leverage the GIN index idx_article_tags.
+            wrapper.apply("tags @> ARRAY[{0}]::varchar[]", tag.trim());
         }
 
         if (query != null && !query.isBlank()) {
-            String q = "%" + query.trim() + "%";
-            wrapper.and(w -> w.apply("title ILIKE {0}", q).or().apply("summary ILIKE {0}", q));
+            String q = "%" + escapeLike(query.trim()) + "%";
+            wrapper.and(w -> w.apply("title ILIKE {0} ESCAPE '\\'", q).or().apply("summary ILIKE {0} ESCAPE '\\'", q));
         }
 
         IPage<Article> result = articleMapper.selectPage(pageParam, wrapper);
@@ -123,23 +141,20 @@ public class ArticleService {
         if (cached == null) {
             return null;
         }
-        Integer viewCount = countView
-                ? articleMapper.incrementViewCountAndGet(cached.getId())
-                : articleMapper.selectViewCount(cached.getId());
-        Integer likesCount = articleMapper.selectLikesCount(cached.getId());
+        Map<String, Object> stats = countView
+                ? articleMapper.incrementViewCountAndGetStats(cached.getId())
+                : articleMapper.selectStats(cached.getId());
+        int viewCount = extractInt(stats, "view_count", cached.getViewCount() != null ? cached.getViewCount() : 0);
+        int likesCount = extractInt(stats, "likes_count", cached.getLikesCount() != null ? cached.getLikesCount() : 0);
         boolean liked = userId != null && contentLikeService
                 .likedIds(userId, ContentLikeService.TYPE_ARTICLE, List.of(cached.getId()))
                 .contains(cached.getId());
-        return ArticleDetailDTO.from(
-                cached,
-                viewCount != null ? viewCount : 0,
-                likesCount != null ? likesCount : 0,
-                liked
-        );
+        return ArticleDetailDTO.from(cached, viewCount, likesCount, liked);
     }
 
     @Caching(evict = {
-            @CacheEvict(value = "articleList", allEntries = true)
+            @CacheEvict(value = "articleList", allEntries = true),
+            @CacheEvict(value = "portalOverview", allEntries = true)
     })
     public Map<String, Object> toggleLike(String slug, Long userId) {
         Article article = getCachedPublishedArticle(slug);
@@ -149,60 +164,76 @@ public class ArticleService {
         return contentLikeService.toggle(userId, ContentLikeService.TYPE_ARTICLE, article.getId());
     }
 
-    @Cacheable(value = "articleDetail", key = "#slug", unless = "#result == null")
+    /**
+     * 通过 CacheManager 直接读写缓存，彻底修复同类自调用绕过 Spring AOP @Cacheable 代理的 bug。
+     */
     public Article getCachedPublishedArticle(String slug) {
-        return articleMapper.selectOne(
+        if (slug == null || slug.isBlank()) {
+            return null;
+        }
+        Cache cache = cacheManager != null ? cacheManager.getCache("articleDetail") : null;
+        if (cache != null) {
+            Article cached = cache.get(slug, Article.class);
+            if (cached != null) {
+                return cached;
+            }
+        }
+        Article article = articleMapper.selectOne(
                 new LambdaQueryWrapper<Article>()
                         .eq(Article::getSlug, slug)
                         .eq(Article::getIsPublished, true)
         );
+        if (article != null && cache != null) {
+            cache.put(slug, article);
+        }
+        return article;
     }
 
-    /** 按 slug 查文章（不限发布状态）：评论删除/隐藏等管理操作用。 */
+    private int extractInt(Map<String, Object> row, String key, int fallback) {
+        if (row == null) return fallback;
+        Object val = row.get(key);
+        if (val == null) val = row.get(key.toUpperCase(Locale.ROOT));
+        return val instanceof Number n ? n.intValue() : fallback;
+    }
+
+    private static String escapeLike(String raw) {
+        return raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    /** 按 slug 查文章（不限发布状态，仅取必要元数据）：评论删除/隐藏等管理操作用。 */
     public Article getBySlugAnyStatus(String slug) {
         if (slug == null || slug.isBlank()) {
             return null;
         }
         return articleMapper.selectOne(
-                new LambdaQueryWrapper<Article>().eq(Article::getSlug, slug)
+                new LambdaQueryWrapper<Article>()
+                        .select(Article::getId, Article::getSlug, Article::getIsPublished)
+                        .eq(Article::getSlug, slug)
         );
     }
 
-    static int clampPage(int page) {
+    public static int clampPage(int page) {
         return Math.min(Math.max(page, 1), 10_000);
     }
 
-    static int clampSize(int size, int max) {
+    public static int clampSize(int size, int max) {
         return Math.min(Math.max(size, 1), max);
     }
 
     /**
-     * 获取所有已发布文章的标签（可按 channel 过滤）
+     * 获取所有已发布文章的标签（SQL unnest 去重，可按 channel 过滤）
      */
-    @Cacheable(value = "articleTags", key = "#channel ?: 'all'")
+    @Cacheable(value = "articleTags", key = "#channel != null ? #channel.trim().toLowerCase() : 'all'")
     public List<String> getAllTags(String channel) {
-        LambdaQueryWrapper<Article> wrapper = new LambdaQueryWrapper<Article>()
-                .select(Article::getTags)
-                .eq(Article::getIsPublished, true);
-        if (channel != null && !channel.isBlank() && !"all".equalsIgnoreCase(channel.trim())) {
-            wrapper.eq(Article::getChannel, channel.trim().toLowerCase());
-        }
-        List<Article> articles = articleMapper.selectList(wrapper);
-
-        Set<String> tags = new TreeSet<>();
-        for (Article article : articles) {
-            if (article.getTags() != null) {
-                for (String t : article.getTags()) {
-                    if (t != null && !t.isBlank()) {
-                        tags.add(t.trim());
-                    }
-                }
-            }
-        }
-
+        String normalizedChannel = (channel != null && !channel.isBlank() && !"all".equalsIgnoreCase(channel.trim()))
+                ? channel.trim().toLowerCase()
+                : null;
+        List<String> tags = articleMapper.selectDistinctTags(normalizedChannel);
         List<String> result = new ArrayList<>();
         result.add("全部");
-        result.addAll(tags);
+        if (tags != null) {
+            result.addAll(tags);
+        }
         return result;
     }
 
@@ -252,8 +283,8 @@ public class ArticleService {
         }
 
         if (query != null && !query.isBlank()) {
-            String q = "%" + query.trim() + "%";
-            wrapper.and(w -> w.apply("title ILIKE {0}", q).or().apply("slug ILIKE {0}", q));
+            String q = "%" + escapeLike(query.trim()) + "%";
+            wrapper.and(w -> w.apply("title ILIKE {0} ESCAPE '\\'", q).or().apply("slug ILIKE {0} ESCAPE '\\'", q));
         }
 
         IPage<Article> result = articleMapper.selectPage(pageParam, wrapper);
@@ -270,7 +301,7 @@ public class ArticleService {
         return resp;
     }
 
-    /** 批量补齐文章有效评论数（排除 HIDDEN），避免 N+1 查询。 */
+    /** 批量补齐文章有效评论数（SQL GROUP BY 聚合，排除 HIDDEN）。 */
     public void attachCommentCounts(List<ArticleSummaryDTO> items) {
         if (items == null || items.isEmpty()) {
             return;
@@ -279,20 +310,32 @@ public class ArticleService {
         if (ids.isEmpty()) {
             return;
         }
-        List<ArticleComment> comments = articleCommentMapper.selectList(
-                new LambdaQueryWrapper<ArticleComment>()
-                        .select(ArticleComment::getArticleId)
-                        .in(ArticleComment::getArticleId, ids)
-                        .and(w -> w.isNull(ArticleComment::getStatus).or().ne(ArticleComment::getStatus, "HIDDEN"))
-        );
+        List<Map<String, Object>> rows = articleCommentMapper.countByArticleIds(ids);
         Map<Long, Integer> counts = new HashMap<>();
-        for (ArticleComment c : comments) {
-            if (c.getArticleId() != null) {
-                counts.merge(c.getArticleId(), 1, Integer::sum);
+        if (rows != null) {
+            for (Map<String, Object> row : rows) {
+                Object aidObj = row.get("article_id") != null ? row.get("article_id") : row.get("ARTICLE_ID");
+                Object cntObj = row.get("cnt") != null ? row.get("cnt") : row.get("CNT");
+                if (aidObj instanceof Number aid && cntObj instanceof Number cnt) {
+                    counts.put(aid.longValue(), cnt.intValue());
+                }
             }
         }
         for (ArticleSummaryDTO item : items) {
             item.setCommentCount(counts.getOrDefault(item.getId(), 0));
+        }
+    }
+
+    private void scheduleVectorRebuildAfterCommit(Article article) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    vectorIndexService.rebuildArticleVectorAsync(article);
+                }
+            });
+        } else {
+            vectorIndexService.rebuildArticleVectorAsync(article);
         }
     }
 
@@ -319,7 +362,7 @@ public class ArticleService {
         applySaveFields(article, req, true);
         articleMapper.insert(article);
 
-        vectorIndexService.rebuildArticleVectorAsync(article);
+        scheduleVectorRebuildAfterCommit(article);
         return article;
     }
 
@@ -340,7 +383,7 @@ public class ArticleService {
         }
         articleMapper.updateById(article);
 
-        vectorIndexService.rebuildArticleVectorAsync(article);
+        scheduleVectorRebuildAfterCommit(article);
         return article;
     }
 
@@ -364,6 +407,12 @@ public class ArticleService {
         contentLikeService.deleteLikesFor(ContentLikeService.TYPE_ARTICLE, List.of(id));
         vectorIndexService.deleteArticleVector(existing.getId());
         articleMapper.deleteById(id);
+        mediaService.deleteOrphanedArticleImages(
+                existing.getId(),
+                existing.getCoverImage(),
+                existing.getContentMd(),
+                existing.getContentJson()
+        );
     }
 
     @Transactional
@@ -384,7 +433,7 @@ public class ArticleService {
         }
         articleMapper.updateById(article);
 
-        vectorIndexService.rebuildArticleVectorAsync(article);
+        scheduleVectorRebuildAfterCommit(article);
         return article;
     }
 
@@ -408,8 +457,11 @@ public class ArticleService {
 
         String requestedSlug = req.getSlug() != null ? req.getSlug().trim() : "";
         String slug = !requestedSlug.isEmpty() ? sanitizeSlug(requestedSlug) : generateSlug(title);
-        if (slug.isEmpty()) {
+        if (slug.isEmpty() || RESERVED_SLUGS.contains(slug)) {
             slug = "post-" + UUID.randomUUID().toString().substring(0, 8);
+        }
+        if (slug.length() > MAX_SLUG_LEN - 12) {
+            slug = slug.substring(0, MAX_SLUG_LEN - 12).replaceAll("-$", "");
         }
         slug = ensureUniqueSlug(slug, isNew ? null : article.getId());
         article.setSlug(slug);
@@ -443,10 +495,15 @@ public class ArticleService {
             article.setTags(new String[0]);
         }
 
-        boolean published = req.getIsPublished() != null ? req.getIsPublished() : false;
+        boolean published = req.getIsPublished() != null
+                ? req.getIsPublished()
+                : (!isNew && Boolean.TRUE.equals(article.getIsPublished()));
         article.setIsPublished(published);
         article.setStatus(published ? "PUBLISHED" : "DRAFT");
-        article.setIsPinned(Boolean.TRUE.equals(req.getIsPinned()));
+        boolean pinned = req.getIsPinned() != null
+                ? req.getIsPinned()
+                : (!isNew && Boolean.TRUE.equals(article.getIsPinned()));
+        article.setIsPinned(pinned);
 
         if (published && article.getPublishedAt() == null) {
             article.setPublishedAt(OffsetDateTime.now());

@@ -10,9 +10,15 @@ import org.apache.ibatis.annotations.Update;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface GuestbookMessageMapper extends BaseMapper<GuestbookMessage> {
+
+    @Select("<script>SELECT user_id, COUNT(*) AS cnt FROM guestbook_message "
+            + "WHERE user_id IN <foreach collection='userIds' item='uid' open='(' separator=',' close=')'>#{uid}</foreach> "
+            + "GROUP BY user_id</script>")
+    List<Map<String, Object>> countByUserIds(@Param("userIds") Collection<Long> userIds);
 
     @Select("SELECT COUNT(*) FROM guestbook_message WHERE user_id = #{userId} AND created_at >= #{since}")
     long countUserMessagesSince(@Param("userId") Long userId, @Param("since") OffsetDateTime since);

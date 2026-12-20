@@ -9,6 +9,7 @@ import org.apache.ibatis.annotations.Update;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface ArticleCommentMapper extends BaseMapper<ArticleComment> {
@@ -21,6 +22,19 @@ public interface ArticleCommentMapper extends BaseMapper<ArticleComment> {
 
     @Select("SELECT COALESCE(likes_count, 0) FROM article_comment WHERE id = #{id}")
     Integer selectLikesCount(@Param("id") Long id);
+
+    /** SQL 端按文章聚合有效评论数（排除 HIDDEN），避免拉取全量评论行到 JVM。 */
+    @Select("<script>SELECT article_id, COUNT(*) AS cnt FROM article_comment "
+            + "WHERE article_id IN <foreach collection='articleIds' item='aid' open='(' separator=',' close=')'>#{aid}</foreach> "
+            + "AND (status IS NULL OR status &lt;&gt; 'HIDDEN') "
+            + "GROUP BY article_id</script>")
+    List<Map<String, Object>> countByArticleIds(@Param("articleIds") Collection<Long> articleIds);
+
+    @Select("<script>SELECT user_id, COUNT(*) AS cnt FROM article_comment "
+            + "WHERE user_id IN <foreach collection='userIds' item='uid' open='(' separator=',' close=')'>#{uid}</foreach> "
+            + "AND (status IS NULL OR status &lt;&gt; 'HIDDEN') "
+            + "GROUP BY user_id</script>")
+    List<Map<String, Object>> countByUserIds(@Param("userIds") Collection<Long> userIds);
 
     /** 每条根评论最多取 limit 条回复（窗口函数），子评论数量有界。 */
     @Select("<script>SELECT * FROM ("

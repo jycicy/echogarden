@@ -42,21 +42,24 @@
         </div>
         <div>
           <label class="block text-[11px] font-mono text-txt-muted mb-1">分类</label>
-          <select v-model="form.category" class="w-full px-3 py-2 rounded-xl text-xs bg-bg/70 dark:bg-bg-dark/60 border border-border/80 dark:border-border-dark/80 outline-none">
-            <option value="ANIME">番剧 ANIME</option>
-            <option value="GAME">游戏 GAME</option>
-            <option value="MANGA">漫画/小说 MANGA</option>
-            <option value="MUSIC">音乐 MUSIC</option>
-          </select>
+          <AdminSelect
+            v-model="form.category"
+            :options="categoryOptions"
+            variant="field"
+            aria-label="分类"
+          />
         </div>
         <div>
           <label class="block text-[11px] font-mono text-txt-muted mb-1">状态 & 评分 (1-10)</label>
           <div class="flex gap-2">
-            <select v-model="form.status" class="flex-1 px-2.5 py-2 rounded-xl text-xs bg-bg/70 dark:bg-bg-dark/60 border border-border/80 dark:border-border-dark/80 outline-none">
-              <option value="WATCHING">进行中</option>
-              <option value="COMPLETED">已完结</option>
-              <option value="WISH">想看</option>
-            </select>
+            <div class="flex-1 min-w-0">
+              <AdminSelect
+                v-model="form.status"
+                :options="acgStatusOptions"
+                variant="field"
+                aria-label="状态"
+              />
+            </div>
             <input v-model.number="form.rating" type="number" min="1" max="10" class="w-16 px-2.5 py-2 rounded-xl text-xs text-center bg-bg/70 dark:bg-bg-dark/60 border border-border/80 dark:border-border-dark/80 outline-none" />
           </div>
         </div>
@@ -294,6 +297,19 @@ const galleryUploadDone = ref(0)
 const galleryUploadTotal = ref(0)
 const galleryUrlInput = ref('')
 
+const categoryOptions = [
+  { label: '番剧 ANIME', value: 'ANIME' },
+  { label: '游戏 GAME', value: 'GAME' },
+  { label: '漫画/小说 MANGA', value: 'MANGA' },
+  { label: '音乐 MUSIC', value: 'MUSIC' }
+]
+
+const acgStatusOptions = [
+  { label: '进行中', value: 'WATCHING' },
+  { label: '已完结', value: 'COMPLETED' },
+  { label: '想看', value: 'WISH' }
+]
+
 const form = reactive({
   title: '',
   category: 'ANIME',
@@ -365,7 +381,6 @@ async function uploadGalleryFiles(e) {
   uploadingGallery.value = true
   galleryUploadDone.value = 0
   galleryUploadTotal.value = files.length
-  let successCount = 0
   try {
     for (const file of files) {
       try {
@@ -377,16 +392,12 @@ async function uploadGalleryFiles(e) {
           if (!form.coverUrl) {
             form.coverUrl = asset.url
           }
-          successCount++
         }
       } catch (err) {
         toast.error(err?.data?.error || `上传 ${file.name} 失败`)
       } finally {
         galleryUploadDone.value++
       }
-    }
-    if (successCount > 0) {
-      toast.success(`已上传 ${successCount} 张图片到图集`)
     }
   } finally {
     uploadingGallery.value = false
@@ -402,16 +413,12 @@ function addGalleryUrl() {
     if (!form.coverUrl) {
       form.coverUrl = url
     }
-    toast.success('已添加到图集')
-  } else {
-    toast.info('该图片已在图集中')
   }
   galleryUrlInput.value = ''
 }
 
 function setAsCover(url) {
   form.coverUrl = url
-  toast.success('已设为作品封面')
 }
 
 function moveGalleryItem(idx, delta) {
@@ -436,7 +443,6 @@ async function uploadCover(e) {
     fd.append('file', file)
     const asset = await adminFetch('/admin/media/upload', { method: 'POST', body: fd })
     form.coverUrl = asset.url
-    toast.success('封面图已上传')
   } catch (err) {
     toast.error(err?.data?.error || '封面上传失败')
   } finally {
@@ -472,7 +478,6 @@ async function saveItem() {
 async function removeItem(id) {
   try {
     await adminFetch(`/admin/acg/${id}`, { method: 'DELETE' })
-    toast.success('已删除该作品记录')
     await loadItems()
   } catch (err) {
     toast.error(err?.data?.error || '删除作品失败')

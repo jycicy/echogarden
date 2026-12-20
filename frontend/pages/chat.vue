@@ -367,7 +367,13 @@ onMounted(() => {
   }
 })
 
+let saveHistoryTimer = null
+
 onBeforeUnmount(() => {
+  if (saveHistoryTimer) {
+    clearTimeout(saveHistoryTimer)
+    saveHistoryTimer = null
+  }
   if (activeAbortController) {
     activeAbortController.abort()
   }
@@ -377,7 +383,15 @@ onBeforeUnmount(() => {
 })
 
 watch(messages, (newVal) => {
-  localStorage.setItem('echogarden_mentor_history', JSON.stringify(newVal))
+  if (!import.meta.client) return
+  if (saveHistoryTimer) clearTimeout(saveHistoryTimer)
+  saveHistoryTimer = setTimeout(() => {
+    try {
+      localStorage.setItem('echogarden_mentor_history', JSON.stringify(newVal.slice(-40)))
+    } catch {
+      // Ignore QuotaExceededError gracefully
+    }
+  }, 350)
 }, { deep: true })
 </script>
 

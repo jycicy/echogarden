@@ -74,27 +74,21 @@
           </button>
         </div>
 
-        <select
+        <AdminSelect
           v-model="channelFilter"
-          @change="loadArticles()"
-          class="px-3.5 py-2 rounded-full border border-border/80 dark:border-border-dark/80 bg-bg-elevated/85 dark:bg-bg-dark-elevated/85 text-xs font-medium text-txt dark:text-txt-dark outline-none cursor-pointer"
+          :options="channelOptions"
+          variant="pill"
           aria-label="按频道筛选"
-        >
-          <option value="ALL">全部频道</option>
-          <option value="dev">开发调优</option>
-          <option value="algo">算法笔记</option>
-        </select>
-
-        <select
-          v-model="sortBy"
           @change="loadArticles()"
-          class="px-3.5 py-2 rounded-full border border-border/80 dark:border-border-dark/80 bg-bg-elevated/85 dark:bg-bg-dark-elevated/85 text-xs font-medium text-txt dark:text-txt-dark outline-none cursor-pointer"
+        />
+
+        <AdminSelect
+          v-model="sortBy"
+          :options="sortOptions"
+          variant="pill"
           aria-label="排序方式"
-        >
-          <option value="updated">最近更新</option>
-          <option value="views">阅读最多</option>
-          <option value="likes">点赞最多</option>
-        </select>
+          @change="loadArticles()"
+        />
       </div>
 
       <div class="google-search-pill px-4 py-1.5 flex items-center gap-2 lg:w-72">
@@ -226,24 +220,26 @@
     </div>
 
     <!-- Delete Confirmation Modal -->
-    <Transition name="modal-fade">
-      <div v-if="pendingDelete" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" @click.self="pendingDelete = null">
-        <div class="w-full max-w-sm p-6 rounded-3xl bg-bg-elevated dark:bg-bg-dark-elevated border border-border/80 dark:border-border-dark/80 shadow-2xl text-center">
-          <h3 class="font-sans text-lg font-bold text-txt dark:text-txt-dark mb-2">确认删除文章？</h3>
-          <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mb-6 leading-relaxed">
-            将永久删除「{{ pendingDelete.title }}」及其对应的向量知识库索引，无法恢复。
-          </p>
-          <div class="flex gap-3">
-            <button type="button" @click="pendingDelete = null" class="flex-1 py-2 rounded-xl border border-border dark:border-border-dark text-xs font-semibold cursor-pointer hover:bg-black/[0.03] dark:hover:bg-white/[0.05]">
-              取消
-            </button>
-            <button type="button" @click="confirmDelete" class="flex-1 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-semibold cursor-pointer">
-              确认删除
-            </button>
+    <Teleport to="body">
+      <Transition name="modal-fade">
+        <div v-if="pendingDelete" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[80] flex items-center justify-center p-4" @click.self="pendingDelete = null">
+          <div class="w-full max-w-sm p-6 rounded-3xl bg-bg-elevated dark:bg-bg-dark-elevated border border-border/80 dark:border-border-dark/80 shadow-2xl text-center">
+            <h3 class="font-sans text-lg font-bold text-txt dark:text-txt-dark mb-2">确认删除文章？</h3>
+            <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mb-6 leading-relaxed">
+              将永久删除「{{ pendingDelete.title }}」及其对应的向量知识库索引，无法恢复。
+            </p>
+            <div class="flex gap-3">
+              <button type="button" @click="pendingDelete = null" class="flex-1 py-2 rounded-xl border border-border dark:border-border-dark text-xs font-semibold cursor-pointer hover:bg-black/[0.03] dark:hover:bg-white/[0.05]">
+                取消
+              </button>
+              <button type="button" @click="confirmDelete" class="flex-1 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-semibold cursor-pointer">
+                确认删除
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    </Transition>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
@@ -267,6 +263,18 @@ const statusTabs = [
   { label: '全部', value: 'ALL' },
   { label: '已发布', value: 'PUBLISHED' },
   { label: '草稿', value: 'DRAFT' }
+]
+
+const channelOptions = [
+  { label: '全部频道', value: 'ALL' },
+  { label: '开发调优', value: 'dev' },
+  { label: '算法笔记', value: 'algo' }
+]
+
+const sortOptions = [
+  { label: '最近更新', value: 'updated' },
+  { label: '阅读最多', value: 'views' },
+  { label: '点赞最多', value: 'likes' }
 ]
 
 const sumViews = computed(() => articles.value.reduce((acc, a) => acc + (a.viewCount || 0), 0))
@@ -309,7 +317,6 @@ async function loadArticles() {
 async function togglePublish(article) {
   try {
     await adminFetch(`/admin/articles/${article.id}/publish`, { method: 'PATCH' })
-    toast.success(article.isPublished ? `已将「${article.title}」设为草稿` : `已发布文章「${article.title}」`)
     await loadArticles()
   } catch (e) {
     toast.error(e?.data?.error || '切换发布状态失败')
@@ -319,7 +326,6 @@ async function togglePublish(article) {
 async function togglePin(article) {
   try {
     await adminFetch(`/admin/articles/${article.id}/pin`, { method: 'PATCH' })
-    toast.success(article.isPinned ? `已取消置顶「${article.title}」` : `已置顶文章「${article.title}」`)
     await loadArticles()
   } catch (e) {
     toast.error(e?.data?.error || '置顶操作失败')
@@ -332,7 +338,6 @@ async function confirmDelete() {
   pendingDelete.value = null
   try {
     await adminFetch(`/admin/articles/${target.id}`, { method: 'DELETE' })
-    toast.success(`已删除文章「${target.title}」`)
     await loadArticles()
   } catch (e) {
     toast.error(e?.data?.error || '删除失败')

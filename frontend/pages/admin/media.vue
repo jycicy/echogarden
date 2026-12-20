@@ -66,7 +66,7 @@
             {{ dragging ? '松开鼠标即可上传' : '拖拽图片到这里，或点击选择文件' }}
           </p>
           <p class="text-xs font-mono text-txt-muted dark:text-txt-dark-muted mt-0.5">
-            支持 PNG / JPG / WEBP / GIF / SVG，单张最大 10MB，可批量上传
+            支持 PNG / JPG / WEBP / GIF，单张最大 10MB，可批量上传
           </p>
         </div>
       </div>
@@ -148,40 +148,44 @@
     </div>
 
     <!-- Lightbox Modal -->
-    <Transition name="modal-fade">
-      <div v-if="lightboxItem" class="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4" @click.self="lightboxItem = null">
-        <div class="max-w-4xl w-full flex flex-col items-center gap-3">
-          <img :src="lightboxItem.url" :alt="lightboxItem.originalName" class="max-h-[78vh] w-auto rounded-2xl shadow-2xl border border-white/10" />
-          <div class="flex items-center gap-3 px-4 py-2 rounded-full bg-white/10 text-white text-xs font-mono">
-            <span class="truncate max-w-xs">{{ lightboxItem.originalName || lightboxItem.fileKey }}</span>
-            <span>·</span>
-            <span>{{ formatBytes(lightboxItem.sizeBytes) }}</span>
-            <button type="button" @click="copyText(lightboxItem.url, '已复制 URL')" class="px-2.5 py-0.5 rounded-full bg-white text-black font-semibold cursor-pointer">复制链接</button>
-            <button type="button" @click="lightboxItem = null" class="px-2 py-0.5 rounded-full bg-white/15 hover:bg-white/25 cursor-pointer">关闭</button>
+    <Teleport to="body">
+      <Transition name="modal-fade">
+        <div v-if="lightboxItem" class="fixed inset-0 bg-black/75 backdrop-blur-md z-[80] flex items-center justify-center p-4" @click.self="lightboxItem = null">
+          <div class="max-w-4xl w-full flex flex-col items-center gap-3">
+            <img :src="lightboxItem.url" :alt="lightboxItem.originalName" class="max-h-[78vh] w-auto rounded-2xl shadow-2xl border border-white/10" />
+            <div class="flex items-center gap-3 px-4 py-2 rounded-full bg-white/10 text-white text-xs font-mono">
+              <span class="truncate max-w-xs">{{ lightboxItem.originalName || lightboxItem.fileKey }}</span>
+              <span>·</span>
+              <span>{{ formatBytes(lightboxItem.sizeBytes) }}</span>
+              <button type="button" @click="copyText(lightboxItem.url, '已复制 URL')" class="px-2.5 py-0.5 rounded-full bg-white text-black font-semibold cursor-pointer">复制链接</button>
+              <button type="button" @click="lightboxItem = null" class="px-2 py-0.5 rounded-full bg-white/15 hover:bg-white/25 cursor-pointer">关闭</button>
+            </div>
           </div>
         </div>
-      </div>
-    </Transition>
+      </Transition>
+    </Teleport>
 
     <!-- Delete Confirmation Modal -->
-    <Transition name="modal-fade">
-      <div v-if="pendingDelete" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" @click.self="pendingDelete = null">
-        <div class="w-full max-w-sm p-6 rounded-3xl bg-bg-elevated dark:bg-bg-dark-elevated border border-border/80 dark:border-border-dark/80 shadow-2xl text-center">
-          <h3 class="font-sans text-lg font-bold text-txt dark:text-txt-dark mb-2">确认删除图片？</h3>
-          <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mb-6 leading-relaxed [overflow-wrap:anywhere]">
-            将从存储空间与图床索引中移除「{{ pendingDelete.originalName || pendingDelete.fileKey }}」，引用该链接的文章图片将失效。
-          </p>
-          <div class="flex gap-3">
-            <button type="button" @click="pendingDelete = null" class="flex-1 py-2 rounded-xl border border-border dark:border-border-dark text-xs font-semibold cursor-pointer">
-              取消
-            </button>
-            <button type="button" @click="confirmRemoveAsset" class="flex-1 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-semibold cursor-pointer">
-              确认删除
-            </button>
+    <Teleport to="body">
+      <Transition name="modal-fade">
+        <div v-if="pendingDelete" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[80] flex items-center justify-center p-4" @click.self="pendingDelete = null">
+          <div class="w-full max-w-sm p-6 rounded-3xl bg-bg-elevated dark:bg-bg-dark-elevated border border-border/80 dark:border-border-dark/80 shadow-2xl text-center">
+            <h3 class="font-sans text-lg font-bold text-txt dark:text-txt-dark mb-2">确认删除图片？</h3>
+            <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mb-6 leading-relaxed [overflow-wrap:anywhere]">
+              将从存储空间与图床索引中移除「{{ pendingDelete.originalName || pendingDelete.fileKey }}」，引用该链接的文章图片将失效。
+            </p>
+            <div class="flex gap-3">
+              <button type="button" @click="pendingDelete = null" class="flex-1 py-2 rounded-xl border border-border dark:border-border-dark text-xs font-semibold cursor-pointer">
+                取消
+              </button>
+              <button type="button" @click="confirmRemoveAsset" class="flex-1 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-semibold cursor-pointer">
+                确认删除
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    </Transition>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
@@ -223,10 +227,24 @@ const filteredAssets = computed(() => {
   })
 })
 
+function onKeydown(e) {
+  if (e.key !== 'Escape') return
+  if (pendingDelete.value) {
+    pendingDelete.value = null
+  } else if (lightboxItem.value) {
+    lightboxItem.value = null
+  }
+}
+
 onMounted(async () => {
+  window.addEventListener('keydown', onKeydown)
   if (await ensureAuth()) {
     await loadAssets()
   }
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
 })
 
 async function loadAssets() {
@@ -254,7 +272,6 @@ async function uploadFiles(files) {
       fd.append('file', file)
       await adminFetch('/admin/media/upload', { method: 'POST', body: fd })
     }
-    toast.success(`成功上传 ${files.length} 张图片`)
     await loadAssets()
   } catch (err) {
     toast.error(err?.data?.error || '上传失败，请检查文件或存储配置')
@@ -288,7 +305,6 @@ async function confirmRemoveAsset() {
   pendingDelete.value = null
   try {
     await adminFetch(`/admin/media/${item.id}`, { method: 'DELETE' })
-    toast.success(`已删除 ${item.originalName || item.fileKey}`)
     await loadAssets()
   } catch (err) {
     toast.error(err?.data?.error || '删除失败')

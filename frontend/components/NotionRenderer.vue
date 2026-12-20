@@ -167,7 +167,7 @@
       <!-- 13. Bookmark Block -->
       <div v-else-if="block.type === 'bookmark'" class="my-4">
         <a 
-          :href="block.bookmark.url" 
+          :href="safeHref(block.bookmark.url)" 
           target="_blank" 
           rel="noopener noreferrer"
           class="flex flex-col sm:flex-row items-stretch justify-between border border-border dark:border-border-dark hover:border-accent/40 dark:hover:border-accent-dark/40 rounded-xl overflow-hidden bg-bg-elevated dark:bg-bg-dark-elevated hover:bg-accent-light/20 dark:hover:bg-white/[0.03] transition-all duration-200"
@@ -185,7 +185,7 @@
       <!-- 14. Embed Block -->
       <div v-else-if="block.type === 'embed'" class="my-6 flex justify-center">
         <a 
-          :href="block.embed.url" 
+          :href="safeHref(block.embed.url)" 
           target="_blank" 
           rel="noopener noreferrer"
           class="inline-flex items-center gap-2 px-4 py-2 border border-border dark:border-border-dark rounded-xl hover:bg-accent-light/25 dark:hover:bg-white/[0.04] text-sm text-txt-secondary dark:text-txt-dark-secondary hover:text-accent dark:hover:text-accent-dark transition-all duration-200"
@@ -201,6 +201,7 @@
 <script setup>
 import { computed, inject, provide, ref, watch } from 'vue'
 import katex from 'katex'
+import 'katex/dist/katex.min.css'
 
 const props = defineProps({
   blocks: {
@@ -371,8 +372,8 @@ function renderRichText(richText) {
       }
     }
 
-    if (t.href) {
-      text = `<a href="${t.href}" target="_blank" rel="noopener noreferrer" class="text-accent dark:text-accent-dark underline hover:opacity-80 transition-colors duration-200">${text}</a>`
+    if (t.href && isSafeUrl(t.href)) {
+      text = `<a href="${escapeHtml(t.href)}" target="_blank" rel="noopener noreferrer" class="text-accent dark:text-accent-dark underline hover:opacity-80 transition-colors duration-200">${text}</a>`
     }
 
     return text

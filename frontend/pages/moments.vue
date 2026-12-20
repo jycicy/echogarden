@@ -4,8 +4,8 @@
     <header class="mb-8 animate-fade-in-up">
       <div class="flex items-center justify-between gap-4">
         <div class="min-w-0">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium mb-3 bg-accent/10 dark:bg-accent-dark/15 text-accent dark:text-accent-dark border border-accent/20">
-            <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark animate-pulse"></span>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium mb-3 bg-black/[0.045] dark:bg-white/[0.07] text-txt-secondary dark:text-txt-dark-secondary border border-black/[0.06] dark:border-white/[0.09]">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#141413] dark:bg-[#F4F3EF]"></span>
             <span>MOMENTS · 谈天说地</span>
           </div>
           <h1 class="font-sans text-3.5xl font-bold text-txt dark:text-txt-dark">谈天说地</h1>
@@ -73,15 +73,35 @@
         {{ pending ? '加载中…' : '重试' }}
       </button>
     </div>
-    <div v-if="moments.length" class="space-y-6">
+    <!-- Loading Skeleton -->
+    <div v-if="pending && !moments.length" class="space-y-6">
+      <div v-for="i in 3" :key="i" class="tonal-card p-5 sm:p-6 animate-pulse space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-border/40 dark:bg-border-dark/40"></div>
+          <div class="space-y-1.5 flex-1">
+            <div class="h-3.5 w-28 rounded bg-border/40 dark:bg-border-dark/40"></div>
+            <div class="h-2.5 w-20 rounded bg-border/30 dark:bg-border-dark/30"></div>
+          </div>
+        </div>
+        <div class="h-4 w-full rounded bg-border/35 dark:bg-border-dark/35"></div>
+        <div class="h-4 w-4/5 rounded bg-border/30 dark:bg-border-dark/30"></div>
+      </div>
+    </div>
+
+    <div v-else-if="moments.length" class="space-y-6" :class="{ 'opacity-65 transition-opacity duration-200': pending }">
       <article v-for="m in moments" :key="m.id" class="tonal-card p-4 sm:p-6 animate-fade-in-up">
         <div class="flex items-start justify-between gap-3 mb-3.5">
           <div class="flex items-center gap-3 min-w-0">
-            <img :src="m.authorAvatar || '/avatar.jpg'" class="w-10 h-10 rounded-full object-cover ring-2 ring-accent/20 shrink-0" />
+            <img
+              :src="m.authorAvatar || '/avatar.jpg'"
+              :alt="m.authorName"
+              class="w-10 h-10 rounded-full object-cover ring-1 ring-black/10 dark:ring-white/15 shrink-0"
+              :class="{ 'pixel-crisp': m.authorAvatar?.startsWith('/avatars/pixel-') }"
+            />
             <div class="min-w-0">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="text-sm font-semibold text-txt dark:text-txt-dark truncate max-w-[8rem] sm:max-w-[14rem]" :title="m.authorName">{{ m.authorName }}</span>
-                <span v-if="m.isPinned" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-accent/15 text-accent dark:text-accent-dark shrink-0">置顶</span>
+                <span v-if="m.isPinned" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] shrink-0">置顶</span>
                 <span v-if="m.mood" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-black/[0.04] dark:bg-white/[0.06] text-txt-secondary dark:text-txt-dark-secondary truncate max-w-[7rem] sm:max-w-[12rem]" :title="m.mood">{{ m.mood }}</span>
               </div>
               <span class="text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted">{{ formatTime(m.createdAt) }}</span>
@@ -141,7 +161,7 @@
           <div v-for="c in m.comments" :key="c.id" class="flex items-start justify-between gap-2 text-xs bg-black/[0.02] dark:bg-white/[0.03] px-3.5 py-2.5 rounded-xl">
             <div class="min-w-0 [overflow-wrap:anywhere]">
               <span class="font-semibold text-txt dark:text-txt-dark">{{ c.authorName }}</span>
-              <span v-if="c.isAdmin" class="ml-1.5 px-1.5 py-0.2 rounded text-[9px] font-mono bg-accent/15 text-accent dark:text-accent-dark">博主</span>
+              <span v-if="c.isAdmin" class="ml-1.5 px-1.5 py-0.2 rounded text-[9px] font-mono font-semibold bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113]">博主</span>
               <span class="text-txt-secondary dark:text-txt-dark-secondary ml-2 whitespace-pre-wrap">{{ c.content }}</span>
             </div>
             <div class="flex items-center gap-2 shrink-0">
@@ -212,14 +232,59 @@
       item-label="条动态"
       @change="goToPage"
     />
+
+    <!-- Custom Frosted-Glass Delete Confirmation Modal -->
+    <Teleport to="body">
+      <Transition name="pop-fade">
+        <div
+          v-if="pendingDelete"
+          class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/35 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="moment-delete-modal-title"
+          @click.self="pendingDelete = null"
+        >
+          <div class="w-full max-w-sm rounded-3xl apple-glass p-6 shadow-2xl border border-white/60 dark:border-white/10">
+            <h3 id="moment-delete-modal-title" class="font-sans text-base font-bold text-txt dark:text-txt-dark">
+              {{ pendingDelete.type === 'moment' ? '确认删除这条动态？' : '确认删除这条评论？' }}
+            </h3>
+            <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mt-2 leading-relaxed line-clamp-3">
+              「{{ pendingDelete.target.content }}」
+            </p>
+            <p class="text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted mt-2">
+              删除后无法恢复{{ pendingDelete.type === 'moment' ? '，其下评论也会一并移除' : '' }}。
+            </p>
+            <div class="flex items-center justify-end gap-2.5 mt-6">
+              <button
+                type="button"
+                @click="pendingDelete = null"
+                class="px-4 py-2 rounded-full border border-border/80 dark:border-border-dark/80 text-xs font-medium text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark cursor-pointer"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                @click="confirmPendingDelete"
+                class="px-4 py-2 rounded-full bg-red-500 hover:bg-red-600 text-white text-xs font-semibold active:scale-95 transition-all cursor-pointer"
+              >
+                确认删除
+              </button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
 <script setup>
+useHead({ title: '谈天说地 | EchoGarden' })
+
 const PAGE_SIZE = 10
 
 const route = useRoute()
 const router = useRouter()
+const nuxtApp = useNuxtApp()
 const { user, isAuthenticated, isAdmin, authFetch, openAuthModal } = useAuth()
 const toast = useToast()
 
@@ -262,7 +327,11 @@ const { data: momentsData, pending, refresh } = await useAsyncData(
       return lastGood || { items: [], total: 0, pages: 1, current: 1 }
     }
   },
-  { watch: [currentPage] }
+  {
+    watch: [currentPage],
+    lazy: true,
+    default: () => nuxtApp.payload.data[`moments-list-${currentPage.value}`] ?? null
+  }
 )
 
 // Refresh likedByMe / delete buttons whenever the account identity
@@ -296,6 +365,25 @@ const commentInput = ref('')
 const commentSubmitting = ref(false)
 const likePending = reactive(new Set())
 const deletePending = reactive(new Set())
+const pendingDelete = ref(null)
+
+function handleDeleteKeydown(e) {
+  if (e.key === 'Escape' && pendingDelete.value) {
+    pendingDelete.value = null
+  }
+}
+
+onMounted(() => {
+  if (import.meta.client) {
+    window.addEventListener('keydown', handleDeleteKeydown)
+  }
+})
+
+onBeforeUnmount(() => {
+  if (import.meta.client) {
+    window.removeEventListener('keydown', handleDeleteKeydown)
+  }
+})
 
 async function uploadMomentImages(e) {
   const files = Array.from(e.target?.files || [])
@@ -355,10 +443,26 @@ async function publishMoment() {
   }
 }
 
-async function deleteMoment(m) {
+function deleteMoment(m) {
   const key = `moment-${m.id}`
   if (deletePending.has(key)) return
-  if (!window.confirm('确定要删除这条动态吗？删除后无法恢复。')) return
+  pendingDelete.value = { type: 'moment', target: m }
+}
+
+async function confirmPendingDelete() {
+  const entry = pendingDelete.value
+  if (!entry) return
+  pendingDelete.value = null
+  if (entry.type === 'moment') {
+    await executeDeleteMoment(entry.target)
+  } else {
+    await executeDeleteComment(entry.target)
+  }
+}
+
+async function executeDeleteMoment(m) {
+  const key = `moment-${m.id}`
+  if (deletePending.has(key)) return
   deletePending.add(key)
   try {
     await authFetch(`/admin/moments/${m.id}`, { method: 'DELETE' })
@@ -450,10 +554,15 @@ async function submitComment(momentId) {
   }
 }
 
-async function deleteComment(c) {
+function deleteComment(c) {
   const key = `comment-${c.id}`
   if (deletePending.has(key)) return
-  if (!window.confirm('确定要删除这条评论吗？删除后无法恢复。')) return
+  pendingDelete.value = { type: 'comment', target: c }
+}
+
+async function executeDeleteComment(c) {
+  const key = `comment-${c.id}`
+  if (deletePending.has(key)) return
   deletePending.add(key)
   try {
     await authFetch(`/moments/comments/${c.id}`, { method: 'DELETE' })
@@ -474,3 +583,16 @@ function formatTime(d) {
   return `${dt.getFullYear()}.${String(dt.getMonth() + 1).padStart(2, '0')}.${String(dt.getDate()).padStart(2, '0')} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`
 }
 </script>
+
+<style scoped>
+.pop-fade-enter-active,
+.pop-fade-leave-active {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pop-fade-enter-from,
+.pop-fade-leave-to {
+  opacity: 0;
+  transform: translateY(4px) scale(0.97);
+}
+</style>

@@ -719,10 +719,13 @@
 </template>
 
 <script setup>
+useHead({ title: '留言板 · 回声漫游墙 | EchoGarden' })
+
 const PAGE_SIZE = 12
 
 const route = useRoute()
 const router = useRouter()
+const nuxtApp = useNuxtApp()
 const { user, isAuthenticated, isAdmin, openAuthModal, authFetch } = useAuth()
 const toast = useToast()
 const colorMode = useColorMode()
@@ -911,7 +914,11 @@ const { data: guestbookData, pending, refresh } = await useAsyncData(
       return lastGood || { items: [], total: 0, totalAll: 0, pages: 1, current: 1, quota: null }
     }
   },
-  { watch: [currentPage, sortBy, activeFilter] }
+  {
+    watch: [currentPage, sortBy, activeFilter],
+    lazy: true,
+    default: () => nuxtApp.payload.data[`guestbook-list-${currentPage.value}-${sortBy.value}-${activeFilter.value}`] ?? null
+  }
 )
 
 watch(() => user.value?.id ?? null, () => refresh())

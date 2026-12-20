@@ -299,7 +299,7 @@ async function handleLogin() {
 
 .admin-login__eyebrow {
   color: var(--al-ink-3);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: SFMono-Regular, Menlo, Consolas, ui-monospace, "Liberation Mono", monospace;
   font-size: 0.64rem;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -431,7 +431,7 @@ async function handleLogin() {
   padding-top: 1rem;
   border-top: 1px solid var(--al-border);
   color: var(--al-ink-3);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: SFMono-Regular, Menlo, Consolas, ui-monospace, "Liberation Mono", monospace;
   font-size: 0.68rem;
   text-align: center;
 }

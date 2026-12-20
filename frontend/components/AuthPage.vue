@@ -462,7 +462,7 @@ onBeforeUnmount(() => {
 
 .auth-showcase__colophon {
   color: var(--auth-ink-3);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: SFMono-Regular, Menlo, Consolas, ui-monospace, "Liberation Mono", monospace;
   font-size: 0.65rem;
   letter-spacing: 0.14em;
 }

@@ -4,8 +4,8 @@
     <header class="mb-10 animate-fade-in-up">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium mb-4 bg-accent/10 dark:bg-accent-dark/15 text-accent dark:text-accent-dark border border-accent/20 dark:border-accent-dark/25">
-            <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark"></span>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium mb-4 bg-black/[0.045] dark:bg-white/[0.07] text-txt-secondary dark:text-txt-dark-secondary border border-black/[0.06] dark:border-white/[0.09]">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#141413] dark:bg-[#F4F3EF]"></span>
             <span>{{ channelMeta.badge }}</span>
           </div>
           <h1 class="font-sans text-3.5xl sm:text-4xl font-bold mb-2.5 text-txt dark:text-txt-dark">
@@ -104,14 +104,14 @@
           <div class="flex items-center justify-between gap-2 mb-3">
             <div class="flex items-center gap-1.5">
               <span v-if="article.isPinned" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113]">置顶</span>
-              <span v-if="article.tags?.length" class="text-[10px] font-semibold tracking-wider uppercase text-accent dark:text-accent-dark bg-accent/10 dark:bg-accent-dark/15 px-2.5 py-0.5 rounded-full">
+              <span v-if="article.tags?.length" class="text-[10px] font-semibold tracking-wider uppercase text-txt-secondary dark:text-txt-dark-secondary bg-black/[0.045] dark:bg-white/[0.07] px-2.5 py-0.5 rounded-full">
                 {{ article.tags[0] }}
               </span>
             </div>
             <span class="text-xs text-txt-muted dark:text-txt-dark-muted font-mono">{{ formatDate(article.publishedAt || article.createdAt) }}</span>
           </div>
 
-          <h2 class="font-sans text-lg font-bold leading-snug text-txt dark:text-txt-dark group-hover:text-accent dark:group-hover:text-accent-dark apple-spring-fast mb-2.5">
+          <h2 class="font-sans text-lg font-bold leading-snug text-txt dark:text-txt-dark apple-spring-fast mb-2.5">
             {{ article.title }}
           </h2>
 
@@ -122,7 +122,7 @@
 
         <div class="pt-3 border-t border-border/30 dark:border-border-dark/30 flex items-center justify-between text-xs text-txt-muted dark:text-txt-dark-muted font-mono">
           <span>{{ article.readingTime || 1 }} min · {{ article.viewCount || 0 }} 阅读 · {{ article.likesCount || 0 }} 赞</span>
-          <span class="text-accent dark:text-accent-dark group-hover:translate-x-1.5 apple-spring-fast font-semibold">→</span>
+          <span class="text-txt-secondary dark:text-txt-dark-secondary group-hover:text-txt dark:group-hover:text-txt-dark group-hover:translate-x-1.5 apple-spring-fast font-semibold">→</span>
         </div>
       </NuxtLink>
     </div>
@@ -164,6 +164,7 @@ const PAGE_SIZE = 9
 
 const route = useRoute()
 const router = useRouter()
+const nuxtApp = useNuxtApp()
 const { isAdmin } = useAuth()
 
 const channelKey = computed(() => {
@@ -185,6 +186,10 @@ const CHANNEL_MAP = {
 }
 
 const channelMeta = computed(() => CHANNEL_MAP[channelKey.value] || CHANNEL_MAP.dev)
+
+useHead(() => ({
+  title: `${channelMeta.value.title} | EchoGarden`
+}))
 
 function parsePage(val) {
   const n = Number.parseInt(String(val || '1'), 10)
@@ -248,7 +253,11 @@ const { data: tagData } = await useAsyncData(
       return []
     }
   },
-  { watch: [channelKey] }
+  {
+    watch: [channelKey],
+    lazy: true,
+    default: () => nuxtApp.payload.data[`channel-tags-${channelKey.value}`] ?? []
+  }
 )
 
 const channelTags = computed(() => tagData.value || [])
@@ -269,7 +278,11 @@ const { data: articleRes, pending } = await useAsyncData(
       return { articles: [], total: 0, pages: 1, current: 1 }
     }
   },
-  { watch: [channelKey, currentPage, selectedTag, debouncedQuery] }
+  {
+    watch: [channelKey, currentPage, selectedTag, debouncedQuery],
+    lazy: true,
+    default: () => nuxtApp.payload.data[`channel-${channelKey.value}-${currentPage.value}-${selectedTag.value}-${debouncedQuery.value}`] ?? null
+  }
 )
 
 const articles = computed(() => articleRes.value?.articles || [])

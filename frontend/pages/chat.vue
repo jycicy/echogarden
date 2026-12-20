@@ -1,9 +1,9 @@
 <template>
-  <div class="relative flex flex-col bg-transparent h-[calc(100vh-80px)] overflow-hidden transition-colors duration-300">
+  <div class="relative flex flex-col bg-transparent h-[calc(100dvh-5rem)] overflow-hidden transition-colors duration-300">
     <!-- Header with clear action: Transparent flow without blocking background grid -->
     <div class="w-full max-w-3xl mx-auto px-6 py-2.5 flex items-center justify-between z-10">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium bg-accent/10 dark:bg-accent-dark/15 text-accent dark:text-accent-dark border border-accent/20 dark:border-accent-dark/20 shadow-xs">
-        <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark animate-pulse"></span>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium bg-black/[0.045] dark:bg-white/[0.07] text-txt-secondary dark:text-txt-dark-secondary border border-black/[0.06] dark:border-white/[0.09] shadow-xs">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#141413] dark:bg-[#F4F3EF]"></span>
         <span>AI MENTOR · 全站文章分身</span>
       </div>
       <button
@@ -27,8 +27,8 @@
       <div class="max-w-3xl mx-auto flex flex-col gap-6">
         <!-- Welcome -->
         <div v-if="messages.length === 0" class="text-center py-16 animate-fade-in-up">
-          <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-mono tracking-widest mb-6 bg-accent/10 dark:bg-accent-dark/10 text-accent dark:text-accent-dark border border-accent/25 dark:border-accent-dark/25 shadow-sm">
-            <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark animate-pulse"></span>
+          <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[10px] font-mono tracking-widest mb-6 bg-black/[0.045] dark:bg-white/[0.07] text-txt-secondary dark:text-txt-dark-secondary border border-black/[0.06] dark:border-white/[0.09] shadow-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#141413] dark:bg-[#F4F3EF]"></span>
             ECHOGARDEN AI
           </div>
           <h2 class="font-sans text-2xl font-bold mb-3 text-txt dark:text-txt-dark">你好，我是 AI 导师</h2>
@@ -56,7 +56,7 @@
           <!-- User message bubble -->
           <div
             v-if="msg.role === 'user'"
-            class="max-w-[80%] px-4 py-3 rounded-2xl text-sm leading-relaxed shadow-sm bg-accent dark:bg-accent-dark text-white border border-transparent animate-fade-in-up rounded-br-sm"
+            class="max-w-[80%] px-4 py-3 rounded-2xl text-sm leading-relaxed shadow-sm bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] border border-transparent animate-fade-in-up rounded-br-sm"
           >
             <div v-html="renderMarkdown(msg.text)"></div>
           </div>
@@ -107,7 +107,7 @@
             v-if="!typing"
             @click="handleSend"
             :disabled="!input.trim()"
-            class="w-10 h-10 rounded-full bg-accent dark:bg-accent-dark hover:opacity-90 active:scale-95 text-white flex items-center justify-center apple-spring-fast shadow-md disabled:bg-black/10 dark:disabled:bg-white/10 disabled:text-txt-muted/50 disabled:shadow-none disabled:pointer-events-none cursor-pointer flex-shrink-0"
+            class="w-10 h-10 rounded-full bg-[#141413] dark:bg-[#F4F3EF] hover:opacity-90 active:scale-95 text-[#FAF9F7] dark:text-[#111113] flex items-center justify-center apple-spring-fast shadow-md disabled:bg-black/10 dark:disabled:bg-white/10 disabled:text-txt-muted/50 disabled:shadow-none disabled:pointer-events-none cursor-pointer flex-shrink-0"
             aria-label="Send message"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -168,6 +168,7 @@
 
 <script setup>
 definePageMeta({ layout: 'article' })
+useHead({ title: 'AI 导师 | EchoGarden' })
 
 import { ref, nextTick, computed, onMounted, watch, onBeforeUnmount } from 'vue'
 import { marked } from 'marked'
@@ -436,7 +437,7 @@ textarea::-webkit-scrollbar-thumb {
   margin: 0.75rem 0;
 }
 .prose-markdown :deep(code) {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: SFMono-Regular, Menlo, Consolas, ui-monospace, "Liberation Mono", monospace;
   font-size: 0.85em;
   padding: 0.15em 0.35em;
   background: var(--accent-light);

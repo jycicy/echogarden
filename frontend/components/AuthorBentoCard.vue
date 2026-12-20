@@ -1,7 +1,7 @@
 <template>
   <div class="tonal-card p-7 sm:p-8 flex flex-col justify-between group relative overflow-hidden h-full">
-    <!-- Top Ambient Dual Glow -->
-    <div class="absolute -right-12 -bottom-12 w-48 h-48 bg-gradient-to-tr from-[#6366F1]/12 to-[#E07A5F]/12 dark:from-[#818CF8]/15 dark:to-[#E07A5F]/14 rounded-full blur-2xl group-hover:scale-125 apple-spring pointer-events-none"></div>
+    <!-- Top Ambient Monochrome Highlight -->
+    <div class="absolute -right-12 -bottom-12 w-48 h-48 bg-black/[0.025] dark:bg-white/[0.03] rounded-full blur-2xl group-hover:scale-125 apple-spring pointer-events-none"></div>
 
     <div>
       <!-- Status Badge & Avatar Row -->
@@ -17,8 +17,8 @@
           </span>
         </div>
 
-        <div class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-accent dark:text-accent-dark bg-accent/10 dark:bg-accent-dark/15 px-3 py-1 rounded-full border border-accent/20 dark:border-accent-dark/25">
-          <span class="w-1.5 h-1.5 rounded-full bg-accent dark:bg-accent-dark" aria-hidden="true"></span>
+        <div class="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium text-txt-secondary dark:text-txt-dark-secondary bg-black/[0.045] dark:bg-white/[0.07] px-3 py-1 rounded-full border border-black/[0.06] dark:border-white/[0.09]">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
           <span>持续更新中</span>
         </div>
       </div>

@@ -82,7 +82,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   padding: 1rem;
   background:
-    radial-gradient(circle at 50% 18%, rgba(99, 102, 241, 0.14), transparent 36rem),
+    radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.05), transparent 36rem),
     rgba(13, 13, 15, 0.56);
   backdrop-filter: blur(16px) saturate(140%);
   -webkit-backdrop-filter: blur(16px) saturate(140%);

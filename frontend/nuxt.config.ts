@@ -3,6 +3,8 @@ export default defineNuxtConfig({
   devtools: { enabled: process.env.NODE_ENV !== 'production' },
   modules: ['@nuxtjs/tailwindcss', '@nuxtjs/color-mode'],
   css: [
+    '@fontsource-variable/inter',
+    '@fontsource-variable/noto-sans-sc',
     '~/assets/css/main.css',
     'katex/dist/katex.min.css'
   ],
@@ -17,8 +19,8 @@ export default defineNuxtConfig({
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         { name: 'description', content: '一个关于代码、设计和生活碎片的个人花园' }
       ],
-      // No webfont dependency: system font stack only (see main.css /
-      // tailwind.config.ts), so first paint never waits on Google Fonts.
+      // Self-hosted @fontsource-variable WOFF2 subsets (Inter + Noto Sans SC)
+      // with unicode-range slicing; zero external Google Fonts CDN dependency.
       link: [
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico', sizes: '48x48' },
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },

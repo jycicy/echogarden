@@ -47,6 +47,82 @@ public class AcgService {
         return resp;
     }
 
+    public Map<String, Object> getDetail(Long id) {
+        AcgItem item = acgItemMapper.selectById(id);
+        if (item == null) {
+            return null;
+        }
+        if (item.getGallery() == null) {
+            item.setGallery(new String[0]);
+        }
+        if (item.getLikesCount() == null) {
+            item.setLikesCount(0);
+        }
+
+        List<AcgItem> ordered = acgItemMapper.selectList(
+                new LambdaQueryWrapper<AcgItem>()
+                        .orderByDesc(AcgItem::getIsFeatured)
+                        .orderByDesc(AcgItem::getRating)
+                        .orderByDesc(AcgItem::getCreatedAt)
+        );
+        if (ordered == null) {
+            ordered = Collections.emptyList();
+        }
+
+        AcgItem prevItem = null;
+        AcgItem nextItem = null;
+        int idx = -1;
+        for (int i = 0; i < ordered.size(); i++) {
+            if (Objects.equals(ordered.get(i).getId(), id)) {
+                idx = i;
+                break;
+            }
+        }
+        if (idx > 0) {
+            prevItem = ordered.get(idx - 1);
+        }
+        if (idx >= 0 && idx < ordered.size() - 1) {
+            nextItem = ordered.get(idx + 1);
+        }
+
+        List<AcgItem> related = new ArrayList<>();
+        // Prioritize same category first
+        for (AcgItem candidate : ordered) {
+            if (Objects.equals(candidate.getId(), id)) continue;
+            if (Objects.equals(candidate.getCategory(), item.getCategory())) {
+                related.add(candidate);
+                if (related.size() >= 4) break;
+            }
+        }
+        if (related.size() < 4) {
+            for (AcgItem candidate : ordered) {
+                if (Objects.equals(candidate.getId(), id)) continue;
+                if (Objects.equals(candidate.getCategory(), item.getCategory())) continue;
+                related.add(candidate);
+                if (related.size() >= 4) break;
+            }
+        }
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("item", item);
+        resp.put("prevItem", prevItem);
+        resp.put("nextItem", nextItem);
+        resp.put("relatedItems", related);
+        return resp;
+    }
+
+    @CacheEvict(value = "portalOverview", allEntries = true)
+    public int incrementLike(Long id) {
+        AcgItem existing = acgItemMapper.selectById(id);
+        if (existing == null) {
+            throw new IllegalArgumentException("记录不存在");
+        }
+        int nextLikes = (existing.getLikesCount() != null ? existing.getLikesCount() : 0) + 1;
+        existing.setLikesCount(nextLikes);
+        acgItemMapper.updateById(existing);
+        return nextLikes;
+    }
+
     @CacheEvict(value = "portalOverview", allEntries = true)
     public AcgItem create(AcgItem req) {
         if (req.getTitle() == null || req.getTitle().isBlank()) {
@@ -54,6 +130,9 @@ public class AcgService {
         }
         AcgItem item = new AcgItem();
         copyFields(item, req);
+        if (item.getLikesCount() == null) {
+            item.setLikesCount(0);
+        }
         acgItemMapper.insert(item);
         return item;
     }
@@ -64,7 +143,9 @@ public class AcgService {
         if (existing == null) {
             throw new IllegalArgumentException("记录不存在");
         }
+        Integer preservedLikes = existing.getLikesCount() != null ? existing.getLikesCount() : 0;
         copyFields(existing, req);
+        existing.setLikesCount(preservedLikes);
         acgItemMapper.updateById(existing);
         return existing;
     }
@@ -74,10 +155,26 @@ public class AcgService {
         acgItemMapper.deleteById(id);
     }
 
+    private String[] sanitizeGallery(String[] rawGallery) {
+        if (rawGallery == null || rawGallery.length == 0) {
+            return new String[0];
+        }
+        LinkedHashSet<String> deduped = new LinkedHashSet<>();
+        for (String url : rawGallery) {
+            if (url == null) continue;
+            String trimmed = url.trim();
+            if (!trimmed.isEmpty()) {
+                deduped.add(trimmed);
+            }
+        }
+        return deduped.toArray(new String[0]);
+    }
+
     private void copyFields(AcgItem target, AcgItem src) {
         target.setTitle(src.getTitle().trim());
         target.setCategory(src.getCategory() != null && !src.getCategory().isBlank() ? src.getCategory().trim().toUpperCase() : "ANIME");
         target.setCoverUrl(src.getCoverUrl() != null && !src.getCoverUrl().isBlank() ? src.getCoverUrl().trim() : null);
+        target.setGallery(sanitizeGallery(src.getGallery()));
         target.setStatus(src.getStatus() != null && !src.getStatus().isBlank() ? src.getStatus().trim().toUpperCase() : "COMPLETED");
         int rating = src.getRating() != null ? Math.max(1, Math.min(10, src.getRating())) : 8;
         target.setRating(rating);

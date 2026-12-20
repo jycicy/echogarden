@@ -129,6 +129,8 @@
 </template>
 
 <script setup>
+useHead({ title: '个人资料 | EchoGarden' })
+
 const router = useRouter()
 const { token, user, isAdmin, authFetch, fetchMe, openAuthModal } = useAuth()
 const toast = useToast()

@@ -190,7 +190,7 @@
                   rel="noopener noreferrer"
                   class="hover:text-txt dark:hover:text-txt-dark transition-colors"
                 >CC BY-NC-SA 4.0</a>
-                · Jiang · {{ formatDate(article.createdAt) }}
+                · {{ settings.authorName || 'Jycicy' }} · {{ formatDate(article.publishedAt || article.createdAt) }}
               </p>
             </div>
           </div>
@@ -330,8 +330,11 @@
     <!-- Quiet article footer -->
     <footer class="mt-16 border-t border-border/30 dark:border-border-dark/30">
       <div class="max-w-[720px] mx-auto px-6 py-8 flex items-center justify-between gap-4 text-[12px] text-txt-muted/80 dark:text-txt-dark-muted/80">
-        <span class="font-sans">EchoGarden</span>
-        <span>© {{ new Date().getFullYear() }}</span>
+        <NuxtLink to="/" class="inline-flex items-center gap-2 hover:text-txt dark:hover:text-txt-dark transition-colors">
+          <BrandMark :size="20" />
+          <span class="font-sans font-medium">EchoGarden</span>
+        </NuxtLink>
+        <span class="font-mono">© {{ new Date().getFullYear() }} {{ settings.authorName || 'Jycicy' }}</span>
       </div>
     </footer>
 
@@ -360,17 +363,17 @@
       </svg>
     </button>
 
-    <!-- AI Chat Panel (Sliding Drawer) -->
+    <!-- AI Chat Panel (Floating Glass Drawer below Navbar) -->
     <div
       v-if="showAiChat"
-      class="fixed top-14 right-0 bottom-0 w-full md:w-96 flex flex-col z-40 border-l border-border/80 dark:border-border-dark/80 bg-bg-elevated/95 dark:bg-bg-dark-elevated/95 backdrop-blur-md shadow-2xl transition-all duration-300"
+      class="fixed top-20 right-3 bottom-3 sm:right-4 sm:bottom-4 w-[calc(100%-1.5rem)] sm:w-96 flex flex-col z-40 rounded-3xl overflow-hidden border border-border/80 dark:border-border-dark/80 bg-bg-elevated/95 dark:bg-bg-dark-elevated/95 backdrop-blur-xl shadow-2xl transition-all duration-300"
     >
       <!-- Panel Header -->
       <div class="flex items-center justify-between px-4 py-3.5 border-b border-border/60 dark:border-border-dark/60">
         <div class="flex items-center gap-2">
           <span class="relative flex h-2 w-2">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2 w-2 bg-accent dark:bg-accent-dark"></span>
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#141413] dark:bg-[#F4F3EF] opacity-40"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-[#141413] dark:bg-[#F4F3EF]"></span>
           </span>
           <span class="text-sm font-semibold text-txt dark:text-txt-dark">AI 精读助手</span>
         </div>
@@ -401,7 +404,7 @@
       <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-4 chat-scrollbar" ref="aiMessagesRef">
         <!-- AI Welcome Message -->
         <div v-if="aiMessages.length === 0" class="text-center py-8">
-          <div class="w-11 h-11 rounded-2xl bg-accent/10 dark:bg-accent-dark/15 text-accent dark:text-accent-dark flex items-center justify-center mx-auto mb-4 animate-float border border-accent/15 dark:border-accent-dark/20">
+          <div class="w-11 h-11 rounded-2xl bg-black/[0.05] dark:bg-white/[0.07] text-txt dark:text-txt-dark flex items-center justify-center mx-auto mb-4 animate-float border border-black/[0.06] dark:border-white/[0.09]">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
             </svg>
@@ -526,8 +529,12 @@ const apiBase = config.public.apiBase
 
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
+const { settings, refreshSettings } = useSiteSettings()
 
 const article = ref(null)
+useHead(() => ({
+  title: article.value?.title ? `${article.value.title} | EchoGarden` : '文章阅读 | EchoGarden'
+}))
 const backChannelTo = computed(() =>
   article.value?.channel === 'algo' ? '/channel/algo' : '/channel/dev'
 )
@@ -863,14 +870,8 @@ async function loadArticle(slug) {
       return
     }
     if (res.ok) {
+      headings.value = []
       article.value = await res.json()
-      // NotionRenderer emits headings from the blocks it actually renders.
-      // Only derive headings from Markdown for the Markdown rendering path.
-      if (!article.value.contentJson) {
-        renderedContent.value = renderMarkdownToHtml(article.value.content || '')
-      } else {
-        headings.value = []
-      }
       return
     }
     article.value = null
@@ -907,6 +908,7 @@ function loadChatHistory(slug) {
 }
 
 onMounted(async () => {
+  refreshSettings()
   window.addEventListener('scroll', handleScroll, { passive: true })
   handleScroll()
   
@@ -1013,7 +1015,7 @@ textarea::-webkit-scrollbar-thumb {
   margin: 0.5rem 0;
 }
 .prose-markdown :deep(code) {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: SFMono-Regular, Menlo, Consolas, ui-monospace, "Liberation Mono", monospace;
   font-size: 0.85em;
   padding: 0.1em 0.3em;
   background: var(--accent-light);

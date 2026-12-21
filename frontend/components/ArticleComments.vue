@@ -377,10 +377,8 @@ async function submitComment(parentId: number | null) {
     if (isReply) {
       replyDraft.value = ''
       replyTo.value = null
-      toast.success('回复已发送')
     } else {
       draft.value = ''
-      toast.success('评论已发表')
     }
     await load(true)
   } catch (e: any) {
@@ -436,7 +434,6 @@ async function confirmDeleteComment() {
   deletePending.add(c.id)
   try {
     await authFetch(`/articles/${props.slug}/comments/${c.id}`, { method: 'DELETE' })
-    toast.success('评论已删除')
     await load(true)
   } catch (e: any) {
     toast.error(getErrorStatus(e) === 401

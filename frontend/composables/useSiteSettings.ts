@@ -24,22 +24,32 @@ const defaultSettings: SiteSettings = {
   alipayQrUrl: ''
 }
 
+let inflightSettingsPromise: Promise<SiteSettings> | null = null
+
 export function useSiteSettings() {
   const settings = useState<SiteSettings>('siteSettings', () => ({ ...defaultSettings }))
   const loaded = useState<boolean>('siteSettingsLoaded', () => false)
 
   const refreshSettings = async (force = false) => {
     if (loaded.value && !force) return settings.value
-    try {
-      const data = await $fetch<Partial<SiteSettings>>(useApiUrl('/site/settings'))
-      if (data) {
-        settings.value = { ...defaultSettings, ...data }
-        loaded.value = true
+    if (inflightSettingsPromise && !force) return inflightSettingsPromise
+
+    inflightSettingsPromise = (async () => {
+      try {
+        const data = await $fetch<Partial<SiteSettings>>(useApiUrl('/site/settings'))
+        if (data) {
+          settings.value = { ...defaultSettings, ...data }
+          loaded.value = true
+        }
+      } catch {
+        // Fall back silently to defaults if backend is unavailable
+      } finally {
+        inflightSettingsPromise = null
       }
-    } catch {
-      // Fall back silently to defaults if backend is unavailable
-    }
-    return settings.value
+      return settings.value
+    })()
+
+    return inflightSettingsPromise
   }
 
   return {

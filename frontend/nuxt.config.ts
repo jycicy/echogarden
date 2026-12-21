@@ -5,14 +5,14 @@ export default defineNuxtConfig({
   css: [
     '@fontsource-variable/inter',
     '@fontsource-variable/noto-sans-sc',
-    '~/assets/css/main.css',
-    'katex/dist/katex.min.css'
+    '~/assets/css/main.css'
   ],
   colorMode: {
     classSuffix: ''
   },
   app: {
     head: {
+      htmlAttrs: { lang: 'zh-CN' },
       title: 'EchoGarden',
       meta: [
         { charset: 'utf-8' },

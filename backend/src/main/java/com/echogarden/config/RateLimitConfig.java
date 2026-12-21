@@ -47,16 +47,30 @@ public class RateLimitConfig extends OncePerRequestFilter {
         // 管理员登录单独严格限流：每 IP 每分钟 5 次，挡在线爆破
         rules.add(new Rule("admin-login", "POST /api/admin/login", 5, m -> m.equals("POST"), p -> p.equals("/api/admin/login")));
         rules.add(new Rule("login", "POST /api/auth/login", 20, m -> m.equals("POST"), p -> p.equals("/api/auth/login")));
+        rules.add(new Rule("password", "修改密码", 10, m -> m.equals("PUT"), p -> p.equals("/api/auth/password") || p.equals("/api/admin/password")));
         rules.add(new Rule("comment", "发表评论", 12, m -> m.equals("POST"), p -> p.endsWith("/comments")));
         rules.add(new Rule("guestbook", "留言", 12, m -> m.equals("POST"), p -> p.equals("/api/guestbook")));
         rules.add(new Rule("like", "点赞", 90, m -> m.equals("POST"), p -> p.endsWith("/like")));
+    }
+
+    /** Strip matrix parameters (;foo=bar) and collapse repeated slashes so attackers cannot bypass rules. */
+    public static String normalizePath(String rawUri) {
+        if (rawUri == null || rawUri.isEmpty()) {
+            return "/";
+        }
+        String withoutMatrix = rawUri.replaceAll(";[^/]*", "");
+        String collapsed = withoutMatrix.replaceAll("/{2,}", "/");
+        if (collapsed.length() > 1 && collapsed.endsWith("/")) {
+            collapsed = collapsed.substring(0, collapsed.length() - 1);
+        }
+        return collapsed;
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
         String method = request.getMethod();
-        String path = request.getRequestURI();
+        String path = normalizePath(request.getRequestURI());
 
         Rule matched = null;
         for (Rule rule : rules) {

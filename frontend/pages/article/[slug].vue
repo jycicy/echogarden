@@ -531,9 +531,74 @@ const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
 const { settings, refreshSettings } = useSiteSettings()
 
+const nuxtApp = useNuxtApp()
+const articleSlug = computed(() => String(route.params.slug || ''))
 const article = ref(null)
+const notFound = ref(false)
+const loadError = ref(false)
+const headings = ref([])
+const activeHeading = ref('')
+const { token, isAuthenticated, authFetch, openAuthModal } = useAuth()
+const { scrollBehavior } = useReducedMotion()
+const allArticles = useState('articles-nav-cache', () => [])
+
+const { data: ssrArticleData } = await useAsyncData(
+  () => `article-detail-${articleSlug.value}`,
+  async () => {
+    const slug = articleSlug.value
+    if (!slug) return { status: 404, article: null }
+    try {
+      const headers = token.value ? { Authorization: `Bearer ${token.value}` } : {}
+      const data = await $fetch(useApiUrl(`/articles/${encodeURIComponent(slug)}`), { headers })
+      return { status: 200, article: data }
+    } catch (e) {
+      const status = getErrorStatus(e)
+      return { status: status === 404 ? 404 : 500, article: null }
+    }
+  },
+  {
+    watch: [articleSlug],
+    lazy: true,
+    default: () => nuxtApp.payload.data[`article-detail-${articleSlug.value}`] ?? null
+  }
+)
+
+watch(articleSlug, (slug) => {
+  if (!nuxtApp.payload.data[`article-detail-${slug}`]) {
+    article.value = null
+    notFound.value = false
+    loadError.value = false
+    headings.value = []
+  }
+})
+
+watch(
+  ssrArticleData,
+  (res) => {
+    if (!res) return
+    headings.value = []
+    if (res.status === 200 && res.article) {
+      article.value = res.article
+      notFound.value = false
+      loadError.value = false
+    } else if (res.status === 404) {
+      article.value = null
+      notFound.value = true
+      loadError.value = false
+    } else {
+      article.value = null
+      notFound.value = false
+      loadError.value = true
+    }
+  },
+  { immediate: true }
+)
+
 useHead(() => ({
-  title: article.value?.title ? `${article.value.title} | EchoGarden` : '文章阅读 | EchoGarden'
+  title: article.value?.title ? `${article.value.title} | EchoGarden` : '文章阅读 | EchoGarden',
+  meta: article.value?.summary
+    ? [{ name: 'description', content: article.value.summary }]
+    : []
 }))
 const backChannelTo = computed(() =>
   article.value?.channel === 'algo' ? '/channel/algo' : '/channel/dev'
@@ -541,11 +606,6 @@ const backChannelTo = computed(() =>
 const backChannelLabel = computed(() =>
   article.value?.channel === 'algo' ? '算法笔记' : '开发调优'
 )
-const notFound = ref(false)
-const loadError = ref(false)
-const { scrollBehavior } = useReducedMotion()
-const allArticles = ref([])
-const renderedContent = ref('')
 const parsedBlocks = computed(() => {
   if (!article.value || !article.value.contentJson) return []
   try {
@@ -555,36 +615,36 @@ const parsedBlocks = computed(() => {
     return []
   }
 })
-const headings = ref([])
-const activeHeading = ref('')
 const showBackTop = ref(false)
 const readingProgress = ref(0)
+let scrollRafId = null
 
 function handleScroll() {
-  if (!process.client) return
-  const scrollTop = window.scrollY || document.documentElement.scrollTop
-  const docHeight = document.documentElement.scrollHeight - window.innerHeight
-  if (docHeight > 0) {
-    readingProgress.value = Math.min(100, Math.max(0, (scrollTop / docHeight) * 100))
-  }
-  onScroll()
+  if (!import.meta.client || scrollRafId !== null) return
+  scrollRafId = window.requestAnimationFrame(() => {
+    scrollRafId = null
+    const scrollTop = window.scrollY || document.documentElement.scrollTop
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight
+    if (docHeight > 0) {
+      readingProgress.value = Math.min(100, Math.max(0, (scrollTop / docHeight) * 100))
+    }
+    onScroll()
+  })
 }
 
-const drawerOpen = useState('drawerOpen', () => {
-  if (process.client) {
-    const saved = localStorage.getItem('drawerOpen')
-    if (saved !== null) return saved === 'true'
-  }
-  return false
-})
+// Default false on SSR & initial hydration; restore persisted preference in onMounted.
+const drawerOpen = useState('drawerOpen', () => false)
 
 watch(drawerOpen, (val) => {
-  if (process.client) localStorage.setItem('drawerOpen', val)
+  if (import.meta.client) {
+    try {
+      localStorage.setItem('drawerOpen', String(val))
+    } catch {}
+  }
 })
 
 const showAiChat = ref(false)
 const { openSponsor } = useSponsorModal()
-const { token, isAuthenticated, authFetch, openAuthModal } = useAuth()
 const toast = useToast()
 const copiedLink = ref(false)
 const liking = ref(false)
@@ -857,13 +917,18 @@ function renderMarkdown(text) {
   return text ? sanitizeHtml(marked.parse(text)) : ''
 }
 
+let articleLoadSeq = 0
+let saveArticleChatTimer = null
+
 async function loadArticle(slug) {
   if (!slug) return
+  const seq = ++articleLoadSeq
   notFound.value = false
   loadError.value = false
   try {
     const headers = token.value ? { Authorization: `Bearer ${token.value}` } : {}
-    const res = await fetch(`${apiBase}/articles/${slug}`, { headers })
+    const res = await fetch(`${apiBase}/articles/${encodeURIComponent(slug)}`, { headers })
+    if (seq !== articleLoadSeq) return
     if (res.status === 404) {
       article.value = null
       notFound.value = true
@@ -878,6 +943,7 @@ async function loadArticle(slug) {
     headings.value = []
     loadError.value = true
   } catch (e) {
+    if (seq !== articleLoadSeq) return
     console.error('加载文章失败:', e)
     article.value = null
     headings.value = []
@@ -886,7 +952,7 @@ async function loadArticle(slug) {
 }
 
 function loadChatHistory(slug) {
-  if (!process.client) return
+  if (!import.meta.client) return
   const saved = localStorage.getItem(`echogarden_article_history_${slug}`)
   if (saved) {
     try {
@@ -909,41 +975,66 @@ function loadChatHistory(slug) {
 
 onMounted(async () => {
   refreshSettings()
+  try {
+    const savedDrawer = localStorage.getItem('drawerOpen')
+    if (savedDrawer !== null) drawerOpen.value = savedDrawer === 'true'
+  } catch {}
   window.addEventListener('scroll', handleScroll, { passive: true })
   handleScroll()
-  
-  loadChatHistory(route.params.slug)
-  
-  try {
-    const [_, listRes] = await Promise.all([
-      loadArticle(route.params.slug),
-      fetch(`${apiBase}/articles/nav`)
-    ])
-    if (listRes.ok) {
-      const data = await listRes.json()
-      allArticles.value = Array.isArray(data) ? data : (data.articles || [])
+
+  loadChatHistory(articleSlug.value)
+
+  // Fetch lightweight nav list only if not already cached in useState.
+  if (!allArticles.value.length) {
+    try {
+      const listRes = await fetch(`${apiBase}/articles/nav`)
+      if (listRes.ok) {
+        const data = await listRes.json()
+        allArticles.value = Array.isArray(data) ? data : (data.articles || [])
+      }
+    } catch (e) {
+      console.error('加载文章导航失败:', e)
     }
-  } catch (e) { console.error('加载失败:', e) }
+  }
 })
 
 watch(aiMessages, (newVal) => {
-  localStorage.setItem(`echogarden_article_history_${route.params.slug}`, JSON.stringify(newVal))
+  if (!import.meta.client) return
+  const targetSlug = articleSlug.value
+  if (saveArticleChatTimer) clearTimeout(saveArticleChatTimer)
+  saveArticleChatTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(`echogarden_article_history_${targetSlug}`, JSON.stringify(newVal.slice(-40)))
+    } catch {}
+  }, 350)
 }, { deep: true })
 
-watch(() => route.params.slug, async (newSlug) => {
+watch(() => route.params.slug, (newSlug) => {
+  stopAiTyping()
+  if (saveArticleChatTimer) {
+    clearTimeout(saveArticleChatTimer)
+    saveArticleChatTimer = null
+  }
   if (newSlug) {
-    if (process.client) {
+    if (import.meta.client) {
       window.scrollTo({ top: 0, behavior: scrollBehavior.value })
       readingProgress.value = 0
     }
-    loadChatHistory(newSlug)
-    await loadArticle(newSlug)
+    loadChatHistory(String(newSlug))
   }
 })
 
 onBeforeUnmount(() => {
-  if (process.client) {
+  if (import.meta.client) {
     window.removeEventListener('scroll', handleScroll)
+  }
+  if (scrollRafId !== null && import.meta.client) {
+    window.cancelAnimationFrame(scrollRafId)
+    scrollRafId = null
+  }
+  if (saveArticleChatTimer) {
+    clearTimeout(saveArticleChatTimer)
+    saveArticleChatTimer = null
   }
   if (activeAbortController) {
     activeAbortController.abort()

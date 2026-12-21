@@ -244,7 +244,7 @@ public class NotionSyncService {
     }
 
     private void evictArticleCaches() {
-        for (String name : List.of("articleList", "articleNav", "articleDetail", "articleTags")) {
+        for (String name : List.of("articleList", "articleNav", "articleDetail", "articleTags", "portalOverview")) {
             var cache = cacheManager.getCache(name);
             if (cache != null) {
                 cache.clear();

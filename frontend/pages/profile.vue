@@ -186,7 +186,6 @@ async function selectPresetAvatar(preset) {
     })
     user.value = updated
     form.avatarUrl = updated.avatarUrl || preset.url
-    toast.success(`已更换为「${preset.label}」头像`)
   } catch (err) {
     toast.error(err?.data?.error || '更换头像失败')
   } finally {
@@ -205,7 +204,6 @@ async function uploadAvatar(e) {
     const updated = await authFetch('/auth/avatar', { method: 'POST', body: fd })
     user.value = updated
     form.avatarUrl = updated.avatarUrl
-    toast.success('自定义头像已上传')
   } catch (err) {
     toast.error(err?.data?.error || '头像上传失败')
   } finally {

@@ -58,13 +58,12 @@
 
         <div class="md:col-span-2">
           <label class="block text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted mb-1">所属频道 *</label>
-          <select
+          <AdminSelect
             v-model="form.channel"
-            class="w-full px-3 py-2 rounded-xl text-xs bg-bg/70 dark:bg-bg-dark/60 border border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark outline-none focus:border-accent dark:focus:border-accent-dark"
-          >
-            <option value="dev">开发调优</option>
-            <option value="algo">算法笔记</option>
-          </select>
+            :options="channelOptions"
+            variant="field"
+            aria-label="所属频道"
+          />
         </div>
 
         <div class="md:col-span-3">
@@ -255,6 +254,11 @@ const uploadingImg = ref(false)
 const uploadingCover = ref(false)
 let scrollRaf = null
 
+const channelOptions = [
+  { label: '开发调优', value: 'dev' },
+  { label: '算法笔记', value: 'algo' }
+]
+
 const form = reactive({
   title: '',
   channel: 'dev',
@@ -275,6 +279,35 @@ const wordCount = computed(() => {
 
 const readingMinutes = computed(() => Math.max(1, Math.ceil(wordCount.value / 350)))
 
+async function loadEditorArticle() {
+  if (isNew.value) {
+    form.title = ''
+    form.channel = 'dev'
+    form.slug = ''
+    form.summary = ''
+    form.content = ''
+    form.coverImage = ''
+    form.isPublished = false
+    form.isPinned = false
+    tagsInput.value = ''
+    return
+  }
+  try {
+    const data = await adminFetch(`/admin/articles/${route.params.id}`)
+    form.title = data.title || ''
+    form.channel = data.channel === 'algo' ? 'algo' : 'dev'
+    form.slug = data.slug || ''
+    form.summary = data.summary || ''
+    form.content = data.content || ''
+    form.coverImage = data.coverImage || ''
+    form.isPublished = Boolean(data.isPublished)
+    form.isPinned = Boolean(data.isPinned)
+    tagsInput.value = Array.isArray(data.tags) ? data.tags.join(', ') : ''
+  } catch (e) {
+    toast.error('加载文章失败')
+  }
+}
+
 onMounted(async () => {
   if (import.meta.client) {
     window.addEventListener('click', handleGlobalClick)
@@ -282,23 +315,12 @@ onMounted(async () => {
   }
   const ok = await ensureAuth()
   if (!ok) return
+  await loadEditorArticle()
+})
 
-  if (!isNew.value) {
-    try {
-      const data = await adminFetch(`/admin/articles/${route.params.id}`)
-      form.title = data.title || ''
-      form.channel = data.channel === 'algo' ? 'algo' : 'dev'
-      form.slug = data.slug || ''
-      form.summary = data.summary || ''
-      form.content = data.content || ''
-      form.coverImage = data.coverImage || ''
-      form.isPublished = Boolean(data.isPublished)
-      form.isPinned = Boolean(data.isPinned)
-      tagsInput.value = Array.isArray(data.tags) ? data.tags.join(', ') : ''
-    } catch (e) {
-      toast.error('加载文章失败')
-    }
-  }
+watch(() => route.params.id, async () => {
+  if (!import.meta.client) return
+  await loadEditorArticle()
 })
 
 onBeforeUnmount(() => {
@@ -432,7 +454,6 @@ async function uploadImageFile(file) {
     fd.append('file', file)
     const asset = await adminFetch('/admin/media/upload', { method: 'POST', body: fd })
     insertAtCursor(`\n![${file.name || 'image'}](${asset.url})\n`)
-    toast.success('图片已上传并插入正文')
   } catch (e) {
     toast.error(e?.data?.error || '图片上传失败')
   } finally {
@@ -449,7 +470,6 @@ async function uploadCoverImage(e) {
     fd.append('file', file)
     const asset = await adminFetch('/admin/media/upload', { method: 'POST', body: fd })
     form.coverImage = asset.url
-    toast.success('封面图已上传')
   } catch (err) {
     toast.error(err?.data?.error || '封面上传失败')
   } finally {

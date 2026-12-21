@@ -1,8 +1,12 @@
 package com.echogarden.service;
 
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.echogarden.entity.AcgItem;
 import com.echogarden.mapper.AcgItemMapper;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,6 +28,11 @@ class AcgServiceTest {
     private AcgItemMapper acgItemMapper;
 
     private AcgService acgService;
+
+    @BeforeAll
+    static void initTableInfo() {
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), AcgItem.class);
+    }
 
     @BeforeEach
     void setUp() {
@@ -82,16 +91,14 @@ class AcgServiceTest {
     }
 
     @Test
-    void incrementLikeUpdatesCountAndPersists() {
-        AcgItem existing = makeItem(5L, "ANIME", 9);
-        existing.setLikesCount(3);
-        when(acgItemMapper.selectById(5L)).thenReturn(existing);
+    void incrementLikeUsesAtomicSqlIncrement() {
+        when(acgItemMapper.incrementLikesAndGet(5L)).thenReturn(4);
 
         int updated = acgService.incrementLike(5L);
 
         assertEquals(4, updated);
-        assertEquals(4, existing.getLikesCount());
-        verify(acgItemMapper).updateById(existing);
+        verify(acgItemMapper).incrementLikesAndGet(5L);
+        verify(acgItemMapper, never()).updateById(any(AcgItem.class));
     }
 
     private AcgItem makeItem(Long id, String category, int rating) {

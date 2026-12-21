@@ -60,7 +60,14 @@ public class AdminStudioService {
     }
 
     public Map<String, Object> getOverview() {
-        List<Article> allArticles = articleMapper.selectList(
+        Map<String, Object> agg = articleMapper.selectAdminArticleAggregates();
+        long totalArticles = extractLong(agg, "total_count");
+        long publishedArticles = extractLong(agg, "published_count");
+        long totalViews = extractLong(agg, "total_views");
+        long totalArticleLikes = extractLong(agg, "total_likes");
+        long draftArticles = Math.max(0L, totalArticles - publishedArticles);
+
+        List<Article> topRows = articleMapper.selectList(
                 new LambdaQueryWrapper<Article>()
                         .select(
                                 Article::getId,
@@ -84,22 +91,10 @@ public class AdminStudioService {
                         )
                         .orderByDesc(Article::getViewCount)
                         .orderByDesc(Article::getUpdatedAt)
+                        .last("LIMIT 5")
         );
 
-        long publishedArticles = 0;
-        long totalViews = 0;
-        long totalArticleLikes = 0;
-        for (Article a : allArticles) {
-            if (Boolean.TRUE.equals(a.getIsPublished())) {
-                publishedArticles++;
-            }
-            totalViews += a.getViewCount() != null ? a.getViewCount() : 0L;
-            totalArticleLikes += a.getLikesCount() != null ? a.getLikesCount() : 0L;
-        }
-        long draftArticles = allArticles.size() - publishedArticles;
-
-        List<ArticleSummaryDTO> topArticles = allArticles.stream()
-                .limit(5)
+        List<ArticleSummaryDTO> topArticles = topRows.stream()
                 .map(ArticleSummaryDTO::from)
                 .toList();
         articleService.attachCommentCounts(topArticles);
@@ -125,7 +120,7 @@ public class AdminStudioService {
                 .toList();
 
         Map<String, Object> kpis = new LinkedHashMap<>();
-        kpis.put("totalArticles", allArticles.size());
+        kpis.put("totalArticles", totalArticles);
         kpis.put("publishedArticles", publishedArticles);
         kpis.put("draftArticles", draftArticles);
         kpis.put("totalViews", totalViews);
@@ -296,46 +291,37 @@ public class AdminStudioService {
     }
 
     private Map<Long, Integer> countCommentsByUser(List<Long> userIds) {
-        Map<Long, Integer> counts = new HashMap<>();
-        if (userIds.isEmpty()) return counts;
-        List<ArticleComment> rows = articleCommentMapper.selectList(
-                new LambdaQueryWrapper<ArticleComment>()
-                        .select(ArticleComment::getUserId)
-                        .in(ArticleComment::getUserId, userIds)
-                        .and(w -> w.isNull(ArticleComment::getStatus).or().ne(ArticleComment::getStatus, "HIDDEN"))
-        );
-        for (ArticleComment row : rows) {
-            if (row.getUserId() != null) counts.merge(row.getUserId(), 1, Integer::sum);
-        }
-        return counts;
+        if (userIds.isEmpty()) return new HashMap<>();
+        return toUserCountMap(articleCommentMapper.countByUserIds(userIds));
     }
 
     private Map<Long, Integer> countGuestbookByUser(List<Long> userIds) {
+        if (userIds.isEmpty()) return new HashMap<>();
+        return toUserCountMap(guestbookMessageMapper.countByUserIds(userIds));
+    }
+
+    private Map<Long, Integer> countLikesByUser(List<Long> userIds) {
+        if (userIds.isEmpty()) return new HashMap<>();
+        return toUserCountMap(contentLikeMapper.countByUserIds(userIds));
+    }
+
+    private Map<Long, Integer> toUserCountMap(List<Map<String, Object>> rows) {
         Map<Long, Integer> counts = new HashMap<>();
-        if (userIds.isEmpty()) return counts;
-        List<GuestbookMessage> rows = guestbookMessageMapper.selectList(
-                new LambdaQueryWrapper<GuestbookMessage>()
-                        .select(GuestbookMessage::getUserId)
-                        .in(GuestbookMessage::getUserId, userIds)
-        );
-        for (GuestbookMessage row : rows) {
-            if (row.getUserId() != null) counts.merge(row.getUserId(), 1, Integer::sum);
+        if (rows == null) return counts;
+        for (Map<String, Object> row : rows) {
+            Object uidObj = row.get("user_id") != null ? row.get("user_id") : row.get("USER_ID");
+            Object cntObj = row.get("cnt") != null ? row.get("cnt") : row.get("CNT");
+            if (uidObj instanceof Number uid && cntObj instanceof Number cnt) {
+                counts.put(uid.longValue(), cnt.intValue());
+            }
         }
         return counts;
     }
 
-    private Map<Long, Integer> countLikesByUser(List<Long> userIds) {
-        Map<Long, Integer> counts = new HashMap<>();
-        if (userIds.isEmpty()) return counts;
-        List<ContentLike> rows = contentLikeMapper.selectList(
-                new LambdaQueryWrapper<ContentLike>()
-                        .select(ContentLike::getUserId)
-                        .in(ContentLike::getUserId, userIds)
-        );
-        for (ContentLike row : rows) {
-            if (row.getUserId() != null) counts.merge(row.getUserId(), 1, Integer::sum);
-        }
-        return counts;
+    private long extractLong(Map<String, Object> row, String key) {
+        if (row == null) return 0L;
+        Object val = row.get(key) != null ? row.get(key) : row.get(key.toUpperCase(Locale.ROOT));
+        return val instanceof Number n ? n.longValue() : 0L;
     }
 
     private long countOrZero(Long val) {

@@ -24,6 +24,8 @@ function isHttpsRequest(): boolean {
   return headers['x-forwarded-proto']?.split(',')[0]?.trim() === 'https'
 }
 
+let inflightMePromise: Promise<BlogUserProfile | null> | null = null
+
 export function useAuth() {
   const token = useCookie<string | null>('echogarden_token', {
     maxAge: 60 * 60 * 24 * 7,
@@ -80,30 +82,42 @@ export function useAuth() {
     }
   }
 
-  async function fetchMe(): Promise<BlogUserProfile | null> {
+  const authLoaded = useState<boolean>('authMeLoaded', () => false)
+
+  async function fetchMe(force = false): Promise<BlogUserProfile | null> {
     if (!token.value) {
       user.value = null
+      authLoaded.value = true
       return null
     }
-    const requestedToken = token.value
-    try {
-      const profile = await authFetch<BlogUserProfile>('/auth/me', { openAuthOn401: false })
-      // Ignore a stale response if the account changed while in flight.
-      if (token.value === requestedToken) {
-        user.value = profile
-      }
-      return profile
-    } catch (error: any) {
-      const status = getErrorStatus(error)
-      if (status === 401 || status === 403) {
-        // Token is invalid/expired or the account is disabled: log out.
-        clearSession()
-        return null
-      }
-      // Network error / 5xx: keep the token and whatever profile we have
-      // so a transient failure does not log the user out.
+    if (!force && authLoaded.value && user.value) {
       return user.value
     }
+    if (!force && inflightMePromise) {
+      return inflightMePromise
+    }
+    const requestedToken = token.value
+    inflightMePromise = (async () => {
+      try {
+        const profile = await authFetch<BlogUserProfile>('/auth/me', { openAuthOn401: false })
+        if (token.value === requestedToken) {
+          user.value = profile
+          authLoaded.value = true
+        }
+        return profile
+      } catch (error: any) {
+        const status = getErrorStatus(error)
+        if (status === 401 || status === 403) {
+          clearSession()
+          authLoaded.value = true
+          return null
+        }
+        return user.value
+      } finally {
+        inflightMePromise = null
+      }
+    })()
+    return inflightMePromise
   }
 
   async function login(username: string, password: string) {

@@ -742,10 +742,18 @@ function drawFrame(now) {
   }
 }
 
+let lastIdleDrawAt = 0
+
 function tick(now) {
   rafId = null
   if (!isVisible || document.hidden) return
-  drawFrame(now)
+  const swActive = !prefersReducedMotion.value && (now - shockwaveStart) >= 0 && (now - shockwaveStart) < SHOCKWAVE_DURATION
+  const highFreq = isMorphing || swActive || pointerTarget.active
+  // Throttle passive idle shimmer to ~20fps while keeping full 60fps during morph/pointer interaction.
+  if (highFreq || now - lastIdleDrawAt >= 48) {
+    lastIdleDrawAt = now
+    drawFrame(now)
+  }
   if (!prefersReducedMotion.value) {
     rafId = requestAnimationFrame(tick)
   }

@@ -1,10 +1,8 @@
-version: '3.8'
-
 # 所有配置（数据库密码、JWT、管理员密码、Notion、R2 密钥等）集中在同目录 .env 文件里，
 # 复制 .env.example 为 .env 后填写即可。 .env 已被 .gitignore 忽略，绝不要提交到仓库。
 
 services:
-  # 1. 数据库容器（服务器端拉取官方自带向量扩展镜像）
+  # 1. 数据库容器（仅对内部 Docker 网络开放，不暴露公网 5432）
   postgres:
     image: pgvector/pgvector:pg16
     container_name: echogarden-db
@@ -14,10 +12,14 @@ services:
       POSTGRES_DB: echogarden
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${DB_PASSWORD:?请在 .env 中设置 DB_PASSWORD}
-    ports:
-      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d echogarden"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
     deploy:
       resources:
         limits:
@@ -34,11 +36,21 @@ services:
       # 容器内数据库地址固定指向 postgres 服务；密码与 .env 的 DB_PASSWORD 一致
       DB_URL: jdbc:postgresql://postgres:5432/echogarden
       DB_USERNAME: postgres
+      # 允许信任容器内网反向代理转发的 X-Forwarded-For / X-Real-IP
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
     volumes:
       # 本地图片回退兜底：未配置 R2 密钥时图片存这里，挂卷避免容器重建丢失
+      # 注意：容器以非 root 用户 app(UID 100) 运行，宿主机需确保目录可写（如 chown -R 100:101 ./static-images）
       - ./static-images:/app/static/images
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/site/settings >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
     deploy:
       resources:
         limits:
@@ -49,8 +61,21 @@ services:
   frontend:
     image: echogarden-frontend:latest
     container_name: echogarden-web
+    environment:
+      NODE_ENV: production
+      # SSR 期间直连容器内网后端，避免绕行公网或回退 localhost
+      INTERNAL_API_URL: http://backend:8080/api
     expose:
       - "3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     deploy:
       resources:
         limits:
@@ -67,8 +92,10 @@ services:
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
-      - frontend
-      - backend
+      frontend:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
     deploy:
       resources:
         limits:

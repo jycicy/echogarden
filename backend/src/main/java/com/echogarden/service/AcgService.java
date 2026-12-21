@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.echogarden.entity.AcgItem;
 import com.echogarden.mapper.AcgItemMapper;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -17,36 +19,57 @@ public class AcgService {
         this.acgItemMapper = acgItemMapper;
     }
 
+    @Cacheable(
+            value = "acgList",
+            key = "(#category != null ? #category.trim().toUpperCase() : 'ALL') + '|' + (#status != null ? #status.trim().toUpperCase() : 'ALL')"
+    )
     public Map<String, Object> list(String category, String status) {
         LambdaQueryWrapper<AcgItem> wrapper = new LambdaQueryWrapper<AcgItem>()
                 .orderByDesc(AcgItem::getIsFeatured)
                 .orderByDesc(AcgItem::getRating)
                 .orderByDesc(AcgItem::getCreatedAt);
 
-        if (category != null && !category.isBlank() && !"ALL".equalsIgnoreCase(category)) {
-            wrapper.eq(AcgItem::getCategory, category.trim().toUpperCase());
+        String normCat = (category != null && !category.isBlank() && !"ALL".equalsIgnoreCase(category))
+                ? category.trim().toUpperCase() : null;
+        String normStatus = (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status))
+                ? status.trim().toUpperCase() : null;
+
+        if (normCat != null) {
+            wrapper.eq(AcgItem::getCategory, normCat);
         }
-        if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
-            wrapper.eq(AcgItem::getStatus, status.trim().toUpperCase());
+        if (normStatus != null) {
+            wrapper.eq(AcgItem::getStatus, normStatus);
         }
 
         List<AcgItem> items = acgItemMapper.selectList(wrapper);
-        Long total = acgItemMapper.selectCount(null);
-        Long watchingCount = acgItemMapper.selectCount(
-                new LambdaQueryWrapper<AcgItem>().eq(AcgItem::getStatus, "WATCHING")
-        );
-        Long completedCount = acgItemMapper.selectCount(
-                new LambdaQueryWrapper<AcgItem>().eq(AcgItem::getStatus, "COMPLETED")
-        );
+        long total;
+        long watchingCount = 0;
+        long completedCount = 0;
+        if (normCat == null && normStatus == null) {
+            // Avoid 3 extra COUNT(*) roundtrips when fetching the full list.
+            total = items.size();
+            for (AcgItem it : items) {
+                if ("WATCHING".equalsIgnoreCase(it.getStatus())) watchingCount++;
+                else if ("COMPLETED".equalsIgnoreCase(it.getStatus())) completedCount++;
+            }
+        } else {
+            Long t = acgItemMapper.selectCount(null);
+            Long w = acgItemMapper.selectCount(new LambdaQueryWrapper<AcgItem>().eq(AcgItem::getStatus, "WATCHING"));
+            Long c = acgItemMapper.selectCount(new LambdaQueryWrapper<AcgItem>().eq(AcgItem::getStatus, "COMPLETED"));
+            total = t != null ? t : 0;
+            watchingCount = w != null ? w : 0;
+            completedCount = c != null ? c : 0;
+        }
 
         Map<String, Object> resp = new HashMap<>();
         resp.put("items", items);
-        resp.put("total", total != null ? total : 0);
-        resp.put("watchingCount", watchingCount != null ? watchingCount : 0);
-        resp.put("completedCount", completedCount != null ? completedCount : 0);
+        resp.put("total", total);
+        resp.put("watchingCount", watchingCount);
+        resp.put("completedCount", completedCount);
         return resp;
     }
 
+    @Cacheable(value = "acgDetail", key = "#id", unless = "#result == null")
     public Map<String, Object> getDetail(Long id) {
         AcgItem item = acgItemMapper.selectById(id);
         if (item == null) {
@@ -59,8 +82,20 @@ public class AcgService {
             item.setLikesCount(0);
         }
 
+        // Select only lightweight columns for prev/next/related navigation (skip comment TEXT & gallery arrays).
         List<AcgItem> ordered = acgItemMapper.selectList(
                 new LambdaQueryWrapper<AcgItem>()
+                        .select(
+                                AcgItem::getId,
+                                AcgItem::getTitle,
+                                AcgItem::getCategory,
+                                AcgItem::getCoverUrl,
+                                AcgItem::getStatus,
+                                AcgItem::getRating,
+                                AcgItem::getIsFeatured,
+                                AcgItem::getLikesCount,
+                                AcgItem::getCreatedAt
+                        )
                         .orderByDesc(AcgItem::getIsFeatured)
                         .orderByDesc(AcgItem::getRating)
                         .orderByDesc(AcgItem::getCreatedAt)
@@ -86,7 +121,6 @@ public class AcgService {
         }
 
         List<AcgItem> related = new ArrayList<>();
-        // Prioritize same category first
         for (AcgItem candidate : ordered) {
             if (Objects.equals(candidate.getId(), id)) continue;
             if (Objects.equals(candidate.getCategory(), item.getCategory())) {
@@ -111,21 +145,26 @@ public class AcgService {
         return resp;
     }
 
-    @CacheEvict(value = "portalOverview", allEntries = true)
+    @Caching(evict = {
+            @CacheEvict(value = "portalOverview", allEntries = true),
+            @CacheEvict(value = "acgList", allEntries = true),
+            @CacheEvict(value = "acgDetail", key = "#id")
+    })
     public int incrementLike(Long id) {
-        AcgItem existing = acgItemMapper.selectById(id);
-        if (existing == null) {
+        Integer nextLikes = acgItemMapper.incrementLikesAndGet(id);
+        if (nextLikes == null) {
             throw new IllegalArgumentException("记录不存在");
         }
-        int nextLikes = (existing.getLikesCount() != null ? existing.getLikesCount() : 0) + 1;
-        existing.setLikesCount(nextLikes);
-        acgItemMapper.updateById(existing);
         return nextLikes;
     }
 
-    @CacheEvict(value = "portalOverview", allEntries = true)
+    @Caching(evict = {
+            @CacheEvict(value = "portalOverview", allEntries = true),
+            @CacheEvict(value = "acgList", allEntries = true),
+            @CacheEvict(value = "acgDetail", allEntries = true)
+    })
     public AcgItem create(AcgItem req) {
-        if (req.getTitle() == null || req.getTitle().isBlank()) {
+        if (req == null || req.getTitle() == null || req.getTitle().isBlank()) {
             throw new IllegalArgumentException("作品名称不能为空");
         }
         AcgItem item = new AcgItem();
@@ -137,8 +176,15 @@ public class AcgService {
         return item;
     }
 
-    @CacheEvict(value = "portalOverview", allEntries = true)
+    @Caching(evict = {
+            @CacheEvict(value = "portalOverview", allEntries = true),
+            @CacheEvict(value = "acgList", allEntries = true),
+            @CacheEvict(value = "acgDetail", allEntries = true)
+    })
     public AcgItem update(Long id, AcgItem req) {
+        if (req == null || req.getTitle() == null || req.getTitle().isBlank()) {
+            throw new IllegalArgumentException("作品名称不能为空");
+        }
         AcgItem existing = acgItemMapper.selectById(id);
         if (existing == null) {
             throw new IllegalArgumentException("记录不存在");
@@ -150,7 +196,11 @@ public class AcgService {
         return existing;
     }
 
-    @CacheEvict(value = "portalOverview", allEntries = true)
+    @Caching(evict = {
+            @CacheEvict(value = "portalOverview", allEntries = true),
+            @CacheEvict(value = "acgList", allEntries = true),
+            @CacheEvict(value = "acgDetail", allEntries = true)
+    })
     public void delete(Long id) {
         acgItemMapper.deleteById(id);
     }

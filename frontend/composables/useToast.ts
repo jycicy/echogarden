@@ -16,13 +16,13 @@ interface TimerState {
 }
 
 const DEFAULT_DURATIONS: Record<ToastType, number> = {
-  success: 3200,
-  error: 4500,
-  warning: 3800,
-  info: 3200
+  success: 2400,
+  error: 4200,
+  warning: 3600,
+  info: 2600
 }
 
-const MAX_VISIBLE = 4
+const MAX_VISIBLE = 3
 
 let nextToastId = 1
 const timers = new Map<number, TimerState>()

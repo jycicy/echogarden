@@ -147,7 +147,6 @@ async function uploadQr(e, key) {
     fd.append('file', file)
     const asset = await adminFetch('/admin/media/upload', { method: 'POST', body: fd })
     form[key] = asset.url
-    toast.success('收款码已上传，请点击「保存设置」生效')
   } catch (err) {
     toast.error(err?.data?.error || '收款码上传失败')
   } finally {

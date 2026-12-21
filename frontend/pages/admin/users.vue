@@ -42,27 +42,21 @@
     <!-- Filter & Search -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
       <div class="flex flex-wrap items-center gap-2.5">
-        <select
+        <AdminSelect
           v-model="roleFilter"
-          @change="loadUsers()"
-          class="px-3.5 py-2 rounded-full border border-border/80 dark:border-border-dark/80 bg-bg-elevated/85 dark:bg-bg-dark-elevated/85 text-xs font-medium text-txt dark:text-txt-dark outline-none cursor-pointer"
+          :options="roleOptions"
+          variant="pill"
           aria-label="按角色筛选"
-        >
-          <option value="ALL">全部角色</option>
-          <option value="ADMIN">管理员</option>
-          <option value="USER">普通用户</option>
-        </select>
-
-        <select
-          v-model="statusFilter"
           @change="loadUsers()"
-          class="px-3.5 py-2 rounded-full border border-border/80 dark:border-border-dark/80 bg-bg-elevated/85 dark:bg-bg-dark-elevated/85 text-xs font-medium text-txt dark:text-txt-dark outline-none cursor-pointer"
+        />
+
+        <AdminSelect
+          v-model="statusFilter"
+          :options="userStatusOptions"
+          variant="pill"
           aria-label="按状态筛选"
-        >
-          <option value="ALL">全部状态</option>
-          <option value="ACTIVE">正常</option>
-          <option value="DISABLED">已停用</option>
-        </select>
+          @change="loadUsers()"
+        />
       </div>
 
       <div class="google-search-pill px-4 py-1.5 flex items-center gap-2 md:w-72">
@@ -189,24 +183,26 @@
     </div>
 
     <!-- Delete Confirmation Modal -->
-    <Transition name="modal-fade">
-      <div v-if="pendingDelete" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" @click.self="pendingDelete = null">
-        <div class="w-full max-w-sm p-6 rounded-3xl bg-bg-elevated dark:bg-bg-dark-elevated border border-border/80 dark:border-border-dark/80 shadow-2xl text-center">
-          <h3 class="font-sans text-lg font-bold text-txt dark:text-txt-dark mb-2">确认删除用户？</h3>
-          <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mb-6 leading-relaxed">
-            将永久删除账号「{{ pendingDelete.displayName || pendingDelete.username }} (@{{ pendingDelete.username }})」及其文章评论记录，无法恢复。
-          </p>
-          <div class="flex gap-3">
-            <button type="button" @click="pendingDelete = null" class="flex-1 py-2 rounded-xl border border-border dark:border-border-dark text-xs font-semibold cursor-pointer">
-              取消
-            </button>
-            <button type="button" @click="confirmDelete" class="flex-1 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-semibold cursor-pointer">
-              确认删除
-            </button>
+    <Teleport to="body">
+      <Transition name="modal-fade">
+        <div v-if="pendingDelete" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[80] flex items-center justify-center p-4" @click.self="pendingDelete = null">
+          <div class="w-full max-w-sm p-6 rounded-3xl bg-bg-elevated dark:bg-bg-dark-elevated border border-border/80 dark:border-border-dark/80 shadow-2xl text-center">
+            <h3 class="font-sans text-lg font-bold text-txt dark:text-txt-dark mb-2">确认删除用户？</h3>
+            <p class="text-xs text-txt-secondary dark:text-txt-dark-secondary mb-6 leading-relaxed">
+              将永久删除账号「{{ pendingDelete.displayName || pendingDelete.username }} (@{{ pendingDelete.username }})」及其文章评论记录，无法恢复。
+            </p>
+            <div class="flex gap-3">
+              <button type="button" @click="pendingDelete = null" class="flex-1 py-2 rounded-xl border border-border dark:border-border-dark text-xs font-semibold cursor-pointer">
+                取消
+              </button>
+              <button type="button" @click="confirmDelete" class="flex-1 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-semibold cursor-pointer">
+                确认删除
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    </Transition>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
@@ -223,6 +219,18 @@ const queryText = ref('')
 const pendingDelete = ref(null)
 const summary = reactive({ totalUsers: 0, activeUsers: 0, disabledUsers: 0, adminCount: 0 })
 let searchTimer = null
+
+const roleOptions = [
+  { label: '全部角色', value: 'ALL' },
+  { label: '管理员', value: 'ADMIN' },
+  { label: '普通用户', value: 'USER' }
+]
+
+const userStatusOptions = [
+  { label: '全部状态', value: 'ALL' },
+  { label: '正常', value: 'ACTIVE' },
+  { label: '已停用', value: 'DISABLED' }
+]
 
 watch(queryText, () => {
   if (searchTimer) clearTimeout(searchTimer)
@@ -271,7 +279,6 @@ async function toggleStatus(u) {
       method: 'PATCH',
       body: { status: nextStatus }
     })
-    toast.success(`已将 @${u.username} 状态更新为「${nextStatus === 'ACTIVE' ? '正常' : '已停用'}」`)
     await loadUsers()
   } catch (e) {
     toast.error(e?.data?.error || '更新状态失败')
@@ -285,7 +292,6 @@ async function toggleRole(u) {
       method: 'PATCH',
       body: { role: nextRole }
     })
-    toast.success(`已将 @${u.username} 角色调整为「${nextRole === 'ADMIN' ? '管理员' : '普通用户'}」`)
     await loadUsers()
   } catch (e) {
     toast.error(e?.data?.error || '更新角色失败')
@@ -298,7 +304,6 @@ async function confirmDelete() {
   pendingDelete.value = null
   try {
     await adminFetch(`/admin/users/${target.id}`, { method: 'DELETE' })
-    toast.success(`已删除用户 @${target.username}`)
     await loadUsers()
   } catch (e) {
     toast.error(e?.data?.error || '删除用户失败')

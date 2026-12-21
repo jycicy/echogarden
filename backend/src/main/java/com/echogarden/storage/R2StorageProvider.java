@@ -1,9 +1,11 @@
 package com.echogarden.storage;
 
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 import software.amazon.awssdk.regions.Region;
@@ -14,6 +16,7 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.net.URI;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Set;
@@ -26,7 +29,7 @@ import java.util.UUID;
 public class R2StorageProvider implements MediaStorageProvider {
 
     private static final Logger log = LoggerFactory.getLogger(R2StorageProvider.class);
-    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("png", "jpg", "jpeg", "gif", "webp", "svg", "avif");
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("png", "jpg", "jpeg", "gif", "webp");
     public static final String DEFAULT_PUBLIC_BASE_URL = "https://img.jycicy.dpdns.org/";
 
     private final S3Client s3Client;
@@ -45,6 +48,10 @@ public class R2StorageProvider implements MediaStorageProvider {
                 .credentialsProvider(StaticCredentialsProvider.create(
                         AwsBasicCredentials.create(accessKeyId, secretAccessKey)))
                 .httpClient(UrlConnectionHttpClient.create())
+                .overrideConfiguration(ClientOverrideConfiguration.builder()
+                        .apiCallTimeout(Duration.ofSeconds(30))
+                        .apiCallAttemptTimeout(Duration.ofSeconds(15))
+                        .build())
                 .serviceConfiguration(S3Configuration.builder()
                         .pathStyleAccessEnabled(true)
                         .chunkedEncodingEnabled(false)
@@ -53,14 +60,23 @@ public class R2StorageProvider implements MediaStorageProvider {
         log.info("R2 storage enabled: bucket={}, publicBaseUrl={}", bucket, this.publicBaseUrl);
     }
 
+    @PreDestroy
+    public void close() {
+        try {
+            s3Client.close();
+        } catch (Exception e) {
+            log.debug("Failed to close S3Client: {}", e.getMessage());
+        }
+    }
+
     @Override
     public StoredObject store(String originalFilename, String contentType, byte[] data) {
         String ext = extractExtension(originalFilename, contentType);
         String datePrefix = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
         String fileKey = datePrefix + "_" + shortHash(data) + "_"
                 + UUID.randomUUID().toString().substring(0, 8) + "." + ext;
-        String resolvedContentType = (contentType != null && !contentType.isBlank())
-                ? contentType : contentTypeFor(ext);
+        // Derive Content-Type solely from the validated extension rather than trusting client headers.
+        String resolvedContentType = contentTypeFor(ext);
         try {
             s3Client.putObject(PutObjectRequest.builder()
                             .bucket(bucket)
@@ -110,7 +126,6 @@ public class R2StorageProvider implements MediaStorageProvider {
     private String contentTypeFor(String ext) {
         return switch (ext) {
             case "jpg", "jpeg" -> "image/jpeg";
-            case "svg" -> "image/svg+xml";
             default -> "image/" + ext;
         };
     }
@@ -128,8 +143,6 @@ public class R2StorageProvider implements MediaStorageProvider {
             if (lower.contains("jpeg") || lower.contains("jpg")) return "jpg";
             if (lower.contains("gif")) return "gif";
             if (lower.contains("webp")) return "webp";
-            if (lower.contains("svg")) return "svg";
-            if (lower.contains("avif")) return "avif";
         }
         return "png";
     }

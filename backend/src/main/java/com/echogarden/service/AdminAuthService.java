@@ -124,13 +124,11 @@ public class AdminAuthService {
         }
         validateEmailFormat(email);
 
-        // 先查唯一性再消费验证码：用户名/邮箱重复时不白烧掉用户答对的题，
-        // 改完字段可直接用同一道题重试。并发下最终仍靠数据库唯一索引兜底。
+        // 先校验并消费验证码，防止利用注册接口枚举已注册用户名/邮箱。
+        captchaService.verifyAndConsume(CaptchaService.PURPOSE_REGISTER, req.getCaptchaId(), req.getCaptchaAnswer());
+
         assertUsernameAvailable(username, null);
         assertEmailAvailable(email, null);
-
-        // 消费验证码：答错或过期立即失效
-        captchaService.verifyAndConsume(CaptchaService.PURPOSE_REGISTER, req.getCaptchaId(), req.getCaptchaAnswer());
 
         BlogUser user = new BlogUser();
         user.setUsername(username);
@@ -161,8 +159,7 @@ public class AdminAuthService {
         List<BlogUser> candidates = blogUserMapper.selectList(
                 new LambdaQueryWrapper<BlogUser>()
                         .apply("LOWER(username) = {0}", lowerKey)
-                        .or()
-                        .apply("LOWER(TRIM(email)) = {0}", lowerKey)
+                        .or(w -> w.apply("email IS NOT NULL AND TRIM(email) <> '' AND LOWER(TRIM(email)) = {0}", lowerKey))
         );
         List<BlogUser> matched = new ArrayList<>();
         for (BlogUser candidate : candidates) {
@@ -230,7 +227,7 @@ public class AdminAuthService {
     /** 邮箱大小写不敏感唯一（email 入参须已 normalizeEmail）。 */
     private void assertEmailAvailable(String email, Long excludeUserId) {
         LambdaQueryWrapper<BlogUser> query = new LambdaQueryWrapper<BlogUser>()
-                .apply("LOWER(TRIM(email)) = {0}", email);
+                .apply("email IS NOT NULL AND TRIM(email) <> '' AND LOWER(TRIM(email)) = {0}", email);
         if (excludeUserId != null) {
             query.ne(BlogUser::getId, excludeUserId);
         }
@@ -268,7 +265,11 @@ public class AdminAuthService {
             throw new IllegalArgumentException("用户不存在");
         }
         if (displayName != null && !displayName.isBlank()) {
-            user.setDisplayName(displayName.trim());
+            String trimmedName = displayName.trim();
+            if (trimmedName.length() > 100) {
+                throw new IllegalArgumentException("昵称长度不能超过 100 字符");
+            }
+            user.setDisplayName(trimmedName);
         }
         if (email != null) {
             // 与注册共用同一套 trim/小写/格式/唯一校验，不能靠改大小写
@@ -289,7 +290,11 @@ public class AdminAuthService {
             user.setAvatarUrl(trimmed.isEmpty() ? null : trimmed);
         }
         if (bio != null) {
-            user.setBio(bio.trim());
+            String trimmedBio = bio.trim();
+            if (trimmedBio.length() > 500) {
+                throw new IllegalArgumentException("个人简介长度不能超过 500 字符");
+            }
+            user.setBio(trimmedBio);
         }
         try {
             blogUserMapper.updateById(user);

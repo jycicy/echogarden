@@ -19,7 +19,10 @@ public class CacheConfig {
                 "articleDetail",
                 "articleTags",
                 "siteSettings",
-                "portalOverview"
+                "portalOverview",
+                "acgList",
+                "acgDetail",
+                "adminOverview"
         );
         manager.setCaffeine(
                 Caffeine.newBuilder()

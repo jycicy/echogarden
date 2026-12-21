@@ -1064,13 +1064,11 @@ async function submitMessage(parentId) {
       replyContent.value = ''
       replyingTo.value = null
       expandedReplies.add(parentId)
-      toast.success('回复已发送')
       await refresh()
     } else {
       newContent.value = ''
       selectedMood.value = ''
       kaomojiOpen.value = false
-      toast.success('回声已投递上墙')
       if (currentPage.value !== 1 || activeFilter.value) {
         currentPage.value = 1
         activeFilter.value = ''
@@ -1131,8 +1129,7 @@ async function togglePin(msg) {
   if (!isAdmin.value || pinPending.has(msg.id)) return
   pinPending.add(msg.id)
   try {
-    const res = await authFetch(`/guestbook/${msg.id}/pin`, { method: 'PATCH' })
-    toast.success(res.isPinned ? '已置顶该回声卡片' : '已取消置顶')
+    await authFetch(`/guestbook/${msg.id}/pin`, { method: 'PATCH' })
     await refresh()
   } catch (e) {
     toast.error(getErrorMessage(e, '置顶操作失败'))
@@ -1149,7 +1146,6 @@ async function confirmDelete() {
   try {
     const isRoot = messages.value.some(m => m.id === msg.id)
     await authFetch(`/guestbook/${msg.id}`, { method: 'DELETE' })
-    toast.success('留言已删除')
     if (isRoot && messages.value.length <= 1 && currentPage.value > 1) {
       const prev = currentPage.value - 1
       currentPage.value = prev

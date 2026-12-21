@@ -57,6 +57,14 @@ spring:
         options:
           model: glm-4.7-flash
           temperature: 0.7
+    # Vector Store (pgvector)
+    vectorstore:
+      pgvector:
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+        dimensions: 1024
+        table-name: vector_store
+        initialize-schema: true
 
 # Fallback Chat Model Configuration for Failover
 fallback:
@@ -67,14 +75,6 @@ fallback:
       options:
         model: ${FALLBACK_MODEL:Qwen/Qwen2.5-7B-Instruct}
 
-    # Vector Store (pgvector) - disabled until pgvector extension is enabled
-    vectorstore:
-      pgvector:
-        index-type: HNSW
-        distance-type: COSINE_DISTANCE
-        dimensions: 1024
-        table-name: vector_store
-        initialize-schema: true
 
 # MyBatis-Plus Configuration
 mybatis-plus:
@@ -101,11 +101,9 @@ blog:
   # 才解析 X-Forwarded-For / X-Real-IP。逗号分隔，支持 IP 与 CIDR。
   trusted-proxies: ${TRUSTED_PROXIES:}
 
-# Embedding Configuration (OpenAI-compatible; default SiliconFlow BGE-M3, free, 1024 dims)
-embedding:
-  api-key: ${EMBEDDING_API_KEY:${DASHSCOPE_API_KEY:}}
-  base-url: ${EMBEDDING_BASE_URL:https://api.siliconflow.cn/v1}
-  model: ${EMBEDDING_MODEL:BAAI/bge-m3}
+# DashScope Configuration for Embeddings
+dashscope:
+  api-key: ${DASHSCOPE_API_KEY:}
 
 # Image Storage: Cloudflare R2 when credentials are configured, local fallback otherwise.
 # All values come from environment variables / the single .env file (see docker-dist/.env.example).

@@ -312,4 +312,12 @@ CREATE INDEX IF NOT EXISTS idx_moment_user
 CREATE INDEX IF NOT EXISTS idx_moment_comment_user
     ON moment_comment(user_id);
 
--- Note: vector_store table will be created automatically by Spring AI PgVectorStore
+-- Vector store for RAG (also created by Spring AI PgVectorStore when configured)
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE TABLE IF NOT EXISTS vector_store (
+    id uuid PRIMARY KEY,
+    content text,
+    metadata json,
+    embedding vector(1024)
+);
+CREATE INDEX IF NOT EXISTS vector_store_embedding_idx ON vector_store USING HNSW (embedding vector_cosine_ops);

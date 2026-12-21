@@ -17,17 +17,23 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class EmbeddingConfig {
 
-    @Value("${dashscope.api-key:}")
+    @Value("${embedding.api-key:}")
     private String apiKey;
+
+    @Value("${embedding.base-url:https://api.siliconflow.cn/v1}")
+    private String baseUrl;
+
+    @Value("${embedding.model:BAAI/bge-m3}")
+    private String model;
 
     @Bean
     public EmbeddingModel embeddingModel() {
         if (apiKey == null || apiKey.trim().isEmpty()) {
-            throw new IllegalStateException("DashScope API Key is not configured. Please set the DASHSCOPE_API_KEY environment variable.");
+            throw new IllegalStateException("Embedding API Key is not configured. Please set the EMBEDDING_API_KEY environment variable.");
         }
         
         OpenAiApi openAiApi = new OpenAiApi(
-            "https://dashscope.aliyuncs.com/compatible-mode/v1",
+            baseUrl,
             new SimpleApiKey(apiKey),
             new LinkedMultiValueMap<>(),
             "/chat/completions",
@@ -41,8 +47,7 @@ public class EmbeddingConfig {
             openAiApi,
             MetadataMode.EMBED,
             OpenAiEmbeddingOptions.builder()
-                .model("text-embedding-v3")
-                .dimensions(1024)
+                .model(model)
                 .build()
         );
     }

@@ -61,69 +61,117 @@
       </svg>
     </button>
 
-    <!-- Main content area -->
-    <div
-      :class="[
-        'transition-all duration-300',
-        headings.length > 0 ? 'lg:pr-52' : 'lg:pr-0'
-      ]"
-    >
-
-      <!-- Article header: editorial measure -->
-      <header class="max-w-[720px] mx-auto px-6 pt-12 sm:pt-14 pb-7 border-b border-border/50 dark:border-border-dark/50 mb-8 animate-fade-in-up">
-        <div class="mb-5">
-          <NuxtLink
-            :to="article ? backChannelTo : '/'"
-            class="inline-flex items-center gap-1.5 text-xs font-medium text-txt-muted dark:text-txt-dark-muted hover:text-txt dark:hover:text-txt-dark transition-colors"
-          >
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="m15 18-6-6 6-6" />
-            </svg>
-            <span>{{ article ? `返回${backChannelLabel}` : '返回首页' }}</span>
-          </NuxtLink>
-        </div>
-
-        <div v-if="article">
-          <h1 class="font-sans text-3xl sm:text-[2.35rem] font-bold leading-[1.26] mb-4 text-txt dark:text-txt-dark tracking-[-0.025em]">
-            {{ article.title }}
-          </h1>
-          <div class="flex items-center gap-2.5 text-[13px] font-mono text-txt-muted dark:text-txt-dark-muted flex-wrap mb-4">
-            <time>{{ formatDate(article.publishedAt || article.createdAt) }}</time>
-            <span aria-hidden="true">·</span>
-            <span>{{ article.viewCount || 0 }} 阅读</span>
-            <span aria-hidden="true">·</span>
-            <span>{{ article.likesCount || 0 }} 点赞</span>
-            <template v-if="article.readingTime">
-              <span aria-hidden="true">·</span>
-              <span>约 {{ article.readingTime }} 分钟</span>
-            </template>
-          </div>
-          <div class="flex flex-wrap gap-2" v-if="article.tags?.length">
-            <span
-              v-for="tag in article.tags"
-              :key="tag"
-              class="px-2.5 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] text-[11px] font-mono text-txt-secondary dark:text-txt-dark-secondary"
+    <!-- Symmetric 3-column grid: article always stays dead-center in track 2, TOC hugs its right edge in track 3 -->
+    <div class="pt-10 sm:pt-12 pb-8 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,820px)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,860px)_minmax(0,1fr)] xl:items-start">
+      <!-- Centered Article Column (Track 2 — strictly centered regardless of TOC) -->
+      <div class="w-full max-w-[820px] 2xl:max-w-[860px] mx-auto px-5 sm:px-6 min-w-0 xl:col-start-2 xl:max-w-none xl:mx-0">
+        <!-- Article header -->
+        <header class="relative z-20 pb-7 border-b border-border/50 dark:border-border-dark/50 mb-8 animate-fade-in-up">
+          <div class="mb-5 flex items-center justify-between gap-3 relative">
+            <NuxtLink
+              :to="article ? backChannelTo : '/'"
+              class="inline-flex items-center gap-1.5 text-xs font-medium text-txt-muted dark:text-txt-dark-muted hover:text-txt dark:hover:text-txt-dark transition-colors"
             >
-              #{{ tag }}
-            </span>
-          </div>
-        </div>
-        <div v-else-if="notFound">
-          <p class="text-[13px] text-txt-muted dark:text-txt-dark-muted">404</p>
-          <h1 class="font-sans text-3xl font-bold text-txt dark:text-txt-dark mt-2 tracking-tight">未找到这篇文章</h1>
-        </div>
-        <div v-else-if="loadError">
-          <p class="text-[13px] text-txt-muted dark:text-txt-dark-muted">加载失败</p>
-          <h1 class="font-sans text-3xl font-bold text-txt dark:text-txt-dark mt-2 tracking-tight">这篇文章暂时没能打开</h1>
-        </div>
-        <div v-else>
-          <div class="h-8 w-4/5 rounded bg-border/35 dark:bg-border-dark/35 mb-4 animate-pulse"></div>
-          <div class="h-4 w-40 rounded bg-border/35 dark:bg-border-dark/35 animate-pulse"></div>
-        </div>
-      </header>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+              <span>{{ article ? `返回${backChannelLabel}` : '返回首页' }}</span>
+            </NuxtLink>
 
-      <!-- Article content: editorial measure -->
-      <div class="max-w-[720px] mx-auto px-6 pb-8">
+            <!-- Compact TOC trigger for < xl viewports -->
+            <div v-if="headings.length > 0" ref="mobileTocRef" class="xl:hidden relative">
+              <button
+                type="button"
+                @click="mobileTocOpen = !mobileTocOpen"
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-border/70 dark:border-border-dark/70 bg-bg-elevated/70 dark:bg-bg-dark-elevated/70 text-xs font-medium text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark apple-spring-fast cursor-pointer"
+                :aria-expanded="mobileTocOpen"
+                aria-label="切换本页目录"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="18" y2="18"/>
+                </svg>
+                <span>目录</span>
+                <span class="font-mono text-[10px] opacity-70">{{ Math.round(readingProgress) }}%</span>
+              </button>
+
+              <Transition name="modal-fade">
+                <div
+                  v-if="mobileTocOpen"
+                  class="absolute right-0 top-full mt-2 w-64 max-w-[80vw] max-h-[60vh] overflow-y-auto toc-scrollbar rounded-2xl apple-glass p-3.5 shadow-xl z-30"
+                >
+                  <div class="flex items-center justify-between mb-2 px-1">
+                    <p class="text-[11px] font-mono uppercase tracking-wider text-txt-muted dark:text-txt-dark-muted">本页目录</p>
+                    <button
+                      type="button"
+                      @click="mobileTocOpen = false"
+                      class="w-6 h-6 rounded-full flex items-center justify-center text-txt-muted hover:text-txt dark:hover:text-txt-dark cursor-pointer"
+                      aria-label="关闭目录"
+                    >
+                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                  </div>
+                  <nav class="flex flex-col gap-0.5 border-l border-border/60 dark:border-border-dark/60">
+                    <a
+                      v-for="h in headings"
+                      :key="h.id"
+                      :href="'#' + h.id"
+                      :class="[
+                        'toc-item text-[12px] leading-snug py-1 transition-colors duration-200',
+                        activeHeading === h.id
+                          ? 'border-l-2 border-[#141413] dark:border-[#F4F3EF] -ml-[1px] text-txt dark:text-txt-dark font-semibold'
+                          : 'text-txt-muted/85 dark:text-txt-dark-muted/85 hover:text-txt-secondary dark:hover:text-txt-dark-secondary'
+                      ]"
+                      :style="{ paddingLeft: h.level === 3 ? '1.35rem' : '0.75rem' }"
+                      @click.prevent="scrollToHeading(h.id); mobileTocOpen = false"
+                    >
+                      {{ h.text }}
+                    </a>
+                  </nav>
+                </div>
+              </Transition>
+            </div>
+          </div>
+
+          <div v-if="article">
+            <h1 class="font-sans text-3xl sm:text-[2.35rem] font-bold leading-[1.26] mb-4 text-txt dark:text-txt-dark tracking-[-0.025em]">
+              {{ article.title }}
+            </h1>
+            <div class="flex items-center gap-2.5 text-[13px] font-mono text-txt-muted dark:text-txt-dark-muted flex-wrap mb-4">
+              <time>{{ formatDate(article.publishedAt || article.createdAt) }}</time>
+              <span aria-hidden="true">·</span>
+              <span>{{ article.viewCount || 0 }} 阅读</span>
+              <span aria-hidden="true">·</span>
+              <span>{{ article.likesCount || 0 }} 点赞</span>
+              <template v-if="article.readingTime">
+                <span aria-hidden="true">·</span>
+                <span>约 {{ article.readingTime }} 分钟</span>
+              </template>
+            </div>
+            <div class="flex flex-wrap gap-2" v-if="article.tags?.length">
+              <span
+                v-for="tag in article.tags"
+                :key="tag"
+                class="px-2.5 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.06] text-[11px] font-mono text-txt-secondary dark:text-txt-dark-secondary"
+              >
+                #{{ tag }}
+              </span>
+            </div>
+          </div>
+          <div v-else-if="notFound">
+            <p class="text-[13px] text-txt-muted dark:text-txt-dark-muted">404</p>
+            <h1 class="font-sans text-3xl font-bold text-txt dark:text-txt-dark mt-2 tracking-tight">未找到这篇文章</h1>
+          </div>
+          <div v-else-if="loadError">
+            <p class="text-[13px] text-txt-muted dark:text-txt-dark-muted">加载失败</p>
+            <h1 class="font-sans text-3xl font-bold text-txt dark:text-txt-dark mt-2 tracking-tight">这篇文章暂时没能打开</h1>
+          </div>
+          <div v-else>
+            <div class="h-8 w-4/5 rounded bg-border/35 dark:bg-border-dark/35 mb-4 animate-pulse"></div>
+            <div class="h-4 w-40 rounded bg-border/35 dark:bg-border-dark/35 animate-pulse"></div>
+          </div>
+        </header>
+
+        <!-- Article content -->
         <article>
           <div v-if="article" class="animate-fade-in-up">
             <NotionRenderer v-if="article.contentJson" :blocks="parsedBlocks" @headings="headings = $event" />
@@ -297,20 +345,23 @@
         </div>
       </div>
 
-      <!-- TOC: Apple / Linear Docs style right rail -->
+      <!-- Right Sticky TOC (Track 3 — hugs the right edge of the centered article) -->
       <aside
-        class="hidden lg:block fixed right-0 top-20 w-52 overflow-y-auto h-[calc(100vh-80px-80px)]"
         v-if="headings.length > 0"
+        class="hidden xl:block xl:col-start-3 justify-self-start w-full max-w-[260px] min-w-0 pl-5 2xl:pl-8 pr-4 sticky top-24 self-start max-h-[calc(100vh-7.5rem)] overflow-y-auto toc-scrollbar"
       >
-        <div class="p-3 pt-10 pr-5">
-          <p class="text-[11px] font-mono uppercase tracking-wider mb-3 text-txt-muted/75 dark:text-txt-dark-muted/75 pl-3">目录</p>
+        <div class="pt-1 pb-6">
+          <div class="flex items-center justify-between mb-3 pl-3 pr-1">
+            <p class="text-[11px] font-mono uppercase tracking-wider text-txt-muted/80 dark:text-txt-dark-muted/80">目录</p>
+            <span class="text-[11px] font-mono tabular-nums text-txt-muted/70 dark:text-txt-dark-muted/70">{{ Math.round(readingProgress) }}%</span>
+          </div>
           <nav class="flex flex-col gap-0.5 border-l border-border/60 dark:border-border-dark/60">
             <a
               v-for="h in headings"
               :key="h.id"
               :href="'#' + h.id"
               :class="[
-                'toc-item text-[12px] leading-snug py-1 transition-colors duration-200',
+                'toc-item text-[12px] leading-snug py-1 transition-colors duration-200 break-words',
                 activeHeading === h.id
                   ? 'border-l-2 border-[#141413] dark:border-[#F4F3EF] -ml-[1px] text-txt dark:text-txt-dark font-semibold'
                   : 'text-txt-muted/85 dark:text-txt-dark-muted/85 hover:text-txt-secondary dark:hover:text-txt-dark-secondary'
@@ -329,7 +380,7 @@
 
     <!-- Quiet article footer -->
     <footer class="mt-16 border-t border-border/30 dark:border-border-dark/30">
-      <div class="max-w-[720px] mx-auto px-6 py-8 flex items-center justify-between gap-4 text-[12px] text-txt-muted/80 dark:text-txt-dark-muted/80">
+      <div class="max-w-[820px] 2xl:max-w-[860px] mx-auto px-5 sm:px-6 py-8 flex items-center justify-between gap-4 text-[12px] text-txt-muted/80 dark:text-txt-dark-muted/80">
         <NuxtLink to="/" class="inline-flex items-center gap-2 hover:text-txt dark:hover:text-txt-dark transition-colors">
           <BrandMark :size="20" />
           <span class="font-sans font-medium">EchoGarden</span>
@@ -644,6 +695,21 @@ watch(drawerOpen, (val) => {
 })
 
 const showAiChat = ref(false)
+const mobileTocOpen = ref(false)
+const mobileTocRef = ref(null)
+
+function handleMobileTocOutsideClick(e) {
+  if (!mobileTocOpen.value) return
+  if (mobileTocRef.value && !mobileTocRef.value.contains(e.target)) {
+    mobileTocOpen.value = false
+  }
+}
+
+function handleMobileTocKeydown(e) {
+  if (e.key === 'Escape' && mobileTocOpen.value) {
+    mobileTocOpen.value = false
+  }
+}
 const { openSponsor } = useSponsorModal()
 const toast = useToast()
 const copiedLink = ref(false)
@@ -980,6 +1046,8 @@ onMounted(async () => {
     if (savedDrawer !== null) drawerOpen.value = savedDrawer === 'true'
   } catch {}
   window.addEventListener('scroll', handleScroll, { passive: true })
+  window.addEventListener('click', handleMobileTocOutsideClick)
+  window.addEventListener('keydown', handleMobileTocKeydown)
   handleScroll()
 
   loadChatHistory(articleSlug.value)
@@ -1011,6 +1079,7 @@ watch(aiMessages, (newVal) => {
 
 watch(() => route.params.slug, (newSlug) => {
   stopAiTyping()
+  mobileTocOpen.value = false
   if (saveArticleChatTimer) {
     clearTimeout(saveArticleChatTimer)
     saveArticleChatTimer = null
@@ -1027,6 +1096,8 @@ watch(() => route.params.slug, (newSlug) => {
 onBeforeUnmount(() => {
   if (import.meta.client) {
     window.removeEventListener('scroll', handleScroll)
+    window.removeEventListener('click', handleMobileTocOutsideClick)
+    window.removeEventListener('keydown', handleMobileTocKeydown)
   }
   if (scrollRafId !== null && import.meta.client) {
     window.cancelAnimationFrame(scrollRafId)
@@ -1052,6 +1123,17 @@ onBeforeUnmount(() => {
   font-size: 0.8125rem;
   text-decoration: none;
   line-height: 1.5;
+}
+
+.toc-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+.toc-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.toc-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
 }
 
 .chat-scrollbar::-webkit-scrollbar {

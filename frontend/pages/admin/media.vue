@@ -206,6 +206,7 @@ const storageFilter = ref('ALL')
 const queryText = ref('')
 const lightboxItem = ref(null)
 const pendingDelete = ref(null)
+let loadSeq = 0
 
 const storageTabs = [
   { label: '全部', value: 'ALL' },
@@ -247,19 +248,22 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
 })
 
-async function loadAssets() {
-  loading.value = true
+async function loadAssets({ silent = false } = {}) {
+  const seq = ++loadSeq
+  if (!silent) loading.value = true
   try {
     const res = await adminFetch('/admin/media?page=1&size=60')
+    if (seq !== loadSeq) return
     assets.value = res.items || []
     totalAssets.value = res.total ?? assets.value.length
     if (res.storageType) storageType.value = res.storageType
     if (res.publicBaseUrl) publicBaseUrl.value = res.publicBaseUrl
     storageWarning.value = res.storageWarning || ''
   } catch (e) {
+    if (seq !== loadSeq) return
     console.error(e)
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
 
@@ -272,7 +276,8 @@ async function uploadFiles(files) {
       fd.append('file', file)
       await adminFetch('/admin/media/upload', { method: 'POST', body: fd })
     }
-    await loadAssets()
+    toast.success('图片上传完成')
+    await loadAssets({ silent: true })
   } catch (err) {
     toast.error(err?.data?.error || '上传失败，请检查文件或存储配置')
   } finally {
@@ -303,10 +308,17 @@ async function confirmRemoveAsset() {
   if (!pendingDelete.value) return
   const item = pendingDelete.value
   pendingDelete.value = null
+  const prevAssets = [...assets.value]
+  const prevTotal = totalAssets.value
+  assets.value = assets.value.filter(a => a.id !== item.id)
+  totalAssets.value = Math.max(0, totalAssets.value - 1)
   try {
     await adminFetch(`/admin/media/${item.id}`, { method: 'DELETE' })
-    await loadAssets()
+    toast.success('图片已删除')
+    await loadAssets({ silent: true })
   } catch (err) {
+    assets.value = prevAssets
+    totalAssets.value = prevTotal
     toast.error(err?.data?.error || '删除失败')
   }
 }

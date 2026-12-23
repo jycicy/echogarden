@@ -47,7 +47,7 @@
           :options="roleOptions"
           variant="pill"
           aria-label="按角色筛选"
-          @change="loadUsers()"
+          @change="loadUsers({ silent: true })"
         />
 
         <AdminSelect
@@ -55,7 +55,7 @@
           :options="userStatusOptions"
           variant="pill"
           aria-label="按状态筛选"
-          @change="loadUsers()"
+          @change="loadUsers({ silent: true })"
         />
       </div>
 
@@ -149,7 +149,7 @@
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            :disabled="isSelf(u)"
+            :disabled="isSelf(u) || isRowPending(u.id)"
             @click="toggleStatus(u)"
             class="px-3 py-1.5 rounded-xl border border-border/80 dark:border-border-dark/80 text-xs font-medium hover:border-txt/30 dark:hover:border-txt-dark/30 text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
@@ -158,7 +158,7 @@
 
           <button
             type="button"
-            :disabled="isSelf(u)"
+            :disabled="isSelf(u) || isRowPending(u.id)"
             @click="toggleRole(u)"
             class="px-3 py-1.5 rounded-xl border border-border/80 dark:border-border-dark/80 text-xs font-medium hover:border-txt/30 dark:hover:border-txt-dark/30 text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
@@ -167,7 +167,7 @@
 
           <button
             type="button"
-            :disabled="isSelf(u) || u.role === 'ADMIN'"
+            :disabled="isSelf(u) || u.role === 'ADMIN' || isRowPending(u.id)"
             @click="pendingDelete = u"
             class="px-3 py-1.5 rounded-xl text-xs font-medium text-red-500 hover:bg-red-500/10 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
             :title="u.role === 'ADMIN' ? '请先降级为普通用户后再删除' : '删除用户'"
@@ -217,8 +217,21 @@ const roleFilter = ref('ALL')
 const statusFilter = ref('ALL')
 const queryText = ref('')
 const pendingDelete = ref(null)
+const pendingIds = ref(new Set())
 const summary = reactive({ totalUsers: 0, activeUsers: 0, disabledUsers: 0, adminCount: 0 })
 let searchTimer = null
+let loadSeq = 0
+
+function isRowPending(id) {
+  return pendingIds.value.has(id)
+}
+
+function setRowPending(id, active) {
+  const next = new Set(pendingIds.value)
+  if (active) next.add(id)
+  else next.delete(id)
+  pendingIds.value = next
+}
 
 const roleOptions = [
   { label: '全部角色', value: 'ALL' },
@@ -235,7 +248,7 @@ const userStatusOptions = [
 watch(queryText, () => {
   if (searchTimer) clearTimeout(searchTimer)
   searchTimer = setTimeout(() => {
-    loadUsers()
+    loadUsers({ silent: true })
   }, 300)
 })
 
@@ -253,48 +266,81 @@ function isSelf(u) {
   return adminUser.value && Number(adminUser.value.id) === Number(u.id)
 }
 
-async function loadUsers() {
-  loading.value = true
+async function loadUsers({ silent = false } = {}) {
+  const seq = ++loadSeq
+  if (!silent) loading.value = true
   try {
     const params = new URLSearchParams({ page: '1', size: '50' })
     if (roleFilter.value !== 'ALL') params.set('role', roleFilter.value)
     if (statusFilter.value !== 'ALL') params.set('status', statusFilter.value)
     if (queryText.value.trim()) params.set('q', queryText.value.trim())
     const res = await adminFetch(`/admin/users?${params.toString()}`)
+    if (seq !== loadSeq) return
     users.value = res.users || []
     if (res.summary) {
       Object.assign(summary, res.summary)
     }
   } catch (e) {
+    if (seq !== loadSeq) return
     toast.error(e?.data?.error || '加载用户列表失败')
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
 
 async function toggleStatus(u) {
-  const nextStatus = u.status === 'DISABLED' ? 'ACTIVE' : 'DISABLED'
+  if (isRowPending(u.id)) return
+  const prevStatus = u.status
+  const prevActive = summary.activeUsers
+  const prevDisabled = summary.disabledUsers
+  const nextStatus = prevStatus === 'DISABLED' ? 'ACTIVE' : 'DISABLED'
+  u.status = nextStatus
+  if (nextStatus === 'DISABLED') {
+    summary.activeUsers = Math.max(0, summary.activeUsers - 1)
+    summary.disabledUsers += 1
+  } else {
+    summary.disabledUsers = Math.max(0, summary.disabledUsers - 1)
+    summary.activeUsers += 1
+  }
+  setRowPending(u.id, true)
   try {
     await adminFetch(`/admin/users/${u.id}/status`, {
       method: 'PATCH',
       body: { status: nextStatus }
     })
-    await loadUsers()
+    toast.success(nextStatus === 'DISABLED' ? '账号已停用' : '账号已恢复启用')
+    await loadUsers({ silent: true })
   } catch (e) {
+    u.status = prevStatus
+    summary.activeUsers = prevActive
+    summary.disabledUsers = prevDisabled
     toast.error(e?.data?.error || '更新状态失败')
+  } finally {
+    setRowPending(u.id, false)
   }
 }
 
 async function toggleRole(u) {
-  const nextRole = u.role === 'ADMIN' ? 'USER' : 'ADMIN'
+  if (isRowPending(u.id)) return
+  const prevRole = u.role
+  const prevAdminCount = summary.adminCount
+  const nextRole = prevRole === 'ADMIN' ? 'USER' : 'ADMIN'
+  u.role = nextRole
+  summary.adminCount = Math.max(0, summary.adminCount + (nextRole === 'ADMIN' ? 1 : -1))
+  setRowPending(u.id, true)
   try {
     await adminFetch(`/admin/users/${u.id}/role`, {
       method: 'PATCH',
       body: { role: nextRole }
     })
-    await loadUsers()
+    toast.success(nextRole === 'ADMIN' ? '已设为管理员' : '已降为普通用户')
+    await loadUsers({ silent: true })
   } catch (e) {
+    u.role = prevRole
+    summary.adminCount = prevAdminCount
     toast.error(e?.data?.error || '更新角色失败')
+  } finally {
+    setRowPending(u.id, false)
   }
 }
 
@@ -302,10 +348,25 @@ async function confirmDelete() {
   if (!pendingDelete.value) return
   const target = pendingDelete.value
   pendingDelete.value = null
+  const prevUsers = [...users.value]
+  const prevSummary = { ...summary }
+  users.value = users.value.filter(item => item.id !== target.id)
+  summary.totalUsers = Math.max(0, summary.totalUsers - 1)
+  if (target.status === 'DISABLED') {
+    summary.disabledUsers = Math.max(0, summary.disabledUsers - 1)
+  } else {
+    summary.activeUsers = Math.max(0, summary.activeUsers - 1)
+  }
+  if (target.role === 'ADMIN') {
+    summary.adminCount = Math.max(0, summary.adminCount - 1)
+  }
   try {
     await adminFetch(`/admin/users/${target.id}`, { method: 'DELETE' })
-    await loadUsers()
+    toast.success('用户已删除')
+    await loadUsers({ silent: true })
   } catch (e) {
+    users.value = prevUsers
+    Object.assign(summary, prevSummary)
     toast.error(e?.data?.error || '删除用户失败')
   }
 }

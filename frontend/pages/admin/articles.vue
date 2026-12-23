@@ -66,7 +66,7 @@
             v-for="tab in statusTabs"
             :key="tab.value"
             type="button"
-            @click="statusFilter = tab.value; loadArticles()"
+            @click="statusFilter = tab.value; loadArticles({ silent: true })"
             class="px-3.5 py-1.5 text-xs font-medium rounded-full apple-spring-fast cursor-pointer"
             :class="statusFilter === tab.value ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm font-semibold' : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
           >
@@ -79,7 +79,7 @@
           :options="channelOptions"
           variant="pill"
           aria-label="按频道筛选"
-          @change="loadArticles()"
+          @change="loadArticles({ silent: true })"
         />
 
         <AdminSelect
@@ -87,7 +87,7 @@
           :options="sortOptions"
           variant="pill"
           aria-label="排序方式"
-          @change="loadArticles()"
+          @change="loadArticles({ silent: true })"
         />
       </div>
 
@@ -171,16 +171,18 @@
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
+            :disabled="isRowPending(a.id)"
             @click="togglePin(a)"
-            class="px-3 py-1.5 rounded-xl border border-border/80 dark:border-border-dark/80 text-xs font-medium hover:border-txt/30 dark:hover:border-txt-dark/30 text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark apple-spring-fast cursor-pointer"
+            class="px-3 py-1.5 rounded-xl border border-border/80 dark:border-border-dark/80 text-xs font-medium hover:border-txt/30 dark:hover:border-txt-dark/30 text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark apple-spring-fast cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {{ a.isPinned ? '取消置顶' : '置顶' }}
           </button>
 
           <button
             type="button"
+            :disabled="isRowPending(a.id)"
             @click="togglePublish(a)"
-            class="px-3 py-1.5 rounded-xl border border-border/80 dark:border-border-dark/80 text-xs font-medium hover:border-txt/30 dark:hover:border-txt-dark/30 text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark apple-spring-fast cursor-pointer"
+            class="px-3 py-1.5 rounded-xl border border-border/80 dark:border-border-dark/80 text-xs font-medium hover:border-txt/30 dark:hover:border-txt-dark/30 text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark apple-spring-fast cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {{ a.isPublished ? '转草稿' : '发布' }}
           </button>
@@ -203,8 +205,9 @@
 
           <button
             type="button"
+            :disabled="isRowPending(a.id)"
             @click="pendingDelete = a"
-            class="px-3 py-1.5 rounded-xl text-xs font-medium text-red-500 hover:bg-red-500/10 apple-spring-fast cursor-pointer"
+            class="px-3 py-1.5 rounded-xl text-xs font-medium text-red-500 hover:bg-red-500/10 apple-spring-fast cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             删除
           </button>
@@ -257,7 +260,20 @@ const sortBy = ref('updated')
 const queryText = ref('')
 const importing = ref(false)
 const pendingDelete = ref(null)
+const pendingIds = ref(new Set())
 let searchTimer = null
+let loadSeq = 0
+
+function isRowPending(id) {
+  return pendingIds.value.has(id)
+}
+
+function setRowPending(id, active) {
+  const next = new Set(pendingIds.value)
+  if (active) next.add(id)
+  else next.delete(id)
+  pendingIds.value = next
+}
 
 const statusTabs = [
   { label: '全部', value: 'ALL' },
@@ -283,7 +299,7 @@ const sumLikes = computed(() => articles.value.reduce((acc, a) => acc + (a.likes
 watch(queryText, () => {
   if (searchTimer) clearTimeout(searchTimer)
   searchTimer = setTimeout(() => {
-    loadArticles()
+    loadArticles({ silent: true })
   }, 300)
 })
 
@@ -297,38 +313,57 @@ onMounted(async () => {
   }
 })
 
-async function loadArticles() {
-  loading.value = true
+async function loadArticles({ silent = false } = {}) {
+  const seq = ++loadSeq
+  if (!silent) loading.value = true
   try {
     const params = new URLSearchParams({ page: '1', size: '100', sort: sortBy.value })
     if (statusFilter.value !== 'ALL') params.set('status', statusFilter.value)
     if (channelFilter.value !== 'ALL') params.set('channel', channelFilter.value)
     if (queryText.value.trim()) params.set('q', queryText.value.trim())
     const res = await adminFetch(`/admin/articles?${params.toString()}`)
+    if (seq !== loadSeq) return
     articles.value = res.articles || []
     total.value = res.total ?? articles.value.length
   } catch (e) {
+    if (seq !== loadSeq) return
     console.error('Load admin articles failed', e)
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
 
 async function togglePublish(article) {
+  if (isRowPending(article.id)) return
+  const prev = article.isPublished
+  article.isPublished = !prev
+  setRowPending(article.id, true)
   try {
     await adminFetch(`/admin/articles/${article.id}/publish`, { method: 'PATCH' })
-    await loadArticles()
+    toast.success(article.isPublished ? '文章已发布' : '已转为草稿')
+    await loadArticles({ silent: true })
   } catch (e) {
+    article.isPublished = prev
     toast.error(e?.data?.error || '切换发布状态失败')
+  } finally {
+    setRowPending(article.id, false)
   }
 }
 
 async function togglePin(article) {
+  if (isRowPending(article.id)) return
+  const prev = article.isPinned
+  article.isPinned = !prev
+  setRowPending(article.id, true)
   try {
     await adminFetch(`/admin/articles/${article.id}/pin`, { method: 'PATCH' })
-    await loadArticles()
+    toast.success(article.isPinned ? '已置顶文章' : '已取消置顶')
+    await loadArticles({ silent: true })
   } catch (e) {
+    article.isPinned = prev
     toast.error(e?.data?.error || '置顶操作失败')
+  } finally {
+    setRowPending(article.id, false)
   }
 }
 
@@ -336,10 +371,17 @@ async function confirmDelete() {
   if (!pendingDelete.value) return
   const target = pendingDelete.value
   pendingDelete.value = null
+  const prevArticles = [...articles.value]
+  const prevTotal = total.value
+  articles.value = articles.value.filter(a => a.id !== target.id)
+  total.value = Math.max(0, total.value - 1)
   try {
     await adminFetch(`/admin/articles/${target.id}`, { method: 'DELETE' })
-    await loadArticles()
+    toast.success('文章已删除')
+    await loadArticles({ silent: true })
   } catch (e) {
+    articles.value = prevArticles
+    total.value = prevTotal
     toast.error(e?.data?.error || '删除失败')
   }
 }
@@ -349,7 +391,7 @@ async function importFromNotion() {
   try {
     const res = await adminFetch('/admin/import/notion', { method: 'POST' })
     toast.success(`Notion 导入完成：新增 ${res.created || 0}，更新 ${res.updated || 0}，跳过 ${res.skipped || 0}`, 4200)
-    await loadArticles()
+    await loadArticles({ silent: true })
   } catch (e) {
     toast.error(e?.data?.error || 'Notion 导入失败，请检查配置')
   } finally {

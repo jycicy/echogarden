@@ -1,11 +1,24 @@
 <template>
-  <div ref="stageRef" class="hero-resonance-stage absolute inset-0 overflow-hidden pointer-events-none select-none" aria-hidden="true">
-    <!-- Layer 1: Whisper-Quiet Volumetric Spatial Aura -->
-    <div class="hero-resonance-stage__aura absolute inset-0"></div>
-    <!-- Layer 2: HiDPI 3D Interactive Sculpture Canvas -->
-    <canvas ref="canvasRef" class="block w-full h-full relative z-[1]"></canvas>
-    <!-- Layer 3: Optical Depth Vignette (preserves razor-sharp center typography contrast) -->
-    <div class="hero-resonance-stage__vignette absolute inset-0 z-[2]"></div>
+  <div ref="stageRef" class="hero-resonance-stage absolute inset-0 overflow-hidden pointer-events-none select-none">
+    <!-- Layer 1 (z-0): Whisper-Quiet Volumetric Spatial Aura -->
+    <div class="hero-resonance-stage__aura absolute inset-0" aria-hidden="true"></div>
+
+    <!-- Layer 2 (z-1): BACK 3D Canvas (Deep-space dust + z > 0 far hemisphere — passes BEHIND nucleus) -->
+    <canvas ref="backCanvasRef" class="block w-full h-full absolute inset-0 z-[1]" aria-hidden="true"></canvas>
+
+    <!-- Layer 3 (z-2): CENTER NUCLEUS SLOT (Avatar at z = 0, locked to exact optical center) -->
+    <div
+      ref="nucleusWrapRef"
+      class="absolute inset-x-0 top-[35%] lg:top-[45%] -translate-y-1/2 z-[2] flex justify-center pointer-events-none"
+    >
+      <slot name="nucleus" />
+    </div>
+
+    <!-- Layer 4 (z-3): FRONT 3D Canvas (z <= 0 near hemisphere — passes IN FRONT OF nucleus!) -->
+    <canvas ref="frontCanvasRef" class="block w-full h-full absolute inset-0 z-[3] pointer-events-none" aria-hidden="true"></canvas>
+
+    <!-- Layer 5 (z-4): Subtle Bottom Editorial Cushion (leaves center sculpture 100% unobstructed) -->
+    <div class="hero-resonance-stage__vignette absolute inset-0 z-[4] pointer-events-none" aria-hidden="true"></div>
   </div>
 </template>
 
@@ -19,7 +32,6 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
-  // Direct DOM callback (bypasses Vue reactivity for 0 re-renders/sec on parent)
   onProgress: {
     type: Function,
     default: null
@@ -29,7 +41,9 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 
 const stageRef = ref(null)
-const canvasRef = ref(null)
+const backCanvasRef = ref(null)
+const frontCanvasRef = ref(null)
+const nucleusWrapRef = ref(null)
 const colorMode = useColorMode()
 const { prefersReducedMotion } = useReducedMotion()
 
@@ -37,6 +51,8 @@ const MODE_COUNT = 2
 const AUTO_CYCLE_MS = 14000
 const TRANSITION_MS = 1300
 
+let backCtx = null
+let frontCtx = null
 let ctx = null
 let width = 0
 let height = 0
@@ -59,7 +75,6 @@ let lastProgressEmit = 0
 let scrollProgressVal = 0
 let zoom = 1
 
-// Weighted gyroscopic pointer state (pixel + normalized [-1, 1])
 const pointer = {
   x: 0,
   y: 0,
@@ -73,20 +88,20 @@ const pointer = {
   tStrength: 0
 }
 
-// Click-triggered 3D acoustic shockwaves
 const waves = []
 const MAX_WAVES = 5
 
 /* ========================================================================
    PRE-ALLOCATED GEOMETRY, ROTATION MATRICES & DRAW BUCKETS — ZERO GC
+   Pure Monochrome Ink / Warm Ivory Pearl + Subtle Coral / Indigo / Sky Node Accents
    ======================================================================== */
 const ORBIT_RINGS = [
-  { rx: 0.465, tiltX: 1.18, tiltY: -0.18, tiltZ: 0.08, speed: -0.085, ticks: 120, weight: 0.72, nodes: 2, trail: 0.26, accent: 0 },
-  { rx: 0.39, tiltX: 0.96, tiltY: 0.24, tiltZ: 0.14, speed: 0.19, ticks: 72, weight: 1.28, nodes: 3, trail: 0.46, accent: 1 },
-  { rx: 0.328, tiltX: 0.54, tiltY: -0.66, tiltZ: 0.38, speed: -0.26, ticks: 60, weight: 1.08, nodes: 2, trail: 0.50, accent: 2 },
-  { rx: 0.266, tiltX: 1.26, tiltY: 0.52, tiltZ: -0.28, speed: 0.34, ticks: 48, weight: 0.96, nodes: 2, trail: 0.46, accent: 3 },
-  { rx: 0.205, tiltX: 0.78, tiltY: 0.88, tiltZ: 0.52, speed: -0.44, ticks: 36, weight: 0.88, nodes: 2, trail: 0.38, accent: 1 },
-  { rx: 0.145, tiltX: 1.42, tiltY: -0.42, tiltZ: -0.48, speed: 0.58, ticks: 0, weight: 0.8, nodes: 1, trail: 0.54, accent: 2 }
+  { rx: 0.47, tiltX: 1.18, tiltY: -0.18, tiltZ: 0.08, speed: -0.085, ticks: 120, weight: 0.72, nodes: 2, trail: 0.26, accent: 0 },
+  { rx: 0.39, tiltX: 0.96, tiltY: 0.24, tiltZ: 0.14, speed: 0.19, ticks: 72, weight: 1.32, nodes: 3, trail: 0.46, accent: 1 },
+  { rx: 0.325, tiltX: 0.54, tiltY: -0.66, tiltZ: 0.38, speed: -0.26, ticks: 60, weight: 1.12, nodes: 2, trail: 0.50, accent: 2 },
+  { rx: 0.265, tiltX: 1.26, tiltY: 0.52, tiltZ: -0.28, speed: 0.34, ticks: 48, weight: 0.98, nodes: 2, trail: 0.46, accent: 3 },
+  { rx: 0.205, tiltX: 0.78, tiltY: 0.88, tiltZ: 0.52, speed: -0.44, ticks: 36, weight: 0.90, nodes: 2, trail: 0.38, accent: 1 },
+  { rx: 0.155, tiltX: 1.42, tiltY: -0.42, tiltZ: -0.48, speed: 0.58, ticks: 0, weight: 0.82, nodes: 1, trail: 0.54, accent: 2 }
 ]
 
 const RING_STEPS = 96
@@ -108,7 +123,6 @@ const ALPHA_BUCKETS = 10
 const lineBuckets = Array.from({ length: ALPHA_BUCKETS }, () => [])
 const dotBuckets = Array.from({ length: ALPHA_BUCKETS }, () => [])
 
-// Structured 3D toroidal manifold grid (48 x 15 = 720 particles)
 const U_STEPS = 48
 const V_STEPS = 15
 const PARTICLE_COUNT = U_STEPS * V_STEPS
@@ -124,11 +138,10 @@ for (let ui = 0; ui < U_STEPS; ui++) {
       size: 0.88 + ((ui + vi * 3) % 4) * 0.26,
       accent: (idx % 31 === 0) ? 1 : (idx % 43 === 0 ? 2 : (idx % 59 === 0 ? 3 : 0))
     }
-    projectedLattice[idx] = { x: 0, y: 0, r: 1, depth: 0.5, accent: 0, glow: 0 }
+    projectedLattice[idx] = { x: 0, y: 0, r: 1, z: 0, depth: 0.5, accent: 0, glow: 0 }
   }
 }
 
-// Deep-space parallax dust field (shared atmosphere behind both sculptures)
 function hash01(n) {
   const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453
   return s - Math.floor(s)
@@ -142,7 +155,6 @@ const stars = Array.from({ length: STAR_COUNT }, (_, i) => ({
   twinkle: 0.6 + hash01(i * 4.1 + 5) * 1.4
 }))
 
-// Per-frame shared render context (mutated in place, never re-allocated)
 const G = { cx: 0, cy: 0, fov: 0, rgb: '', t: 0, pulse: 0, alpha: 1 }
 
 function syncTheme() {
@@ -165,7 +177,6 @@ function accentRgbFor(code) {
   return isDark ? '242, 240, 235' : '20, 20, 19'
 }
 
-// Pre-multiplied XYZ Euler rotation matrix (replaces 6 trig calls per vertex)
 function setRot(ax, ay, az) {
   const cX = Math.cos(ax), sX = Math.sin(ax)
   const cY = Math.cos(ay), sY = Math.sin(ay)
@@ -251,9 +262,10 @@ function pruneWaves(now) {
 }
 
 /* ========================================================================
-   SHARED ATMOSPHERE: Deep-Space Parallax Dust with Slow Ascent & Twinkle
+   SHARED ATMOSPHERE: Deep-Space Parallax Dust (BACK canvas)
    ======================================================================== */
 function drawStarfield(t) {
+  ctx = backCtx
   const rgb = isDark ? '242, 240, 235' : '20, 20, 19'
   const maxA = isDark ? 0.62 : 0.3
   const step = width < 640 ? 2 : 1
@@ -266,16 +278,16 @@ function drawStarfield(t) {
     const x = s.x * width - px * s.z
     const yy = y * height - py * s.z
     const tw = 0.5 + 0.5 * Math.sin(t * s.twinkle + s.phase)
-    const alpha = maxA * s.z * (0.35 + 0.65 * tw)
-    pushDot(alpha, maxA, x, yy, 0.45 + s.z * 0.85)
+    pushDot(maxA * s.z * (0.35 + 0.65 * tw), maxA, x, yy, 0.45 + s.z * 0.85)
   }
   flushDots(rgb, maxA)
 }
 
 /* ========================================================================
-   MODE 0: ORBITAL — Depth-Sorted Horological Gyroscope & Comet Trails
+   MODE 0: ORBITAL — Pure Monochrome Horological Gyroscope + Subtle Brand Satellites
    ======================================================================== */
 function orbitalPass(front) {
+  ctx = front ? frontCtx : backCtx
   const { cx, cy, fov, rgb, t, pulse, alpha } = G
 
   for (let r = 0; r < ORBIT_RINGS.length; r++) {
@@ -286,18 +298,18 @@ function orbitalPass(front) {
     const m6 = ringMats[o + 6], m7 = ringMats[o + 7]
     const radius = ringRadius[r]
 
-    // 1. Depth-bucketed ring body: 8 strokes per ring instead of ~100
     for (let s = 0; s < RING_STEPS; s++) {
       const x0 = COS_T[s] * radius
       const y0 = SIN_T[s] * radius
-      const Z0 = m6 * x0 + m7 * y0
-      if ((Z0 <= 0) !== front) continue
       const x1 = COS_T[s + 1] * radius
       const y1 = SIN_T[s + 1] * radius
+      const Z0 = m6 * x0 + m7 * y0
       const Z1 = m6 * x1 + m7 * y1
+      const Zmid = (Z0 + Z1) * 0.5
+      if ((Zmid <= 0) !== front) continue
       const s0 = fov / (fov + Z0)
       const s1 = fov / (fov + Z1)
-      const dn = clamp01(0.52 - Z0 / (radius * 2.05))
+      const dn = clamp01(0.5 - Zmid / (radius * 2.0))
       let b = (dn * DEPTH_BUCKETS) | 0
       if (b >= DEPTH_BUCKETS) b = DEPTH_BUCKETS - 1
       segBuckets[b].push(
@@ -310,10 +322,10 @@ function orbitalPass(front) {
       if (!arr.length) continue
       const dn = (b + 0.5) / DEPTH_BUCKETS
       const a = (front
-        ? (isDark ? 0.12 + dn * 0.28 : 0.09 + dn * 0.24)
-        : (isDark ? 0.035 + dn * 0.11 : 0.025 + dn * 0.09)) * alpha
+        ? (isDark ? 0.14 + dn * 0.34 : 0.11 + dn * 0.28)
+        : (isDark ? 0.03 + dn * 0.10 : 0.025 + dn * 0.08)) * alpha
       ctx.strokeStyle = `rgba(${rgb}, ${a.toFixed(3)})`
-      ctx.lineWidth = ring.weight * (front ? (0.62 + dn * 0.68) : 0.55)
+      ctx.lineWidth = ring.weight * (front ? (0.68 + dn * 0.78) : (0.45 + dn * 0.3))
       ctx.beginPath()
       for (let i = 0; i < arr.length; i += 4) {
         ctx.moveTo(arr[i], arr[i + 1])
@@ -323,10 +335,9 @@ function orbitalPass(front) {
       arr.length = 0
     }
 
-    // 2. Watchmaker degree ticks (front hemisphere only)
     if (front && ring.ticks > 0 && r <= 2) {
-      ctx.strokeStyle = `rgba(${rgb}, ${((isDark ? 0.18 : 0.14) * alpha).toFixed(3)})`
-      ctx.lineWidth = r === 1 ? 0.85 : 0.65
+      ctx.strokeStyle = `rgba(${rgb}, ${((isDark ? 0.20 : 0.16) * alpha).toFixed(3)})`
+      ctx.lineWidth = r === 1 ? 0.9 : 0.65
       ctx.beginPath()
       for (let k = 0; k < ring.ticks; k++) {
         const ang = (k / ring.ticks) * Math.PI * 2
@@ -336,7 +347,7 @@ function orbitalPass(front) {
         const xi = c * (radius - len)
         const yi = sn * (radius - len)
         const Zi = m6 * xi + m7 * yi
-        if (Zi > radius * 0.18) continue
+        if (Zi > 0) continue
         const xo = c * radius
         const yo = sn * radius
         const Zo = m6 * xo + m7 * yo
@@ -348,16 +359,10 @@ function orbitalPass(front) {
       ctx.stroke()
     }
 
-    // 3. Satellites + tapered comet trails riding the exact 3D trajectory
     const dir = r % 2 === 0 ? 1 : -1
     const nodeSpeed = (0.50 + r * 0.11) * dir
     for (let n = 0; n < ring.nodes; n++) {
       const headAng = t * nodeSpeed + (n / ring.nodes) * Math.PI * 2 + pulse * 0.25 * dir
-      const hx = Math.cos(headAng) * radius
-      const hy = Math.sin(headAng) * radius
-      const HZ = m6 * hx + m7 * hy
-      if ((HZ <= 0) !== front) continue
-
       const isPrimary = n === 0
       const nodeRgb = isPrimary ? accentRgbFor(ring.accent) : rgb
       const trailLen = ring.trail * (isPrimary ? 1 : 0.62)
@@ -366,7 +371,6 @@ function orbitalPass(front) {
       const cosStep = Math.cos(stepAng)
       const sinStep = Math.sin(stepAng)
 
-      // Angle-subtraction recurrence: zero Math.cos/sin inside the trail loop
       let curCos = Math.cos(headAng)
       let curSin = Math.sin(headAng)
       let x0 = curCos * radius
@@ -375,6 +379,12 @@ function orbitalPass(front) {
       let s0 = fov / (fov + Z0)
       let px0 = cx + (m0 * x0 + m1 * y0) * s0
       let py0 = cy + (m3 * x0 + m4 * y0) * s0
+
+      const headIsFront = Z0 <= 0
+      const headX = px0
+      const headY = py0
+      const headZ = Z0
+      const headScale = s0
 
       for (let ts = 0; ts < trailSegs; ts++) {
         const f0 = ts / trailSegs
@@ -389,14 +399,17 @@ function orbitalPass(front) {
         const px1 = cx + (m0 * x1 + m1 * y1) * s1
         const py1 = cy + (m3 * x1 + m4 * y1) * s1
 
-        const depth = Math.max(0.14, clamp01(0.56 - Z0 / (radius * 2.1)))
-        const taper = (1 - f0) * (1 - f0)
-        ctx.strokeStyle = `rgba(${nodeRgb}, ${(taper * depth * (isPrimary ? 0.68 : 0.36) * alpha).toFixed(3)})`
-        ctx.lineWidth = (isPrimary ? 2.25 : 1.4) * (1 - f0 * 0.72) * s0
-        ctx.beginPath()
-        ctx.moveTo(px0, py0)
-        ctx.lineTo(px1, py1)
-        ctx.stroke()
+        const segMidZ = (Z0 + Z1) * 0.5
+        if ((segMidZ <= 0) === front) {
+          const depth = Math.max(0.14, clamp01(0.54 - segMidZ / (radius * 2.0)))
+          const taper = (1 - f0) * (1 - f0)
+          ctx.strokeStyle = `rgba(${nodeRgb}, ${(taper * depth * (isPrimary ? 0.72 : 0.38) * alpha).toFixed(3)})`
+          ctx.lineWidth = (isPrimary ? 2.35 : 1.45) * (1 - f0 * 0.72) * s0
+          ctx.beginPath()
+          ctx.moveTo(px0, py0)
+          ctx.lineTo(px1, py1)
+          ctx.stroke()
+        }
 
         Z0 = Z1
         s0 = s1
@@ -404,27 +417,26 @@ function orbitalPass(front) {
         py0 = py1
       }
 
-      const sc = fov / (fov + HZ)
-      const qx = cx + (m0 * hx + m1 * hy) * sc
-      const qy = cy + (m3 * hx + m4 * hy) * sc
-      const depth = Math.max(0.18, clamp01(0.58 - HZ / (radius * 2.1)))
-      const nodeR = (isPrimary ? 2.5 : 1.8) * (0.65 + depth * 0.62) * sc
+      if (headIsFront === front) {
+        const depth = Math.max(0.18, clamp01(0.56 - headZ / (radius * 2.0)))
+        const nodeR = (isPrimary ? 2.6 : 1.85) * (0.6 + depth * 0.7) * headScale
 
-      ctx.fillStyle = `rgba(${nodeRgb}, ${(0.2 * depth * alpha).toFixed(3)})`
-      ctx.beginPath()
-      ctx.arc(qx, qy, nodeR * 3.4, 0, Math.PI * 2)
-      ctx.fill()
-
-      ctx.fillStyle = `rgba(${nodeRgb}, ${(0.92 * depth * alpha).toFixed(3)})`
-      ctx.beginPath()
-      ctx.arc(qx, qy, nodeR, 0, Math.PI * 2)
-      ctx.fill()
-
-      if (front && isPrimary) {
-        ctx.fillStyle = `rgba(255, 255, 255, ${(0.75 * depth * alpha).toFixed(3)})`
+        ctx.fillStyle = `rgba(${nodeRgb}, ${(0.22 * depth * alpha).toFixed(3)})`
         ctx.beginPath()
-        ctx.arc(qx, qy, nodeR * 0.42, 0, Math.PI * 2)
+        ctx.arc(headX, headY, nodeR * 3.4, 0, Math.PI * 2)
         ctx.fill()
+
+        ctx.fillStyle = `rgba(${nodeRgb}, ${(0.94 * depth * alpha).toFixed(3)})`
+        ctx.beginPath()
+        ctx.arc(headX, headY, nodeR, 0, Math.PI * 2)
+        ctx.fill()
+
+        if (front && isPrimary) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${(0.82 * depth * alpha).toFixed(3)})`
+          ctx.beginPath()
+          ctx.arc(headX, headY, nodeR * 0.44, 0, Math.PI * 2)
+          ctx.fill()
+        }
       }
     }
   }
@@ -432,9 +444,9 @@ function orbitalPass(front) {
 
 function drawOrbital(t, now, alphaScale) {
   const cx = width * 0.5
-  const cy = height * 0.485
+  const cy = width >= 1024 ? height * 0.45 : height * 0.35
   const minDim = Math.min(width, height) * zoom
-  const fov = minDim * 1.38
+  const fov = minDim * 1.15
   const rgb = isDark ? '242, 240, 235' : '20, 20, 19'
   const pulse = waves.length > 0 ? getWaveImpulse(cx, cy, now) : 0
   const expand = 1 + pulse * 0.065
@@ -452,7 +464,7 @@ function drawOrbital(t, now, alphaScale) {
     ringRadius[r] = minDim * ring.rx * expand
   }
 
-  // Aerospace equatorial crosshair & cardinal brackets (deepest layer)
+  ctx = backCtx
   const spanX = minDim * 0.51
   const spanY = minDim * 0.42
   ctx.strokeStyle = `rgba(${rgb}, ${((isDark ? 0.065 : 0.055) * alphaScale).toFixed(3)})`
@@ -488,18 +500,18 @@ function drawOrbital(t, now, alphaScale) {
 }
 
 /* ========================================================================
-   MODE 1: LATTICE — Volumetric 3D Toroidal Flow & Geodesic Silk Mesh
+   MODE 1: LATTICE — Pure Monochrome Silk Torus + Sparse Brand Accent Stars
    ======================================================================== */
-const LINE_MAX = 0.42
+const LINE_MAX = 0.44
 const DOT_MAX = 0.95
 
 function drawLattice(t, now, alphaScale) {
   const cx = width * 0.5
-  const cy = height * 0.49
+  const cy = width >= 1024 ? height * 0.45 : height * 0.35
   const minDim = Math.min(width, height) * zoom
   const majorR = minDim * 0.36
   const minorR = minDim * 0.148
-  const fov = minDim * 1.48
+  const fov = minDim * 1.18
   const rgb = isDark ? '242, 240, 235' : '20, 20, 19'
 
   setRot(
@@ -562,11 +574,12 @@ function drawLattice(t, now, alphaScale) {
       }
     }
 
-    const depth = Math.max(0.08, clamp01(0.58 - rz / (majorR * 2.35)))
+    const depth = Math.max(0.08, clamp01(0.52 - rz / (majorR * 2.2)))
     const out = projectedLattice[i]
     out.x = sx
     out.y = sy
-    out.r = p.size * sc * (0.68 + depth * 0.72 + glow * 0.48)
+    out.z = rz
+    out.r = p.size * sc * (0.64 + depth * 0.78 + glow * 0.48)
     out.depth = depth
     out.accent = p.accent
     out.glow = glow
@@ -574,35 +587,36 @@ function drawLattice(t, now, alphaScale) {
 
   for (let pass = 0; pass < 2; pass++) {
     const front = pass === 1
+    ctx = front ? frontCtx : backCtx
 
-    // Geodesic silk mesh, alpha-bucketed into ≤10 strokes per hemisphere
-    const baseU = front ? (isDark ? 0.17 : 0.13) : (isDark ? 0.08 : 0.06)
-    const baseV = front ? (isDark ? 0.12 : 0.095) : (isDark ? 0.055 : 0.045)
+    const baseU = front ? (isDark ? 0.18 : 0.14) : (isDark ? 0.07 : 0.055)
+    const baseV = front ? (isDark ? 0.13 : 0.10) : (isDark ? 0.05 : 0.04)
     for (let ui = 0; ui < U_STEPS; ui++) {
       const nextUi = (ui + 1) % U_STEPS
       for (let vi = 0; vi < V_STEPS; vi += 2) {
         const a = projectedLattice[ui * V_STEPS + vi]
-        if ((a.depth >= 0.5) !== front || a.depth < 0.18) continue
-
         const b = projectedLattice[nextUi * V_STEPS + vi]
-        const boost = a.glow > b.glow ? a.glow : b.glow
-        pushLine((baseU * (a.depth + b.depth) * 0.5 + boost * 0.2) * alphaScale, LINE_MAX, a.x, a.y, b.x, b.y)
+        if (((a.z + b.z) * 0.5 <= 0) === front) {
+          const boost = a.glow > b.glow ? a.glow : b.glow
+          pushLine((baseU * (a.depth + b.depth) * 0.5 + boost * 0.2) * alphaScale, LINE_MAX, a.x, a.y, b.x, b.y)
+        }
 
         if (ui % 2 === 0) {
           const c = projectedLattice[ui * V_STEPS + (vi + 1) % V_STEPS]
-          pushLine(baseV * (a.depth + c.depth) * 0.5 * alphaScale, LINE_MAX, a.x, a.y, c.x, c.y)
+          if (((a.z + c.z) * 0.5 <= 0) === front) {
+            pushLine(baseV * (a.depth + c.depth) * 0.5 * alphaScale, LINE_MAX, a.x, a.y, c.x, c.y)
+          }
         }
       }
     }
-    flushLines(rgb, LINE_MAX, front ? 0.64 : 0.42)
+    flushLines(rgb, LINE_MAX, front ? 0.68 : 0.42)
 
-    // Particles: neutral dots batched, accent stars & lit halos drawn individually
     for (let i = 0; i < PARTICLE_COUNT; i++) {
       const pt = projectedLattice[i]
-      if ((pt.depth >= 0.5) !== front) continue
+      if ((pt.z <= 0) !== front) continue
       const dotAlpha = Math.min(DOT_MAX, isDark
-        ? 0.09 + pt.depth * 0.56 + pt.glow * 0.36
-        : 0.07 + pt.depth * 0.45 + pt.glow * 0.32) * alphaScale
+        ? 0.08 + pt.depth * 0.58 + pt.glow * 0.36
+        : 0.06 + pt.depth * 0.46 + pt.glow * 0.32) * alphaScale
 
       if (pt.accent) {
         const aRgb = accentRgbFor(pt.accent)
@@ -639,6 +653,7 @@ function drawModeByIndex(modeIdx, t, now, alphaScale) {
 
 function drawClickWaves(now) {
   if (!waves.length) return
+  ctx = frontCtx
   const rgb = isDark ? '242, 240, 235' : '20, 20, 19'
   for (let i = 0; i < waves.length; i++) {
     const w = waves[i]
@@ -655,13 +670,12 @@ function drawClickWaves(now) {
 }
 
 function drawFrame(now) {
-  if (!ctx || !width || !height) return
+  if (!backCtx || !frontCtx || !width || !height) return
   if (!startTime) startTime = now
   const dt = lastTickTime ? Math.min(80, now - lastTickTime) : 16
   lastTickTime = now
   const reduced = prefersReducedMotion.value
 
-  // Auto-cycle clock (pauses when the dial is hovered, during transitions, or with reduced motion)
   if (!reduced && !props.paused && !inTransition) {
     cycleElapsed += dt
     if (cycleElapsed >= AUTO_CYCLE_MS) {
@@ -678,7 +692,6 @@ function drawFrame(now) {
   const sp = reduced ? 0 : scrollProgressVal
   zoom = 1 + sp * 0.32
 
-  // Pointer spring; with no cursor (touch / idle) the camera drifts on a slow Lissajous path
   const hasPointer = pointer.tStrength > 0
   const targetNx = hasPointer ? pointer.tnx : Math.sin(t * 0.11) * 0.3
   const targetNy = hasPointer ? pointer.tny : Math.cos(t * 0.083) * 0.2
@@ -690,8 +703,12 @@ function drawFrame(now) {
   pointer.strength += (pointer.tStrength - pointer.strength) * 0.075
 
   pruneWaves(now)
-  ctx.clearRect(0, 0, width, height)
-  ctx.globalAlpha = 1 - sp * 0.72
+  backCtx.clearRect(0, 0, width, height)
+  frontCtx.clearRect(0, 0, width, height)
+
+  const frameAlpha = 1 - sp * 0.72
+  backCtx.globalAlpha = frameAlpha
+  frontCtx.globalAlpha = frameAlpha
 
   drawStarfield(t)
 
@@ -709,7 +726,8 @@ function drawFrame(now) {
   }
 
   drawClickWaves(now)
-  ctx.globalAlpha = 1
+  backCtx.globalAlpha = 1
+  frontCtx.globalAlpha = 1
 }
 
 function tick(now) {
@@ -742,8 +760,9 @@ function stopRaf() {
 
 function resizeCanvas() {
   const stage = stageRef.value
-  const canvas = canvasRef.value
-  if (!stage || !canvas) return
+  const bCanvas = backCanvasRef.value
+  const fCanvas = frontCanvasRef.value
+  if (!stage || !bCanvas || !fCanvas || !backCtx || !frontCtx) return
   const rect = stage.getBoundingClientRect()
   const nextW = Math.max(1, Math.round(rect.width))
   const nextH = Math.max(1, Math.round(rect.height))
@@ -751,9 +770,14 @@ function resizeCanvas() {
   width = nextW
   height = nextH
   dpr = Math.min(window.devicePixelRatio || 1, width > 1920 ? 1.5 : 2)
-  canvas.width = Math.floor(width * dpr)
-  canvas.height = Math.floor(height * dpr)
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  const pw = Math.floor(width * dpr)
+  const ph = Math.floor(height * dpr)
+  bCanvas.width = pw
+  bCanvas.height = ph
+  fCanvas.width = pw
+  fCanvas.height = ph
+  backCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  frontCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
   drawFrame(performance.now())
 }
 
@@ -774,6 +798,16 @@ function switchTo(idx, emitChange = true) {
 
 function setScrollProgress(val) {
   scrollProgressVal = clamp01(Number(val) || 0)
+  const el = nucleusWrapRef.value
+  if (el) {
+    if (scrollProgressVal <= 0) {
+      el.style.transform = ''
+      el.style.opacity = ''
+    } else {
+      el.style.transform = `translate3d(0, calc(-50% - ${(scrollProgressVal * 56).toFixed(1)}px), 0) scale(${(1 - scrollProgressVal * 0.08).toFixed(4)})`
+      el.style.opacity = String(Math.max(0, 1 - scrollProgressVal * 1.25).toFixed(3))
+    }
+  }
 }
 
 function selectMode(idx) {
@@ -840,10 +874,12 @@ defineExpose({
 
 onMounted(() => {
   if (!import.meta.client) return
-  const canvas = canvasRef.value
-  if (!canvas) return
-  ctx = canvas.getContext('2d', { alpha: true, desynchronized: true }) || canvas.getContext('2d')
-  if (!ctx) return
+  const bCanvas = backCanvasRef.value
+  const fCanvas = frontCanvasRef.value
+  if (!bCanvas || !fCanvas) return
+  backCtx = bCanvas.getContext('2d', { alpha: true, desynchronized: true }) || bCanvas.getContext('2d')
+  frontCtx = fCanvas.getContext('2d', { alpha: true, desynchronized: true }) || fCanvas.getContext('2d')
+  if (!backCtx || !frontCtx) return
 
   syncTheme()
   resizeCanvas()
@@ -891,29 +927,21 @@ onBeforeUnmount(() => {
 <style scoped>
 .hero-resonance-stage__aura {
   background:
-    radial-gradient(ellipse 46% 38% at 50% 47%, rgba(217, 119, 87, 0.045) 0%, rgba(99, 102, 241, 0.032) 48%, transparent 78%);
+    radial-gradient(ellipse 46% 38% at 50% 45%, rgba(217, 119, 87, 0.045) 0%, rgba(99, 102, 241, 0.032) 48%, transparent 78%);
 }
 
 .dark .hero-resonance-stage__aura {
   background:
-    radial-gradient(ellipse 46% 38% at 50% 47%, rgba(139, 147, 248, 0.085) 0%, rgba(240, 154, 128, 0.045) 48%, transparent 78%);
+    radial-gradient(ellipse 46% 38% at 50% 45%, rgba(139, 147, 248, 0.085) 0%, rgba(240, 154, 128, 0.045) 48%, transparent 78%);
 }
 
 .hero-resonance-stage__vignette {
-  background: radial-gradient(
-    ellipse 52% 40% at 50% 46%,
-    rgba(247, 246, 243, 0.70) 0%,
-    rgba(247, 246, 243, 0.16) 58%,
-    transparent 100%
-  );
+  background:
+    linear-gradient(to top, rgba(247, 246, 243, 0.65) 0%, rgba(247, 246, 243, 0.10) 26%, transparent 48%);
 }
 
 .dark .hero-resonance-stage__vignette {
-  background: radial-gradient(
-    ellipse 52% 40% at 50% 46%,
-    rgba(12, 12, 14, 0.70) 0%,
-    rgba(12, 12, 14, 0.18) 58%,
-    transparent 100%
-  );
+  background:
+    linear-gradient(to top, rgba(12, 12, 14, 0.70) 0%, rgba(12, 12, 14, 0.12) 26%, transparent 48%);
 }
 </style>

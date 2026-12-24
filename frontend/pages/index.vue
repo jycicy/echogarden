@@ -1,178 +1,184 @@
 <template>
   <div class="pb-8">
     <!-- =========================================================
-         FIRST SCREEN: Full-Bleed 3D Kinetic Resonance Hero Stage
+         FIRST SCREEN: Center Avatar Nucleus + Swiss Editorial Hero
          ========================================================= -->
     <section
       ref="heroRef"
-      class="hero-stage w-full -mt-24 min-h-[92dvh] flex flex-col items-center justify-between relative overflow-hidden px-5 sm:px-6 pt-28 sm:pt-32 pb-0"
+      class="hero-stage w-full -mt-24 min-h-[96dvh] flex flex-col justify-between relative overflow-hidden px-5 sm:px-8 xl:px-14 pt-24 pb-0"
       @pointermove="handleHeroPointerMove"
       @pointerleave="handleHeroPointerLeave"
       @click="handleHeroClick"
     >
-      <!-- 3D Interactive 2-Mode Kinetic Sculpture Canvas -->
+      <!-- 3D Interactive 2-Mode Kinetic Sculpture Canvas (True Dual-Canvas Front/Back Occlusion around Avatar) -->
       <HeroResonanceStage
         ref="resonanceRef"
         v-model="activeModeIdx"
         :paused="dialHovered"
         :on-progress="updateModeProgressBar"
-      />
+      >
+        <template #nucleus>
+          <div class="pointer-events-auto animate-fade-in-up flex flex-col items-center">
+            <HomeHeroOrbit :avatar-url="settings.authorAvatar" />
+            <div class="mt-3.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/75 dark:bg-[#141418]/75 border border-black/[0.06] dark:border-white/[0.1] backdrop-blur-md text-[10px] font-mono tracking-[0.14em] text-txt-secondary dark:text-txt-dark-secondary shadow-xs">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span>@{{ settings.authorName || 'jycicy' }}</span>
+            </div>
+          </div>
+        </template>
+      </HeroResonanceStage>
 
       <!-- Architectural Spatial Corner Reticles (Desktop Leica/Linear framing + Live Telemetry) -->
-      <div ref="reticlesRef" class="pointer-events-none hidden lg:block absolute inset-x-8 top-24 bottom-12 z-[3]" aria-hidden="true">
+      <div ref="reticlesRef" class="pointer-events-none hidden lg:block absolute inset-x-8 xl:inset-x-14 top-24 bottom-8 z-[5]" aria-hidden="true">
         <span class="absolute top-0 left-0 w-3 h-3 border-t border-l border-black/[0.15] dark:border-white/[0.18]"></span>
         <span class="absolute top-0 right-0 w-3 h-3 border-t border-r border-black/[0.15] dark:border-white/[0.18]"></span>
         <span class="absolute bottom-0 left-0 w-3 h-3 border-b border-l border-black/[0.15] dark:border-white/[0.18]"></span>
         <span class="absolute bottom-0 right-0 w-3 h-3 border-b border-r border-black/[0.15] dark:border-white/[0.18]"></span>
-        <span ref="clockElRef" class="absolute top-0.5 left-5 text-[9.5px] font-mono tracking-[0.18em] text-txt-muted/55 dark:text-txt-dark-muted/55 tabular-nums"></span>
-        <span class="absolute top-0.5 right-5 text-[9.5px] font-mono tracking-[0.18em] text-txt-muted/55 dark:text-txt-dark-muted/55">
-          KEYS [1/2] · [SPACE]
-        </span>
-        <span class="absolute bottom-0.5 left-5 text-[9.5px] font-mono tracking-[0.18em] text-txt-muted/55 dark:text-txt-dark-muted/55">
-          {{ heroModes[activeModeIdx].telemetry }}
-        </span>
-        <span class="absolute bottom-0.5 right-5 text-[9.5px] font-mono tracking-[0.18em] text-txt-muted/55 dark:text-txt-dark-muted/55">
-          CLICK TO PULSE
+        <span ref="clockElRef" class="absolute top-0.5 left-5 text-[9.5px] font-mono tracking-[0.18em] text-txt-muted/60 dark:text-txt-dark-muted/60 tabular-nums"></span>
+        <span class="absolute top-0.5 right-5 text-[9.5px] font-mono tracking-[0.18em] text-txt-muted/60 dark:text-txt-dark-muted/60">
+          KEYS [1/2] · [SPACE] · CLICK TO PULSE
         </span>
       </div>
 
-      <!-- Centered Foreground Sanctuary Stack (imperative scroll-linked parallax lift wrapper — 0 Vue re-renders) -->
-      <div ref="heroContentRef" class="relative z-10 w-full my-auto pointer-events-none">
-      <div class="w-full max-w-3xl mx-auto flex flex-col items-center text-center py-6 animate-fade-in-up">
-        <!-- Micro Live Status Pill -->
-        <div class="mb-5 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/75 dark:bg-white/[0.06] border border-black/[0.07] dark:border-white/[0.11] backdrop-blur-md text-[10.5px] font-mono tracking-[0.14em] text-txt-secondary dark:text-txt-dark-secondary shadow-xs pointer-events-auto">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true"></span>
-          <span>ECHO GARDEN · DIGITAL ARCHIVE</span>
-        </div>
+      <!-- Scroll-Linked Parallax Content Layer (Bottom Editorial Anchor) -->
+      <div ref="heroContentRef" class="relative z-10 flex-1 flex flex-col justify-end pointer-events-none pt-[54dvh] lg:pt-0">
 
-        <!-- 1. Jewel-Like Glass Avatar Medallion (with emerald online dot) -->
-        <div class="mb-5 pointer-events-auto">
-          <HomeHeroOrbit :avatar-url="settings.authorAvatar" />
-        </div>
+        <!-- BOTTOM EDITORIAL ANCHOR ROW: Left Swiss Title + Center Scroll Guide + Right Spatial Hardware Dial -->
+        <div class="w-full max-w-[1380px] mx-auto mt-auto pb-8 lg:pb-12 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-4 items-end">
+          <!-- Left (5 cols): Editorial Title, Poetic Subtitle & Action Pills -->
+          <div class="lg:col-span-5 flex flex-col items-center lg:items-start text-center lg:text-left animate-fade-in-up pointer-events-auto">
+            <div class="mb-3 inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/75 dark:bg-white/[0.06] border border-black/[0.07] dark:border-white/[0.11] backdrop-blur-md text-[10px] font-mono tracking-[0.14em] text-txt-secondary dark:text-txt-dark-secondary shadow-xs">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true"></span>
+              <span>ECHO GARDEN · DIGITAL ARCHIVE</span>
+            </div>
 
-        <!-- 2. Sculpted Display Headline (full vertical clearance, zero clipping) -->
-        <h1 class="hero-copy-halo font-sans text-3xl sm:text-5xl md:text-[3.35rem] font-semibold leading-[1.34] text-txt dark:text-txt-dark tracking-[-0.034em] mb-4 pointer-events-auto">
-          Hello! 欢迎来到
-          <span class="hero-copy-no-halo hero-title-shimmer inline-block py-2 -my-1 leading-[1.42] mx-1 font-bold bg-gradient-to-r from-[#D97757] via-[#6366F1] to-[#38BDF8] dark:from-[#F09A80] dark:via-[#8B93F8] dark:to-[#56CCF2] bg-clip-text text-transparent">
-            Jycicy の Blog.
-          </span>
-        </h1>
+            <h1 class="hero-copy-halo font-sans text-3xl sm:text-4xl xl:text-[2.75rem] font-semibold leading-[1.24] text-txt dark:text-txt-dark tracking-[-0.032em] mb-3">
+              <span class="block">Hello! 欢迎来到</span>
+              <span class="hero-copy-no-halo hero-title-shimmer inline-block py-1.5 -my-1 leading-[1.35] font-bold bg-gradient-to-r from-[#D97757] via-[#6366F1] to-[#38BDF8] dark:from-[#F09A80] dark:via-[#8B93F8] dark:to-[#56CCF2] bg-clip-text text-transparent">
+                Jycicy の Blog.
+              </span>
+            </h1>
 
-        <!-- 3. Calm Cross-Fading Subtitle -->
-        <div
-          class="min-h-[3.25rem] sm:min-h-7 max-w-xl flex items-center justify-center mb-8 px-1 pointer-events-auto"
-          @mouseenter="phrasePaused = true"
-          @mouseleave="phrasePaused = false"
-          @focusin="phrasePaused = true"
-          @focusout="phrasePaused = false"
-        >
-          <Transition name="phrase-slide" mode="out-in">
-            <p
-              :key="activePhraseIndex"
-              class="hero-copy-halo text-sm sm:text-base leading-relaxed text-center text-txt-secondary dark:text-txt-dark-secondary font-sans font-normal [overflow-wrap:anywhere]"
+            <div
+              class="min-h-[2.75rem] sm:min-h-6 max-w-md flex items-center justify-center lg:justify-start mb-5"
+              @mouseenter="phrasePaused = true"
+              @mouseleave="phrasePaused = false"
+              @focusin="phrasePaused = true"
+              @focusout="phrasePaused = false"
             >
-              {{ phrases[activePhraseIndex] }}
-            </p>
-          </Transition>
-        </div>
+              <Transition name="phrase-slide" mode="out-in">
+                <p
+                  :key="activePhraseIndex"
+                  class="hero-copy-halo text-xs sm:text-sm leading-relaxed text-txt-secondary dark:text-txt-dark-secondary font-sans font-normal [overflow-wrap:anywhere]"
+                >
+                  {{ phrases[activePhraseIndex] }}
+                </p>
+              </Transition>
+            </div>
 
-        <!-- 4. Tactile Apple / Linear Action Cluster -->
-        <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 pointer-events-auto">
-          <NuxtLink
-            to="/channel/dev"
-            class="hero-primary-btn px-6 py-2.5 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs sm:text-sm font-semibold hover:-translate-y-0.5 hover:opacity-95 active:scale-[0.98] transition-all duration-300 ease-out inline-flex items-center gap-1.5 group"
-          >
-            <span>探索开发调优</span>
-            <span class="group-hover:translate-x-0.5 transition-transform" aria-hidden="true">→</span>
-          </NuxtLink>
-          <NuxtLink
-            to="/guestbook"
-            class="px-5 py-2.5 rounded-full apple-glass border border-black/[0.08] dark:border-white/[0.12] text-xs sm:text-sm font-medium text-txt dark:text-txt-dark hover:border-txt/25 dark:hover:border-txt-dark/28 hover:bg-white/85 dark:hover:bg-white/[0.1] hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300 ease-out"
-          >
-            去留言板坐坐
-          </NuxtLink>
-          <NuxtLink
-            to="/chat"
-            class="px-4 py-2.5 rounded-full apple-glass border border-black/[0.07] dark:border-white/[0.1] text-xs sm:text-sm font-medium text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300 ease-out inline-flex items-center gap-1.5"
-          >
-            <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400" aria-hidden="true"></span>
-            <span>AI 导师</span>
-          </NuxtLink>
-        </div>
-      </div>
-      </div>
+            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2">
+              <NuxtLink
+                to="/channel/dev"
+                class="hero-primary-btn px-5 py-2.5 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] text-xs font-semibold hover:-translate-y-0.5 hover:opacity-95 active:scale-[0.98] transition-all duration-300 ease-out inline-flex items-center gap-1.5 group"
+              >
+                <span>探索开发调优</span>
+                <span class="group-hover:translate-x-0.5 transition-transform" aria-hidden="true">→</span>
+              </NuxtLink>
+              <NuxtLink
+                to="/guestbook"
+                class="px-4 py-2.5 rounded-full apple-glass border border-black/[0.08] dark:border-white/[0.12] text-xs font-medium text-txt dark:text-txt-dark hover:border-txt/25 dark:hover:border-txt-dark/28 hover:bg-white/85 dark:hover:bg-white/[0.1] hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300 ease-out"
+              >
+                留言板
+              </NuxtLink>
+              <NuxtLink
+                to="/chat"
+                class="px-4 py-2.5 rounded-full apple-glass border border-black/[0.07] dark:border-white/[0.1] text-xs font-medium text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300 ease-out inline-flex items-center gap-1.5"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400" aria-hidden="true"></span>
+                <span>AI 导师</span>
+              </NuxtLink>
+            </div>
+          </div>
 
-      <!-- Bottom Hero Dock: Hardware-Grade Spatial Dial + Hairline Scroll Guide -->
-      <div class="relative z-10 w-full flex flex-col items-center gap-4 mt-4" @click.stop>
-        <!-- Frosted Spatial Mode Dial with Sliding Pill & Live Cycle Progress -->
-        <div
-          class="relative overflow-hidden inline-flex items-center gap-2.5 pl-3.5 pr-1.5 py-1.5 rounded-full bg-white/80 dark:bg-[#141418]/82 border border-black/[0.08] dark:border-white/[0.12] backdrop-blur-2xl shadow-[0_14px_36px_-12px_rgba(0,0,0,0.18),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_16px_40px_-12px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.09)]"
-          @mouseenter="dialHovered = true"
-          @mouseleave="dialHovered = false"
-        >
-          <span class="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-mono tracking-[0.16em] text-txt-muted dark:text-txt-dark-muted tabular-nums">
-            <span class="w-1.5 h-1.5 rounded-full" :class="dialHovered ? 'bg-amber-500' : 'bg-emerald-500'"></span>
-            <span>{{ heroModes[activeModeIdx].code }}</span>
-          </span>
-          <span class="hidden sm:inline h-3.5 w-px bg-black/[0.1] dark:bg-white/[0.14]" aria-hidden="true"></span>
-
-          <!-- Sliding Segmented Track -->
-          <div class="relative grid grid-cols-2 p-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.06]" role="tablist" aria-label="切换首页动态视觉模式">
-            <span
-              aria-hidden="true"
-              class="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-[#141413] dark:bg-[#F4F3EF] shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.2,0.9,0.25,1)]"
-              :style="{ transform: `translate3d(${activeModeIdx * 100}%, 0, 0)` }"
-            ></span>
+          <!-- Center (2 cols): Minimal Hairline Scroll Breath Guide -->
+          <div class="lg:col-span-2 flex justify-center order-last lg:order-none pointer-events-auto" @click.stop>
             <button
-              v-for="(m, idx) in heroModes"
-              :key="m.key"
               type="button"
-              role="tab"
-              :aria-selected="activeModeIdx === idx"
-              @click="selectHeroMode(idx)"
-              class="relative z-10 h-6 w-14 rounded-full text-[11px] font-medium leading-none flex items-center justify-center transition-colors duration-200 cursor-pointer"
-              :class="activeModeIdx === idx
-                ? 'text-[#FAF9F7] dark:text-[#111113] font-semibold'
-                : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
+              @click="scrollToDashboard"
+              class="inline-flex flex-col items-center gap-1.5 text-[10px] font-mono tracking-[0.18em] uppercase text-txt-muted dark:text-txt-dark-muted hover:text-txt dark:hover:text-txt-dark transition-colors cursor-pointer group"
             >
-              {{ m.name }}
+              <span>向下探索</span>
+              <span class="flex flex-col items-center">
+                <span class="hero-scroll-line w-px h-6 bg-gradient-to-b from-txt/40 dark:from-txt-dark/45 to-transparent"></span>
+                <svg class="w-3 h-3 -mt-1 opacity-60 group-hover:translate-y-0.5 group-hover:opacity-100 transition-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </span>
             </button>
           </div>
 
-          <!-- Hairline Cycle Progress Bar along bottom edge (imperatively updated via ref, 0 Vue re-renders) -->
-          <span
-            aria-hidden="true"
-            class="absolute bottom-0 left-3 right-3 h-[1.5px] bg-black/[0.05] dark:bg-white/[0.07] overflow-hidden rounded-full"
-          >
-            <span
-              ref="progressBarRef"
-              class="block h-full bg-[#141413]/45 dark:bg-[#F4F3EF]/50 origin-left"
-              style="transform: scaleX(0)"
-            ></span>
-          </span>
+          <!-- Right (5 cols): Telemetry Caption + Hardware-Grade Spatial Mode Dial -->
+          <div class="lg:col-span-5 flex flex-col items-center lg:items-end gap-2.5 pointer-events-auto" @click.stop>
+            <p class="hidden lg:block text-[10px] font-mono tracking-[0.16em] text-txt-muted/70 dark:text-txt-dark-muted/70">
+              {{ heroModes[activeModeIdx].telemetry }}
+            </p>
+
+            <!-- Frosted Spatial Mode Dial with Sliding Pill & Live Cycle Progress -->
+            <div
+              class="relative overflow-hidden inline-flex items-center gap-2.5 pl-3.5 pr-1.5 py-1.5 rounded-full bg-white/80 dark:bg-[#141418]/82 border border-black/[0.08] dark:border-white/[0.12] backdrop-blur-2xl shadow-[0_14px_36px_-12px_rgba(0,0,0,0.18),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_16px_40px_-12px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.09)]"
+              @mouseenter="dialHovered = true"
+              @mouseleave="dialHovered = false"
+            >
+              <span class="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-mono tracking-[0.16em] text-txt-muted dark:text-txt-dark-muted tabular-nums">
+                <span class="w-1.5 h-1.5 rounded-full" :class="dialHovered ? 'bg-amber-500' : 'bg-emerald-500'"></span>
+                <span>{{ heroModes[activeModeIdx].code }}</span>
+              </span>
+              <span class="hidden sm:inline h-3.5 w-px bg-black/[0.1] dark:bg-white/[0.14]" aria-hidden="true"></span>
+
+              <!-- Sliding Segmented Track -->
+              <div class="relative grid grid-cols-2 p-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.06]" role="tablist" aria-label="切换首页动态视觉模式">
+                <span
+                  aria-hidden="true"
+                  class="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-[#141413] dark:bg-[#F4F3EF] shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.2,0.9,0.25,1)]"
+                  :style="{ transform: `translate3d(${activeModeIdx * 100}%, 0, 0)` }"
+                ></span>
+                <button
+                  v-for="(m, idx) in heroModes"
+                  :key="m.key"
+                  type="button"
+                  role="tab"
+                  :aria-selected="activeModeIdx === idx"
+                  @click="selectHeroMode(idx)"
+                  class="relative z-10 h-6 w-14 rounded-full text-[11px] font-medium leading-none flex items-center justify-center transition-colors duration-200 cursor-pointer"
+                  :class="activeModeIdx === idx
+                    ? 'text-[#FAF9F7] dark:text-[#111113] font-semibold'
+                    : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
+                >
+                  {{ m.name }}
+                </button>
+              </div>
+
+              <!-- Hairline Cycle Progress Bar along bottom edge (imperatively updated via ref, 0 Vue re-renders) -->
+              <span
+                aria-hidden="true"
+                class="absolute bottom-0 left-3 right-3 h-[1.5px] bg-black/[0.05] dark:bg-white/[0.07] overflow-hidden rounded-full"
+              >
+                <span
+                  ref="progressBarRef"
+                  class="block h-full bg-[#141413]/45 dark:bg-[#F4F3EF]/50 origin-left"
+                  style="transform: scaleX(0)"
+                ></span>
+              </span>
+            </div>
+          </div>
         </div>
-
-        <!-- Minimal Hairline Scroll Breath Guide -->
-        <button
-          type="button"
-          @click="scrollToDashboard"
-          class="inline-flex flex-col items-center gap-1.5 text-[10px] font-mono tracking-[0.18em] uppercase text-txt-muted dark:text-txt-dark-muted hover:text-txt dark:hover:text-txt-dark transition-colors cursor-pointer group"
-        >
-          <span>向下探索</span>
-          <span class="flex flex-col items-center">
-            <span class="hero-scroll-line w-px h-6 bg-gradient-to-b from-txt/40 dark:from-txt-dark/45 to-transparent"></span>
-            <svg class="w-3 h-3 -mt-1 opacity-60 group-hover:translate-y-0.5 group-hover:opacity-100 transition-all" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </span>
-        </button>
-
-        <!-- Centered 1px Luminous Hairline Divider -->
-        <div
-          class="w-full max-w-6xl h-px mt-2 bg-gradient-to-r from-transparent via-black/[0.12] dark:via-white/[0.16] to-transparent pointer-events-none"
-          aria-hidden="true"
-        ></div>
       </div>
+
+      <!-- Centered 1px Luminous Hairline Divider -->
+      <div
+        class="relative z-10 w-full max-w-6xl mx-auto h-px bg-gradient-to-r from-transparent via-black/[0.12] dark:via-white/[0.16] to-transparent pointer-events-none"
+        aria-hidden="true"
+      ></div>
     </section>
 
     <!-- =========================================================

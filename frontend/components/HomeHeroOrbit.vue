@@ -17,7 +17,7 @@
 
     <!-- Jewel-Like Double-Bezel Glass Avatar Medallion with Micro 3D Tilt -->
     <div
-      class="relative w-20 h-20 sm:w-[88px] sm:h-[88px] rounded-full p-1.5 bg-white/88 dark:bg-white/[0.09] border border-black/[0.08] dark:border-white/[0.18] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_22px_48px_-14px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-md transition-transform duration-300 ease-out"
+      class="relative w-24 h-24 sm:w-[104px] sm:h-[104px] rounded-full p-1.5 bg-white/90 dark:bg-white/[0.1] border border-black/[0.08] dark:border-white/[0.2] shadow-[0_22px_50px_-14px_rgba(0,0,0,0.26),inset_0_1px_0_rgba(255,255,255,0.95)] dark:shadow-[0_24px_56px_-14px_rgba(0,0,0,0.78),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md transition-transform duration-300 ease-out"
       :style="tiltStyle"
     >
       <img

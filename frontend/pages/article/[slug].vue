@@ -172,7 +172,7 @@
         </header>
 
         <!-- Article content -->
-        <article>
+        <article @click="handleArticleBodyClick">
           <div v-if="article" class="animate-fade-in-up">
             <NotionRenderer v-if="article.contentJson" :blocks="parsedBlocks" @headings="headings = $event" />
             <MarkdownRenderer v-else :content="article.content || ''" @headings="headings = $event" />
@@ -565,6 +565,59 @@
       </div>
     </Transition>
 
+    <!-- Article Image Zoom Lightbox -->
+    <Teleport to="body">
+      <Transition name="modal-fade">
+        <div
+          v-if="lightboxImage"
+          class="fixed inset-0 z-[115] bg-black/82 backdrop-blur-xl flex flex-col items-center justify-center p-4 sm:p-8"
+          role="dialog"
+          aria-modal="true"
+          aria-label="图片放大预览"
+          @click.self="closeLightbox"
+        >
+          <div class="relative max-w-6xl w-full flex flex-col items-center gap-4">
+            <div class="max-h-[80vh] max-w-full overflow-auto rounded-2xl">
+              <img
+                :src="lightboxImage.src"
+                :alt="lightboxImage.alt || '文章插图'"
+                @click="lightboxZoomed = !lightboxZoomed"
+                class="rounded-2xl border border-white/10 shadow-2xl transition-transform duration-300 ease-out"
+                :class="lightboxZoomed ? 'max-h-none max-w-none w-auto scale-100 cursor-zoom-out' : 'max-h-[78vh] w-auto object-contain cursor-zoom-in'"
+              />
+            </div>
+
+            <div class="flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/10 border border-white/15 backdrop-blur-md text-white text-xs font-mono">
+              <span v-if="lightboxImage.alt" class="truncate max-w-[200px] sm:max-w-xs">{{ lightboxImage.alt }}</span>
+              <span v-if="lightboxImage.alt" class="opacity-40">·</span>
+              <button
+                type="button"
+                @click="lightboxZoomed = !lightboxZoomed"
+                class="px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 transition-colors cursor-pointer"
+              >
+                {{ lightboxZoomed ? '适应屏幕' : '原尺寸' }}
+              </button>
+              <a
+                :href="lightboxImage.src"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 transition-colors"
+              >
+                新标签打开
+              </a>
+              <button
+                type="button"
+                @click="closeLightbox"
+                class="px-2.5 py-0.5 rounded-full bg-white text-black font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+              >
+                关闭
+              </button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
   </div>
 </template>
 
@@ -589,6 +642,29 @@ const notFound = ref(false)
 const loadError = ref(false)
 const headings = ref([])
 const activeHeading = ref('')
+const lightboxImage = ref(null)
+const lightboxZoomed = ref(false)
+
+function handleArticleBodyClick(e) {
+  const target = e.target
+  if (!(target instanceof HTMLImageElement)) return
+  if (!target.closest('.prose-article')) return
+  const src = target.currentSrc || target.src
+  if (!src) return
+  lightboxImage.value = { src, alt: target.alt || '' }
+  lightboxZoomed.value = false
+}
+
+function closeLightbox() {
+  lightboxImage.value = null
+  lightboxZoomed.value = false
+}
+
+function handleLightboxKeydown(e) {
+  if (e.key === 'Escape' && lightboxImage.value) {
+    closeLightbox()
+  }
+}
 const { token, isAuthenticated, authFetch, openAuthModal } = useAuth()
 const { scrollBehavior } = useReducedMotion()
 const allArticles = useState('articles-nav-cache', () => [])
@@ -1048,6 +1124,7 @@ onMounted(async () => {
   window.addEventListener('scroll', handleScroll, { passive: true })
   window.addEventListener('click', handleMobileTocOutsideClick)
   window.addEventListener('keydown', handleMobileTocKeydown)
+  window.addEventListener('keydown', handleLightboxKeydown)
   handleScroll()
 
   loadChatHistory(articleSlug.value)
@@ -1080,6 +1157,7 @@ watch(aiMessages, (newVal) => {
 watch(() => route.params.slug, (newSlug) => {
   stopAiTyping()
   mobileTocOpen.value = false
+  closeLightbox()
   if (saveArticleChatTimer) {
     clearTimeout(saveArticleChatTimer)
     saveArticleChatTimer = null
@@ -1098,6 +1176,7 @@ onBeforeUnmount(() => {
     window.removeEventListener('scroll', handleScroll)
     window.removeEventListener('click', handleMobileTocOutsideClick)
     window.removeEventListener('keydown', handleMobileTocKeydown)
+    window.removeEventListener('keydown', handleLightboxKeydown)
   }
   if (scrollRafId !== null && import.meta.client) {
     window.cancelAnimationFrame(scrollRafId)

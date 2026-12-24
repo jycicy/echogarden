@@ -1,7 +1,25 @@
 <template>
-  <div class="hero-avatar relative inline-flex items-center justify-center select-none">
-    <!-- Jewel-Like Double-Bezel Glass Avatar Medallion -->
-    <div class="relative w-20 h-20 sm:w-[88px] sm:h-[88px] rounded-full p-1.5 bg-white/85 dark:bg-white/[0.09] border border-black/[0.08] dark:border-white/[0.18] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.22)] dark:shadow-[0_22px_48px_-14px_rgba(0,0,0,0.72)] backdrop-blur-md">
+  <div
+    ref="medallionRef"
+    class="hero-avatar relative inline-flex items-center justify-center select-none"
+    @pointermove="handleMove"
+    @pointerleave="handleLeave"
+  >
+    <!-- Whisper-Quiet Rotating Hairline Orbital Bezel -->
+    <span
+      class="hero-avatar__orbit pointer-events-none absolute -inset-2.5 rounded-full border border-dashed border-black/[0.11] dark:border-white/[0.14]"
+      aria-hidden="true"
+    ></span>
+    <span
+      class="hero-avatar__glow pointer-events-none absolute -inset-1 rounded-full opacity-0 transition-opacity duration-500"
+      aria-hidden="true"
+    ></span>
+
+    <!-- Jewel-Like Double-Bezel Glass Avatar Medallion with Micro 3D Tilt -->
+    <div
+      class="relative w-20 h-20 sm:w-[88px] sm:h-[88px] rounded-full p-1.5 bg-white/88 dark:bg-white/[0.09] border border-black/[0.08] dark:border-white/[0.18] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_22px_48px_-14px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.16)] backdrop-blur-md transition-transform duration-300 ease-out"
+      :style="tiltStyle"
+    >
       <img
         :src="avatarUrl || '/avatar.jpg'"
         alt="Jycicy Avatar"
@@ -27,11 +45,55 @@ defineProps({
     default: '/avatar.jpg'
   }
 })
+
+const { prefersReducedMotion } = useReducedMotion()
+const medallionRef = ref(null)
+const rx = ref(0)
+const ry = ref(0)
+
+const tiltStyle = computed(() => {
+  if (prefersReducedMotion.value || (rx.value === 0 && ry.value === 0)) return {}
+  return {
+    transform: `perspective(320px) rotateX(${rx.value.toFixed(1)}deg) rotateY(${ry.value.toFixed(1)}deg) scale(1.03)`
+  }
+})
+
+function handleMove(e) {
+  if (prefersReducedMotion.value || e.pointerType === 'touch' || !medallionRef.value) return
+  const rect = medallionRef.value.getBoundingClientRect()
+  const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2
+  const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2
+  rx.value = -ny * 9
+  ry.value = nx * 9
+}
+
+function handleLeave() {
+  rx.value = 0
+  ry.value = 0
+}
 </script>
 
 <style>
+.hero-avatar__orbit {
+  animation: hero-avatar-bezel-spin 36s linear infinite;
+}
+
+.hero-avatar__glow {
+  background: radial-gradient(circle, rgba(217, 119, 87, 0.16), rgba(99, 102, 241, 0.12) 55%, transparent 72%);
+  filter: blur(10px);
+}
+
+.hero-avatar:hover .hero-avatar__glow {
+  opacity: 1;
+}
+
 .hero-avatar__ping {
   animation: hero-avatar-online-ping 2.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes hero-avatar-bezel-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 @keyframes hero-avatar-online-ping {
@@ -46,7 +108,8 @@ defineProps({
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-avatar__ping {
+  .hero-avatar__ping,
+  .hero-avatar__orbit {
     animation: none;
   }
 }

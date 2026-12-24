@@ -25,6 +25,7 @@ const props = defineProps({
   }
 })
 
+const route = useRoute()
 const colorMode = useColorMode()
 const domDark = ref(false)
 const isDarkActive = computed(() => colorMode.value === 'dark' || domDark.value)
@@ -358,8 +359,12 @@ onMounted(() => {
     }
   }
 
+  function isHomeHeroCovered() {
+    return route.path === '/' && window.scrollY < window.innerHeight * 0.65
+  }
+
   handlePointerMove = (e) => {
-    if (reducedMotion || e.pointerType === 'touch') return
+    if (reducedMotion || e.pointerType === 'touch' || isHomeHeroCovered()) return
     if (pointer.targetStrength === 0) {
       pointer.x = e.clientX
       pointer.y = e.clientY
@@ -379,7 +384,7 @@ onMounted(() => {
   }
 
   handlePointerDown = (e) => {
-    if (reducedMotion) return
+    if (reducedMotion || isHomeHeroCovered()) return
     lastInteractionAt = performance.now()
     lastAmbientAt = lastInteractionAt
     spawnRipple(e.clientX, e.clientY, 1)

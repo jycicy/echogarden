@@ -10,13 +10,8 @@
       @pointerleave="handleHeroPointerLeave"
       @click="handleHeroClick"
     >
-      <!-- 3D Interactive 2-Mode Kinetic Sculpture Canvas (True Dual-Canvas Front/Back Occlusion around Avatar) -->
-      <HeroResonanceStage
-        ref="resonanceRef"
-        v-model="activeModeIdx"
-        :paused="dialHovered"
-        :on-progress="updateModeProgressBar"
-      >
+      <!-- 3D Interactive Toroidal Lattice Manifold Canvas (True Dual-Canvas Front/Back Occlusion around Avatar) -->
+      <HeroResonanceStage ref="resonanceRef">
         <template #nucleus>
           <div class="pointer-events-auto animate-fade-in-up flex flex-col items-center">
             <HomeHeroOrbit :avatar-url="settings.authorAvatar" />
@@ -36,7 +31,7 @@
         <span class="absolute bottom-0 right-0 w-3 h-3 border-b border-r border-black/[0.15] dark:border-white/[0.18]"></span>
         <span ref="clockElRef" class="absolute top-0.5 left-5 text-[9.5px] font-mono tracking-[0.18em] text-txt-muted/60 dark:text-txt-dark-muted/60 tabular-nums"></span>
         <span class="absolute top-0.5 right-5 text-[9.5px] font-mono tracking-[0.18em] text-txt-muted/60 dark:text-txt-dark-muted/60">
-          KEYS [1/2] · [SPACE] · CLICK TO PULSE
+          KEYS [SPACE] · CLICK TO PULSE
         </span>
       </div>
 
@@ -117,60 +112,8 @@
             </button>
           </div>
 
-          <!-- Right (5 cols): Telemetry Caption + Hardware-Grade Spatial Mode Dial -->
-          <div class="lg:col-span-5 flex flex-col items-center lg:items-end gap-2.5 pointer-events-auto" @click.stop>
-            <p class="hidden lg:block text-[10px] font-mono tracking-[0.16em] text-txt-muted/70 dark:text-txt-dark-muted/70">
-              {{ heroModes[activeModeIdx].telemetry }}
-            </p>
-
-            <!-- Frosted Spatial Mode Dial with Sliding Pill & Live Cycle Progress -->
-            <div
-              class="relative overflow-hidden inline-flex items-center gap-2.5 pl-3.5 pr-1.5 py-1.5 rounded-full bg-white/80 dark:bg-[#141418]/82 border border-black/[0.08] dark:border-white/[0.12] backdrop-blur-2xl shadow-[0_14px_36px_-12px_rgba(0,0,0,0.18),inset_0_1px_0_rgba(255,255,255,0.85)] dark:shadow-[0_16px_40px_-12px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.09)]"
-              @mouseenter="dialHovered = true"
-              @mouseleave="dialHovered = false"
-            >
-              <span class="hidden sm:inline-flex items-center gap-1.5 text-[10px] font-mono tracking-[0.16em] text-txt-muted dark:text-txt-dark-muted tabular-nums">
-                <span class="w-1.5 h-1.5 rounded-full" :class="dialHovered ? 'bg-amber-500' : 'bg-emerald-500'"></span>
-                <span>{{ heroModes[activeModeIdx].code }}</span>
-              </span>
-              <span class="hidden sm:inline h-3.5 w-px bg-black/[0.1] dark:bg-white/[0.14]" aria-hidden="true"></span>
-
-              <!-- Sliding Segmented Track -->
-              <div class="relative grid grid-cols-2 p-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.06]" role="tablist" aria-label="切换首页动态视觉模式">
-                <span
-                  aria-hidden="true"
-                  class="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-[#141413] dark:bg-[#F4F3EF] shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.2,0.9,0.25,1)]"
-                  :style="{ transform: `translate3d(${activeModeIdx * 100}%, 0, 0)` }"
-                ></span>
-                <button
-                  v-for="(m, idx) in heroModes"
-                  :key="m.key"
-                  type="button"
-                  role="tab"
-                  :aria-selected="activeModeIdx === idx"
-                  @click="selectHeroMode(idx)"
-                  class="relative z-10 h-6 w-14 rounded-full text-[11px] font-medium leading-none flex items-center justify-center transition-colors duration-200 cursor-pointer"
-                  :class="activeModeIdx === idx
-                    ? 'text-[#FAF9F7] dark:text-[#111113] font-semibold'
-                    : 'text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
-                >
-                  {{ m.name }}
-                </button>
-              </div>
-
-              <!-- Hairline Cycle Progress Bar along bottom edge (imperatively updated via ref, 0 Vue re-renders) -->
-              <span
-                aria-hidden="true"
-                class="absolute bottom-0 left-3 right-3 h-[1.5px] bg-black/[0.05] dark:bg-white/[0.07] overflow-hidden rounded-full"
-              >
-                <span
-                  ref="progressBarRef"
-                  class="block h-full bg-[#141413]/45 dark:bg-[#F4F3EF]/50 origin-left"
-                  style="transform: scaleX(0)"
-                ></span>
-              </span>
-            </div>
-          </div>
+          <!-- Right (5 cols): Empty spatial balance column so Scroll Guide stays optically centered -->
+          <div class="hidden lg:block lg:col-span-5" aria-hidden="true"></div>
         </div>
       </div>
 
@@ -667,20 +610,12 @@ useHead({ title: 'EchoGarden · Jycicy 的数字花园' })
 const { settings, refreshSettings } = useSiteSettings()
 const activePhraseIndex = ref(0)
 const phrasePaused = ref(false)
-const activeModeIdx = ref(0)
-const dialHovered = ref(false)
 const resonanceRef = ref(null)
 const heroRef = ref(null)
 const heroContentRef = ref(null)
 const reticlesRef = ref(null)
-const progressBarRef = ref(null)
 const clockElRef = ref(null)
 const { prefersReducedMotion, scrollBehavior } = useReducedMotion()
-
-function updateModeProgressBar(p) {
-  const el = progressBarRef.value
-  if (el) el.style.transform = `scaleX(${p.toFixed(4)})`
-}
 
 // Imperative scroll-linked exit: 0 Vue re-renders during scroll
 let heroScrollRaf = 0
@@ -712,11 +647,6 @@ function handleHeroScroll() {
   })
 }
 
-const heroModes = [
-  { key: 'orbital', code: '01 · ORBITAL', name: '星轨', telemetry: 'GYROSCOPIC ARMILLARY · 6 AXES' },
-  { key: 'lattice', code: '02 · LATTICE', name: '流场', telemetry: 'TOROIDAL MANIFOLD · 720 NODES' }
-]
-
 const quickPrompts = [
   'Redis 为什么这么快？',
   'InnoDB 和 MyISAM 的核心区别',
@@ -726,11 +656,18 @@ const quickPrompts = [
 let clockTimer = null
 
 function updateClock() {
-  if (document.hidden) return
+  if (document.hidden || window.innerWidth < 1024 || window.scrollY > window.innerHeight) return
   const el = clockElRef.value
   if (!el) return
   const now = new Date()
   el.textContent = `UTC+8 · ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`
+}
+
+function triggerCenterPulse() {
+  const rect = heroRef.value?.getBoundingClientRect()
+  if (rect) {
+    resonanceRef.value?.triggerPulse(rect.left + rect.width * 0.5, rect.top + rect.height * 0.45)
+  }
 }
 
 function handleHeroKeydown(e) {
@@ -738,16 +675,9 @@ function handleHeroKeydown(e) {
   const tag = (e.target?.tagName || '').toLowerCase()
   if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return
   if (window.scrollY > (heroRef.value?.offsetHeight || 600) * 0.75) return
-  if (e.key === '1') {
-    selectHeroMode(0)
-  } else if (e.key === '2') {
-    selectHeroMode(1)
-  } else if (e.code === 'Space') {
+  if (e.code === 'Space') {
     e.preventDefault()
-    const rect = heroRef.value?.getBoundingClientRect()
-    if (rect) {
-      resonanceRef.value?.triggerPulse(rect.left + rect.width * 0.5, rect.top + rect.height * 0.48)
-    }
+    triggerCenterPulse()
   }
 }
 
@@ -763,11 +693,6 @@ function handleHeroPointerLeave() {
 function handleHeroClick(e) {
   if (e.target?.closest?.('a, button')) return
   resonanceRef.value?.triggerPulse(e.clientX, e.clientY)
-}
-
-function selectHeroMode(idx) {
-  activeModeIdx.value = idx
-  resonanceRef.value?.selectMode(idx)
 }
 
 // rAF-throttled card spotlight with WeakMap rect cache (0 layout thrashing on 120Hz+ mice)
@@ -977,19 +902,24 @@ function scrollToDashboard() {
 </script>
 
 <style>
+.home-editorial > section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
 .home-editorial__glass {
   position: relative;
-  background: rgba(255, 255, 255, 0.74);
+  background: rgba(255, 255, 255, 0.78);
   border: 1px solid rgba(20, 20, 19, 0.08);
   box-shadow:
     0 16px 42px -28px rgba(0, 0, 0, 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
 }
 
 .dark .home-editorial__glass {
-  background: rgba(22, 22, 26, 0.74);
+  background: rgba(22, 22, 26, 0.78);
   border-color: rgba(255, 255, 255, 0.09);
   box-shadow:
     0 22px 52px -28px rgba(0, 0, 0, 0.62),

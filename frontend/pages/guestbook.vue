@@ -974,13 +974,40 @@ function focusComposer() {
   }, 260)
 }
 
+const gbCardRectCache = new WeakMap()
+let gbSpotlightRaf = 0
+let gbPendingEl = null
+let gbPendingX = 0
+let gbPendingY = 0
+
 function handleCardPointerMove(e) {
+  if (e.pointerType === 'touch') return
   const el = e.currentTarget
   if (!el) return
-  const rect = el.getBoundingClientRect()
-  el.style.setProperty('--mx', `${e.clientX - rect.left}px`)
-  el.style.setProperty('--my', `${e.clientY - rect.top}px`)
+  const now = performance.now()
+  let cached = gbCardRectCache.get(el)
+  if (!cached || now - cached.ts > 250) {
+    cached = { rect: el.getBoundingClientRect(), ts: now }
+    gbCardRectCache.set(el, cached)
+  }
+  gbPendingEl = el
+  gbPendingX = e.clientX - cached.rect.left
+  gbPendingY = e.clientY - cached.rect.top
+  if (!gbSpotlightRaf) {
+    gbSpotlightRaf = window.requestAnimationFrame(() => {
+      gbSpotlightRaf = 0
+      if (gbPendingEl) {
+        gbPendingEl.style.setProperty('--mx', `${gbPendingX.toFixed(0)}px`)
+        gbPendingEl.style.setProperty('--my', `${gbPendingY.toFixed(0)}px`)
+        gbPendingEl = null
+      }
+    })
+  }
 }
+
+onBeforeUnmount(() => {
+  if (gbSpotlightRaf) window.cancelAnimationFrame(gbSpotlightRaf)
+})
 
 function setReplyInputRef(id, el) {
   if (el) replyInputs.set(id, el)
@@ -1183,8 +1210,8 @@ function formatRelativeTime(d) {
 <style scoped>
 .echo-studio {
   background: rgba(255, 255, 255, 0.84);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(20, 20, 19, 0.08);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
@@ -1216,8 +1243,8 @@ function formatRelativeTime(d) {
 /* Spatial Postcard with Pointer-Tracking Spotlight Sheen */
 .echo-postcard {
   background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(20, 20, 19, 0.075);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.8),

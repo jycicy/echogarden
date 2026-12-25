@@ -88,10 +88,14 @@ onMounted(() => {
   let lastAmbientAt = performance.now() - 4000
   let startTime = performance.now()
 
+  const BUCKETS = 8
+  const bucketCoords = Array.from({ length: BUCKETS }, () => [])
+  const bucketRadii = Array.from({ length: BUCKETS }, () => [])
+
   function resizeCanvas() {
     width = window.innerWidth
     height = window.innerHeight
-    dpr = Math.min(window.devicePixelRatio || 1, 2)
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5)
     spacing = width < 640 ? 42 : 36
     canvas.width = Math.max(1, Math.floor(width * dpr))
     canvas.height = Math.max(1, Math.floor(height * dpr))
@@ -211,9 +215,10 @@ onMounted(() => {
     const offsetX = (width - (cols - 1) * spacing) * 0.5
     const offsetY = (height - (rows - 1) * spacing) * 0.5
 
-    const BUCKETS = 8
-    const bucketCoords = Array.from({ length: BUCKETS }, () => [])
-    const bucketRadii = Array.from({ length: BUCKETS }, () => [])
+    for (let b = 0; b < BUCKETS; b++) {
+      bucketCoords[b].length = 0
+      bucketRadii[b].length = 0
+    }
     const hasPointer = pointer.strength > 0.01
     const hasRipples = ripples.length > 0
 
@@ -298,6 +303,10 @@ onMounted(() => {
     ambientTimer = window.setTimeout(() => {
       ambientTimer = 0
       if (reducedMotion || document.hidden || isReading()) return
+      if (isHomeHeroCovered()) {
+        scheduleIdleRipple()
+        return
+      }
       const now = performance.now()
       if (now - lastInteractionAt >= AMBIENT_IDLE_MS) {
         const rx = width * (0.18 + Math.random() * 0.64)
@@ -312,8 +321,8 @@ onMounted(() => {
   }
 
   function loop(now) {
+    rafId = 0
     if (reducedMotion || document.hidden) {
-      rafId = 0
       return
     }
 
@@ -322,7 +331,6 @@ onMounted(() => {
       // Sleep rAF completely when idle (0% CPU/GPU usage) instead of redrawing 60fps.
       pointer.strength = 0
       drawFrame(now, false)
-      rafId = 0
       scheduleIdleRipple()
       return
     }
@@ -360,7 +368,7 @@ onMounted(() => {
   }
 
   function isHomeHeroCovered() {
-    return route.path === '/' && window.scrollY < window.innerHeight * 0.65
+    return (route.path === '/' || route.path === '/about') && window.scrollY < window.innerHeight * 0.65
   }
 
   handlePointerMove = (e) => {
@@ -459,34 +467,33 @@ onBeforeUnmount(() => {
 .echo-ambient-bg__wash {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(90px);
   will-change: transform;
 }
 
 .echo-ambient-bg__wash--a {
-  top: -12%;
-  left: 8%;
-  width: min(56vw, 680px);
-  height: min(44vh, 420px);
+  top: -18%;
+  left: 2%;
+  width: min(68vw, 820px);
+  height: min(56vh, 520px);
   background: radial-gradient(
     ellipse at center,
-    rgba(224, 122, 95, 0.085) 0%,
-    rgba(99, 102, 241, 0.045) 48%,
-    transparent 74%
+    rgba(224, 122, 95, 0.07) 0%,
+    rgba(99, 102, 241, 0.036) 42%,
+    transparent 70%
   );
   animation: echo-wash-drift-a 26s ease-in-out infinite alternate;
 }
 
 .echo-ambient-bg__wash--b {
-  bottom: -14%;
-  right: 4%;
-  width: min(60vw, 720px);
-  height: min(48vh, 460px);
+  bottom: -18%;
+  right: 0%;
+  width: min(72vw, 860px);
+  height: min(58vh, 560px);
   background: radial-gradient(
     ellipse at center,
-    rgba(56, 189, 248, 0.075) 0%,
-    rgba(51, 65, 85, 0.05) 50%,
-    transparent 76%
+    rgba(56, 189, 248, 0.062) 0%,
+    rgba(51, 65, 85, 0.04) 44%,
+    transparent 70%
   );
   animation: echo-wash-drift-b 30s ease-in-out infinite alternate;
 }

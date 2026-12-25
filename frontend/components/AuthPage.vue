@@ -159,13 +159,19 @@ const userInitial = computed(() => {
 let rafId: number | null = null
 let pendingX = 50
 let pendingY = 50
+let cachedPageRect: DOMRect | null = null
+let cachedPageRectTs = 0
 
 function handlePointerMove(event: PointerEvent) {
   if (event.pointerType === 'touch' || !pageRef.value) return
-  const rect = pageRef.value.getBoundingClientRect()
-  if (!rect.width || !rect.height) return
-  pendingX = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100))
-  pendingY = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100))
+  const now = performance.now()
+  if (!cachedPageRect || now - cachedPageRectTs > 250) {
+    cachedPageRect = pageRef.value.getBoundingClientRect()
+    cachedPageRectTs = now
+  }
+  if (!cachedPageRect.width || !cachedPageRect.height) return
+  pendingX = Math.max(0, Math.min(100, ((event.clientX - cachedPageRect.left) / cachedPageRect.width) * 100))
+  pendingY = Math.max(0, Math.min(100, ((event.clientY - cachedPageRect.top) / cachedPageRect.height) * 100))
   if (rafId !== null) return
   rafId = window.requestAnimationFrame(() => {
     rafId = null
@@ -256,7 +262,6 @@ onBeforeUnmount(() => {
 .auth-ambient__mesh {
   position: absolute;
   inset: -12%;
-  filter: blur(72px);
 }
 
 .auth-ambient__orb {
@@ -485,8 +490,8 @@ onBeforeUnmount(() => {
   border-radius: 1.65rem;
   background: var(--auth-card-bg);
   box-shadow: var(--auth-card-shadow);
-  backdrop-filter: blur(28px) saturate(165%);
-  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
 }
 
 /* Session States */
@@ -517,8 +522,8 @@ onBeforeUnmount(() => {
   border-radius: 1.65rem;
   background: var(--auth-card-bg);
   box-shadow: var(--auth-card-shadow);
-  backdrop-filter: blur(28px) saturate(165%);
-  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   text-align: center;
 }
 

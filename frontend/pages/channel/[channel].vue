@@ -37,25 +37,53 @@
           <span>{{ channelTags.length }} 个标签</span>
         </div>
 
-        <div class="google-search-pill px-4 py-1.5 flex items-center gap-2 sm:w-72">
-          <svg class="w-3.5 h-3.5 text-txt-muted dark:text-txt-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          </svg>
-          <input
-            v-model="searchInput"
-            type="text"
-            placeholder="在当前频道中筛选..."
-            class="flex-1 bg-transparent text-xs outline-none text-txt dark:text-txt-dark placeholder:text-txt-muted dark:placeholder:text-txt-dark-muted"
-          />
-          <button
-            v-if="searchInput"
-            type="button"
-            aria-label="清空搜索"
-            @click="clearSearch"
-            class="text-xs text-txt-muted hover:text-txt dark:hover:text-txt-dark cursor-pointer"
-          >
-            ✕
-          </button>
+        <div class="flex items-center gap-2.5">
+          <div class="google-search-pill px-4 py-1.5 flex items-center gap-2 flex-1 sm:w-72">
+            <svg class="w-3.5 h-3.5 text-txt-muted dark:text-txt-dark-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input
+              ref="searchInputRef"
+              v-model="searchInput"
+              type="text"
+              placeholder="在当前频道中筛选..."
+              class="flex-1 bg-transparent text-xs outline-none text-txt dark:text-txt-dark placeholder:text-txt-muted dark:placeholder:text-txt-dark-muted"
+            />
+            <button
+              v-if="searchInput"
+              type="button"
+              aria-label="清空搜索"
+              @click="clearSearch"
+              class="text-xs text-txt-muted hover:text-txt dark:hover:text-txt-dark cursor-pointer"
+            >
+              ✕
+            </button>
+            <kbd v-else class="kbd-cap hidden sm:inline-flex">/</kbd>
+          </div>
+
+          <!-- Grid / Compact List View Switcher -->
+          <div class="ios-segmented-tray inline-flex items-center gap-0.5 shrink-0" role="group" aria-label="切换展示布局">
+            <button
+              type="button"
+              :aria-pressed="viewMode === 'grid'"
+              title="卡片视图"
+              @click="setViewMode('grid')"
+              class="w-7 h-7 rounded-full flex items-center justify-center apple-spring-fast cursor-pointer"
+              :class="viewMode === 'grid' ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm' : 'text-txt-muted dark:text-txt-dark-muted hover:text-txt dark:hover:text-txt-dark'"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+            </button>
+            <button
+              type="button"
+              :aria-pressed="viewMode === 'list'"
+              title="紧凑索引视图"
+              @click="setViewMode('list')"
+              class="w-7 h-7 rounded-full flex items-center justify-center apple-spring-fast cursor-pointer"
+              :class="viewMode === 'list' ? 'bg-white dark:bg-bg-dark-elevated text-txt dark:text-txt-dark shadow-sm' : 'text-txt-muted dark:text-txt-dark-muted hover:text-txt dark:hover:text-txt-dark'"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -92,37 +120,80 @@
       </div>
     </div>
 
-    <!-- Articles Grid -->
-    <div v-else-if="articles.length" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6" :class="{ 'opacity-65 transition-opacity duration-200': pending }">
+    <!-- Articles Grid View -->
+    <div v-else-if="articles.length && viewMode === 'grid'" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6" :class="{ 'opacity-65 transition-opacity duration-200': pending }">
       <NuxtLink
         v-for="article in articles"
         :key="article.id"
         :to="`/article/${article.slug}`"
-        class="tonal-card tonal-card--interactive p-6 flex flex-col justify-between group"
+        class="tonal-card tonal-card--interactive overflow-hidden flex flex-col justify-between group"
       >
         <div>
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <div class="flex items-center gap-1.5">
-              <span v-if="article.isPinned" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113]">置顶</span>
-              <span v-if="article.tags?.length" class="text-[10px] font-semibold tracking-wider uppercase text-txt-secondary dark:text-txt-dark-secondary bg-black/[0.045] dark:bg-white/[0.07] px-2.5 py-0.5 rounded-full">
-                {{ article.tags[0] }}
-              </span>
-            </div>
-            <span class="text-xs text-txt-muted dark:text-txt-dark-muted font-mono">{{ formatDate(article.publishedAt || article.createdAt) }}</span>
+          <div v-if="article.coverImage" class="aspect-[16/9] overflow-hidden border-b border-border/35 dark:border-border-dark/35 bg-black/[0.03] dark:bg-white/[0.03]">
+            <img
+              :src="article.coverImage"
+              :alt="article.title"
+              loading="lazy"
+              decoding="async"
+              class="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+            />
           </div>
 
-          <h2 class="font-sans text-lg font-bold leading-snug text-txt dark:text-txt-dark apple-spring-fast mb-2.5">
-            {{ article.title }}
-          </h2>
+          <div class="p-6 pb-4">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-1.5">
+                <span v-if="article.isPinned" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113]">置顶</span>
+                <span v-if="article.tags?.length" class="text-[10px] font-semibold tracking-wider uppercase text-txt-secondary dark:text-txt-dark-secondary bg-black/[0.045] dark:bg-white/[0.07] px-2.5 py-0.5 rounded-full">
+                  {{ article.tags[0] }}
+                </span>
+              </div>
+              <span class="text-xs text-txt-muted dark:text-txt-dark-muted font-mono">{{ formatDate(article.publishedAt || article.createdAt) }}</span>
+            </div>
 
-          <p class="text-xs sm:text-sm text-txt-secondary dark:text-txt-dark-secondary line-clamp-3 leading-relaxed mb-4">
-            {{ article.summary || '点击阅读全文与 AI 精读支持...' }}
+            <h2 class="font-sans text-lg font-bold leading-snug text-txt dark:text-txt-dark apple-spring-fast mb-2.5">
+              {{ article.title }}
+            </h2>
+
+            <p class="text-xs sm:text-sm text-txt-secondary dark:text-txt-dark-secondary line-clamp-3 leading-relaxed">
+              {{ article.summary || '点击阅读全文与 AI 精读支持...' }}
+            </p>
+          </div>
+        </div>
+
+        <div class="px-6 py-3.5 border-t border-border/30 dark:border-border-dark/30 flex items-center justify-between text-xs text-txt-muted dark:text-txt-dark-muted font-mono">
+          <span>{{ article.readingTime || 1 }} min · {{ article.viewCount || 0 }} 阅读 · {{ article.likesCount || 0 }} 赞</span>
+          <span class="text-txt-secondary dark:text-txt-dark-secondary group-hover:text-txt dark:group-hover:text-txt-dark group-hover:translate-x-1.5 apple-spring-fast font-semibold">→</span>
+        </div>
+      </NuxtLink>
+    </div>
+
+    <!-- Articles Compact Index List View -->
+    <div v-else-if="articles.length" class="tonal-card divide-y divide-border/40 dark:divide-border-dark/40 overflow-hidden" :class="{ 'opacity-65 transition-opacity duration-200': pending }">
+      <NuxtLink
+        v-for="article in articles"
+        :key="article.id"
+        :to="`/article/${article.slug}`"
+        class="px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-black/[0.025] dark:hover:bg-white/[0.03] transition-colors group"
+      >
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 mb-1">
+            <span v-if="article.isPinned" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] shrink-0">置顶</span>
+            <h2 class="font-sans text-[15px] font-semibold text-txt dark:text-txt-dark truncate group-hover:translate-x-0.5 transition-transform">
+              {{ article.title }}
+            </h2>
+          </div>
+          <p v-if="article.summary" class="text-xs text-txt-secondary dark:text-txt-dark-secondary truncate">
+            {{ article.summary }}
           </p>
         </div>
 
-        <div class="pt-3 border-t border-border/30 dark:border-border-dark/30 flex items-center justify-between text-xs text-txt-muted dark:text-txt-dark-muted font-mono">
-          <span>{{ article.readingTime || 1 }} min · {{ article.viewCount || 0 }} 阅读 · {{ article.likesCount || 0 }} 赞</span>
-          <span class="text-txt-secondary dark:text-txt-dark-secondary group-hover:text-txt dark:group-hover:text-txt-dark group-hover:translate-x-1.5 apple-spring-fast font-semibold">→</span>
+        <div class="flex items-center gap-3 text-[11px] font-mono text-txt-muted dark:text-txt-dark-muted shrink-0">
+          <span v-if="article.tags?.length" class="hidden md:inline px-2 py-0.5 rounded-full bg-black/[0.04] dark:bg-white/[0.07] text-txt-secondary dark:text-txt-dark-secondary">
+            {{ article.tags[0] }}
+          </span>
+          <span class="tabular-nums">{{ article.readingTime || 1 }}m · {{ article.viewCount || 0 }}阅</span>
+          <span class="tabular-nums">{{ formatDate(article.publishedAt || article.createdAt) }}</span>
+          <span class="text-txt-secondary dark:text-txt-dark-secondary group-hover:translate-x-1 transition-transform">→</span>
         </div>
       </NuxtLink>
     </div>
@@ -198,8 +269,37 @@ function parsePage(val) {
 
 const selectedTag = ref('')
 const searchInput = ref('')
+const searchInputRef = ref(null)
 const debouncedQuery = ref('')
 const currentPage = ref(parsePage(route.query.page))
+const viewMode = ref('grid')
+
+function setViewMode(mode) {
+  viewMode.value = mode
+  if (import.meta.client) {
+    try {
+      localStorage.setItem('echogarden_channel_view', mode)
+    } catch {}
+  }
+}
+
+function handleChannelShortcut(e) {
+  if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return
+  const tag = (e.target?.tagName || '').toLowerCase()
+  if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return
+  e.preventDefault()
+  searchInputRef.value?.focus()
+}
+
+onMounted(() => {
+  if (import.meta.client) {
+    try {
+      const saved = localStorage.getItem('echogarden_channel_view')
+      if (saved === 'grid' || saved === 'list') viewMode.value = saved
+    } catch {}
+    window.addEventListener('keydown', handleChannelShortcut)
+  }
+})
 
 let debounceTimer = null
 
@@ -219,6 +319,9 @@ watch(searchInput, (val) => {
 
 onBeforeUnmount(() => {
   if (debounceTimer) clearTimeout(debounceTimer)
+  if (import.meta.client) {
+    window.removeEventListener('keydown', handleChannelShortcut)
+  }
 })
 
 watch(() => route.query.page, (qPage) => {

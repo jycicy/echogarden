@@ -2,7 +2,10 @@
   <div>
     <!-- Apple-style Floating Island Navigation Capsule -->
     <header class="fixed top-4 left-0 right-0 z-50 flex justify-center px-3 sm:px-4 pointer-events-none">
-      <nav class="pointer-events-auto w-full max-w-6xl h-14 rounded-full apple-glass px-3.5 sm:px-5 flex items-center justify-between gap-2 apple-spring">
+      <nav
+        class="pointer-events-auto w-full max-w-6xl h-14 rounded-full apple-glass px-3.5 sm:px-5 flex items-center justify-between gap-2 apple-spring"
+        :class="isScrolled ? 'shadow-[0_18px_44px_-12px_rgba(20,20,19,0.16)] dark:shadow-[0_20px_48px_-12px_rgba(0,0,0,0.68)] border-black/[0.08] dark:border-white/[0.14]' : ''"
+      >
         <!-- Logo -->
         <NuxtLink to="/" class="flex items-center gap-2.5 group shrink-0 focus:outline-none" aria-label="EchoGarden 首页">
           <BrandMark :size="30" interactive />
@@ -151,8 +154,24 @@
           </NuxtLink>
         </div>
 
-        <!-- Right: Theme Toggle, Auth, Mobile Menu -->
-        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <!-- Right: Command Palette, Theme Toggle, Auth, Mobile Menu -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- Global Command Palette Trigger (⌘K / Ctrl K) -->
+          <button
+            type="button"
+            @click="openCommandPalette"
+            class="h-8 px-2.5 rounded-full border border-black/[0.07] dark:border-white/[0.1] bg-black/[0.025] dark:bg-white/[0.04] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark inline-flex items-center gap-1.5 apple-spring-fast cursor-pointer"
+            aria-label="打开全局搜索与命令面板"
+            title="全局搜索与命令面板 (Ctrl/⌘ + K)"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <span class="hidden md:inline text-[11px] font-medium">搜索</span>
+            <kbd class="hidden md:inline-flex kbd-cap !h-[1.1rem] !text-[9.5px] !px-1">{{ shortcutHint }}</kbd>
+          </button>
+
           <!-- Dark mode toggle -->
           <button type="button"
             @click="toggleTheme($event)"
@@ -312,7 +331,10 @@ defineEmits(['open-sponsor'])
 const route = useRoute()
 const { isDark, toggleTheme } = useThemeToggle()
 const { user, isAuthenticated, isAdmin, fetchMe, logout } = useAuth()
+const { open: openCommandPalette } = useCommandPalette()
 
+const isScrolled = ref(false)
+const shortcutHint = ref('⌘K')
 const socialMenuOpen = ref(false)
 const socialHoverIdx = ref(-1)
 const userMenuOpen = ref(false)
@@ -344,9 +366,17 @@ watch(() => route.fullPath, () => {
   closeSocialMenuImmediate()
 })
 
+function handleNavbarScroll() {
+  isScrolled.value = window.scrollY > 24
+}
+
 onMounted(() => {
   fetchMe()
   if (import.meta.client) {
+    const isApple = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '')
+    shortcutHint.value = isApple ? '⌘K' : 'Ctrl K'
+    handleNavbarScroll()
+    window.addEventListener('scroll', handleNavbarScroll, { passive: true })
     window.addEventListener('click', handleOutsideClick)
     window.addEventListener('keydown', handleGlobalKeydown)
   }
@@ -355,6 +385,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   clearSocialTimers()
   if (import.meta.client) {
+    window.removeEventListener('scroll', handleNavbarScroll)
     window.removeEventListener('click', handleOutsideClick)
     window.removeEventListener('keydown', handleGlobalKeydown)
   }

@@ -548,27 +548,20 @@ const techs = [
 </script>
 
 <style>
-.about-body > section {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 380px;
-}
-
 .about-glass {
   position: relative;
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.94);
   border: 1px solid rgba(20, 20, 19, 0.08);
   box-shadow:
-    0 16px 42px -28px rgba(0, 0, 0, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(12px) saturate(130%);
-  -webkit-backdrop-filter: blur(12px) saturate(130%);
+    0 16px 40px -26px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
 .dark .about-glass {
-  background: rgba(22, 22, 26, 0.78);
+  background: rgba(22, 22, 26, 0.94);
   border-color: rgba(255, 255, 255, 0.09);
   box-shadow:
-    0 22px 52px -28px rgba(0, 0, 0, 0.62),
+    0 22px 50px -26px rgba(0, 0, 0, 0.62),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 

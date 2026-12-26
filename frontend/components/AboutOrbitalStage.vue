@@ -569,8 +569,14 @@ function drawFrame(now) {
   pointer.strength += (pointer.tStrength - pointer.strength) * strEase
 
   pruneWaves(now)
-  backCtx.clearRect(0, 0, width, height)
-  frontCtx.clearRect(0, 0, width, height)
+  const bCanvas = backCanvasRef.value
+  const fCanvas = frontCanvasRef.value
+  backCtx.setTransform(1, 0, 0, 1, 0, 0)
+  frontCtx.setTransform(1, 0, 0, 1, 0, 0)
+  backCtx.clearRect(0, 0, bCanvas.width, bCanvas.height)
+  frontCtx.clearRect(0, 0, fCanvas.width, fCanvas.height)
+  backCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  frontCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
   drawStarfield(t)
   drawOrbital(t, now)
@@ -660,6 +666,17 @@ function clearPointer() {
   pointer.tStrength = 0
 }
 
+function handleThemeSync(e) {
+  const nextDark = typeof e?.detail?.dark === 'boolean'
+    ? e.detail.dark
+    : (colorMode.value === 'dark' || document.documentElement.classList.contains('dark'))
+  if (nextDark !== isDark || !coreSprite) {
+    isDark = nextDark
+    bakeCoreSprite()
+  }
+  drawFrame(performance.now())
+}
+
 function handleVisibilityChange() {
   if (document.hidden) stopRaf()
   else ensureRaf()
@@ -681,8 +698,8 @@ onMounted(() => {
   const bCanvas = backCanvasRef.value
   const fCanvas = frontCanvasRef.value
   if (!bCanvas || !fCanvas) return
-  backCtx = bCanvas.getContext('2d', { alpha: true, desynchronized: true }) || bCanvas.getContext('2d')
-  frontCtx = fCanvas.getContext('2d', { alpha: true, desynchronized: true }) || fCanvas.getContext('2d')
+  backCtx = bCanvas.getContext('2d', { alpha: true })
+  frontCtx = fCanvas.getContext('2d', { alpha: true })
   if (!backCtx || !frontCtx) return
 
   syncTheme()
@@ -708,11 +725,12 @@ onMounted(() => {
   if (typeof MutationObserver !== 'undefined') {
     themeObserver = new MutationObserver(() => {
       syncTheme()
-      if (prefersReducedMotion.value) drawFrame(performance.now())
+      drawFrame(performance.now())
     })
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
   }
 
+  window.addEventListener('echogarden:theme-sync', handleThemeSync)
   document.addEventListener('visibilitychange', handleVisibilityChange)
   ensureRaf()
 })
@@ -723,6 +741,7 @@ onBeforeUnmount(() => {
   if (visibilityObserver) visibilityObserver.disconnect()
   if (themeObserver) themeObserver.disconnect()
   if (import.meta.client) {
+    window.removeEventListener('echogarden:theme-sync', handleThemeSync)
     document.removeEventListener('visibilitychange', handleVisibilityChange)
   }
 })

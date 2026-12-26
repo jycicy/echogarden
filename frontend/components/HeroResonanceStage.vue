@@ -9,7 +9,7 @@
     <!-- Layer 3 (z-2): CENTER NUCLEUS SLOT (Avatar at z = 0, locked to exact optical center) -->
     <div
       ref="nucleusWrapRef"
-      class="absolute inset-x-0 top-[35%] lg:top-[45%] -translate-y-1/2 z-[2] flex justify-center pointer-events-none"
+      class="absolute inset-x-0 top-[35%] lg:top-[45%] -translate-y-1/2 z-[2] flex justify-center pointer-events-none will-change-[transform,opacity]"
     >
       <slot name="nucleus" />
     </div>
@@ -616,7 +616,7 @@ function drawFrame(now) {
   if (!startTime) startTime = now
   const reduced = prefersReducedMotion.value
   const sp = reduced ? 0 : scrollProgressVal
-  if (sp >= 0.99) return
+  if (sp >= 0.78) return
 
   const dt = reduced
     ? 0
@@ -640,8 +640,14 @@ function drawFrame(now) {
   pointer.strength += (pointer.tStrength - pointer.strength) * strEase
 
   pruneWaves(now)
-  backCtx.clearRect(0, 0, width, height)
-  frontCtx.clearRect(0, 0, width, height)
+  const bCanvas = backCanvasRef.value
+  const fCanvas = frontCanvasRef.value
+  backCtx.setTransform(1, 0, 0, 1, 0, 0)
+  frontCtx.setTransform(1, 0, 0, 1, 0, 0)
+  backCtx.clearRect(0, 0, bCanvas.width, bCanvas.height)
+  frontCtx.clearRect(0, 0, fCanvas.width, fCanvas.height)
+  backCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  frontCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
   const frameAlpha = 1 - sp * 0.72
   backCtx.globalAlpha = frameAlpha
@@ -658,7 +664,7 @@ function drawFrame(now) {
 
 function tick(now) {
   rafId = 0
-  if (!isVisible || document.hidden || prefersReducedMotion.value) {
+  if (!isVisible || document.hidden || prefersReducedMotion.value || scrollProgressVal >= 0.78) {
     return
   }
   drawFrame(now)
@@ -671,7 +677,7 @@ function ensureRaf() {
     drawFrame(performance.now())
     return
   }
-  if (!rafId && isVisible && !document.hidden) {
+  if (!rafId && isVisible && !document.hidden && scrollProgressVal < 0.78) {
     lastFrameTime = performance.now()
     rafId = window.requestAnimationFrame(tick)
   }
@@ -711,6 +717,7 @@ function resizeCanvas() {
 }
 
 function setScrollProgress(val) {
+  const prev = scrollProgressVal
   scrollProgressVal = clamp01(Number(val) || 0)
   cachedRect = null
   const el = nucleusWrapRef.value
@@ -722,6 +729,12 @@ function setScrollProgress(val) {
       el.style.transform = `translate3d(0, calc(-50% - ${(scrollProgressVal * 56).toFixed(1)}px), 0) scale(${(1 - scrollProgressVal * 0.08).toFixed(4)})`
       el.style.opacity = String(Math.max(0, 1 - scrollProgressVal * 1.25).toFixed(3))
     }
+  }
+  // Clean handoff: sleep Hero 3D dual-canvas before AmbientBackground wakes up
+  if (scrollProgressVal >= 0.78) {
+    stopRaf()
+  } else if (prev >= 0.78) {
+    ensureRaf()
   }
 }
 
@@ -753,6 +766,17 @@ function clearPointer() {
   pointer.tStrength = 0
 }
 
+function handleThemeSync(e) {
+  const nextDark = typeof e?.detail?.dark === 'boolean'
+    ? e.detail.dark
+    : (colorMode.value === 'dark' || document.documentElement.classList.contains('dark'))
+  if (nextDark !== isDark || !glowSprite) {
+    isDark = nextDark
+    rebuildStyleCache()
+  }
+  drawFrame(performance.now())
+}
+
 function handleVisibilityChange() {
   if (document.hidden) stopRaf()
   else ensureRaf()
@@ -775,8 +799,8 @@ onMounted(() => {
   const bCanvas = backCanvasRef.value
   const fCanvas = frontCanvasRef.value
   if (!bCanvas || !fCanvas) return
-  backCtx = bCanvas.getContext('2d', { alpha: true, desynchronized: true }) || bCanvas.getContext('2d')
-  frontCtx = fCanvas.getContext('2d', { alpha: true, desynchronized: true }) || fCanvas.getContext('2d')
+  backCtx = bCanvas.getContext('2d', { alpha: true })
+  frontCtx = fCanvas.getContext('2d', { alpha: true })
   if (!backCtx || !frontCtx) return
 
   syncTheme()
@@ -794,7 +818,7 @@ onMounted(() => {
         if (isVisible) ensureRaf()
         else stopRaf()
       },
-      { threshold: 0.02 }
+      { threshold: 0.14 }
     )
     visibilityObserver.observe(stageRef.value)
   }
@@ -802,11 +826,12 @@ onMounted(() => {
   if (typeof MutationObserver !== 'undefined') {
     themeObserver = new MutationObserver(() => {
       syncTheme()
-      if (prefersReducedMotion.value) drawFrame(performance.now())
+      drawFrame(performance.now())
     })
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
   }
 
+  window.addEventListener('echogarden:theme-sync', handleThemeSync)
   document.addEventListener('visibilitychange', handleVisibilityChange)
   ensureRaf()
 })
@@ -817,6 +842,7 @@ onBeforeUnmount(() => {
   if (visibilityObserver) visibilityObserver.disconnect()
   if (themeObserver) themeObserver.disconnect()
   if (import.meta.client) {
+    window.removeEventListener('echogarden:theme-sync', handleThemeSync)
     document.removeEventListener('visibilitychange', handleVisibilityChange)
   }
 })

@@ -10,7 +10,7 @@
         @click.self="close"
       >
         <div
-          class="cmd-panel w-full max-w-[600px] rounded-[24px] overflow-hidden bg-bg-elevated/96 dark:bg-[#151519]/96 backdrop-blur-2xl border border-black/[0.09] dark:border-white/[0.11] shadow-[0_32px_90px_-18px_rgba(0,0,0,0.38)] flex flex-col"
+          class="cmd-panel w-full max-w-[600px] rounded-[24px] overflow-hidden bg-bg-elevated/95 dark:bg-[#151519]/95 backdrop-blur-xl border border-black/[0.09] dark:border-white/[0.11] shadow-[0_32px_90px_-18px_rgba(0,0,0,0.38)] flex flex-col"
         >
           <!-- Search Input Header -->
           <div class="flex items-center gap-3 px-4 sm:px-5 h-14 border-b border-border/60 dark:border-border-dark/60 shrink-0">

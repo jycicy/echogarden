@@ -24,7 +24,7 @@
       </HeroResonanceStage>
 
       <!-- Architectural Spatial Corner Reticles (Desktop Leica/Linear framing + Live Telemetry) -->
-      <div ref="reticlesRef" class="pointer-events-none hidden lg:block absolute inset-x-8 xl:inset-x-14 top-24 bottom-8 z-[5]" aria-hidden="true">
+      <div ref="reticlesRef" class="pointer-events-none hidden lg:block absolute inset-x-8 xl:inset-x-14 top-24 bottom-8 z-[5] will-change-[opacity]" aria-hidden="true">
         <span class="absolute top-0 left-0 w-3 h-3 border-t border-l border-black/[0.15] dark:border-white/[0.18]"></span>
         <span class="absolute top-0 right-0 w-3 h-3 border-t border-r border-black/[0.15] dark:border-white/[0.18]"></span>
         <span class="absolute bottom-0 left-0 w-3 h-3 border-b border-l border-black/[0.15] dark:border-white/[0.18]"></span>
@@ -36,7 +36,7 @@
       </div>
 
       <!-- Scroll-Linked Parallax Content Layer (Bottom Editorial Anchor) -->
-      <div ref="heroContentRef" class="relative z-10 flex-1 flex flex-col justify-end pointer-events-none pt-[54dvh] lg:pt-0">
+      <div ref="heroContentRef" class="relative z-10 flex-1 flex flex-col justify-end pointer-events-none pt-[54dvh] lg:pt-0 will-change-[transform,opacity]">
 
         <!-- BOTTOM EDITORIAL ANCHOR ROW: Left Swiss Title + Center Scroll Guide + Right Spatial Hardware Dial -->
         <div class="w-full max-w-[1380px] mx-auto mt-auto pb-8 lg:pb-12 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-4 items-end">
@@ -47,10 +47,58 @@
               <span>ECHO GARDEN · DIGITAL ARCHIVE</span>
             </div>
 
-            <h1 class="hero-copy-halo font-sans text-3xl sm:text-4xl xl:text-[2.75rem] font-semibold leading-[1.24] text-txt dark:text-txt-dark tracking-[-0.032em] mb-3">
-              <span class="block">Hello! 欢迎来到</span>
-              <span class="hero-copy-no-halo hero-title-shimmer inline-block py-1.5 -my-1 leading-[1.35] font-bold bg-gradient-to-r from-[#D97757] via-[#6366F1] to-[#38BDF8] dark:from-[#F09A80] dark:via-[#8B93F8] dark:to-[#56CCF2] bg-clip-text text-transparent">
-                Jycicy の Blog.
+            <h1 class="hero-art-title relative mb-4 select-none" aria-label="Hello! 欢迎来到 Jycicy の Blog.">
+              <!-- Line 1: Editorial Italic Serif "Hello!" + Airy Mincho "欢迎来到" -->
+              <span class="hero-art-title__greeting flex items-baseline justify-center lg:justify-start gap-2.5 mb-1">
+                <span class="hero-art-title__hello relative inline-flex items-baseline">
+                  <span>Hello!</span>
+                  <svg
+                    class="hero-art-title__sparkle w-3.5 h-3.5 ml-0.5 -translate-y-2.5 text-[#D97757] dark:text-[#F09A80] shrink-0"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 1.5 14.3 9.7 22.5 12 14.3 14.3 12 22.5 9.7 14.3 1.5 12 9.7 9.7Z" />
+                  </svg>
+                </span>
+                <span class="hero-art-title__welcome">欢迎来到</span>
+              </span>
+
+              <!-- Line 2: Sculpted Layered Art Wordmark "Jycicy の Blog." -->
+              <span class="hero-art-title__signature relative inline-flex items-baseline flex-wrap justify-center lg:justify-start gap-x-2">
+                <span class="hero-art-title__brand relative inline-block" data-text="Jycicy">
+                  <span class="hero-art-title__brand-ghost" aria-hidden="true">Jycicy</span>
+                  <span class="hero-art-title__brand-fill hero-title-shimmer">Jycicy</span>
+                  <!-- Hand-brushed Calligraphic Swash Underline -->
+                  <svg
+                    class="hero-art-title__swash pointer-events-none absolute -bottom-2.5 left-0 w-full h-3 overflow-visible"
+                    viewBox="0 0 180 14"
+                    fill="none"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <defs>
+                      <linearGradient id="hero-swash-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#D97757" stop-opacity="0.85" />
+                        <stop offset="55%" stop-color="#6366F1" stop-opacity="0.72" />
+                        <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      class="hero-art-title__swash-path"
+                      d="M3 10.5 C42 3.5, 118 2.5, 176 7.5"
+                      stroke="url(#hero-swash-grad)"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                    />
+                  </svg>
+                </span>
+
+                <span class="hero-art-title__no" aria-hidden="false">の</span>
+
+                <span class="hero-art-title__blog" data-text="Blog">
+                  <span class="hero-art-title__blog-text">Blog</span><span class="hero-art-title__dot">.</span>
+                </span>
               </span>
             </h1>
 
@@ -127,7 +175,7 @@
     <!-- =========================================================
          KINETIC TELEMETRY TICKER STRIP (Seamless Infinite Loop)
          ========================================================= -->
-    <div class="marquee-wrap marquee-fade max-w-6xl mx-auto px-5 sm:px-6 py-4 overflow-hidden select-none" aria-hidden="true">
+    <div class="marquee-wrap marquee-fade max-w-6xl mx-auto px-5 sm:px-6 py-4 overflow-hidden select-none [contain:layout_paint]" aria-hidden="true">
       <div class="animate-marquee items-center gap-8 text-[11px] font-mono tracking-[0.1em] text-txt-muted dark:text-txt-dark-muted">
         <template v-for="loop in 2" :key="loop">
           <span class="inline-flex items-center gap-2">
@@ -617,15 +665,21 @@ const reticlesRef = ref(null)
 const clockElRef = ref(null)
 const { prefersReducedMotion, scrollBehavior } = useReducedMotion()
 
-// Imperative scroll-linked exit: 0 Vue re-renders during scroll
+// Imperative scroll-linked exit: 0 Vue re-renders & 0 layout reads during scroll
 let heroScrollRaf = 0
 let lastHeroScroll = -1
+let cachedHeroHeight = 0
+
+function syncHeroHeight() {
+  cachedHeroHeight = heroRef.value?.offsetHeight || window.innerHeight || 800
+}
+
 function handleHeroScroll() {
   if (heroScrollRaf) return
   heroScrollRaf = window.requestAnimationFrame(() => {
     heroScrollRaf = 0
     if (prefersReducedMotion.value) return
-    const h = heroRef.value?.offsetHeight || window.innerHeight
+    const h = cachedHeroHeight || window.innerHeight || 800
     const p = Math.min(1, Math.max(0, window.scrollY / (h * 0.85)))
     if (Math.abs(p - lastHeroScroll) < 0.002) return
     lastHeroScroll = p
@@ -636,7 +690,7 @@ function handleHeroScroll() {
         contentEl.style.transform = ''
         contentEl.style.opacity = ''
       } else {
-        contentEl.style.transform = `translate3d(0, ${(-p * 64).toFixed(1)}px, 0) scale(${(1 - p * 0.045).toFixed(4)})`
+        contentEl.style.transform = `translate3d(0, ${(-p * 56).toFixed(1)}px, 0) scale(${(1 - p * 0.04).toFixed(4)})`
         contentEl.style.opacity = String(Math.max(0, 1 - p * 1.25).toFixed(3))
       }
     }
@@ -877,7 +931,9 @@ onMounted(() => {
   refreshSettings()
   startPhraseTimer()
   updateClock()
+  syncHeroHeight()
   clockTimer = setInterval(updateClock, 1000)
+  window.addEventListener('resize', syncHeroHeight, { passive: true })
   window.addEventListener('scroll', handleHeroScroll, { passive: true })
   window.addEventListener('keydown', handleHeroKeydown)
   handleHeroScroll()
@@ -886,6 +942,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   stopPhraseTimer()
   if (clockTimer) clearInterval(clockTimer)
+  window.removeEventListener('resize', syncHeroHeight)
   window.removeEventListener('scroll', handleHeroScroll)
   window.removeEventListener('keydown', handleHeroKeydown)
   if (heroScrollRaf) window.cancelAnimationFrame(heroScrollRaf)
@@ -902,27 +959,20 @@ function scrollToDashboard() {
 </script>
 
 <style>
-.home-editorial > section {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 420px;
-}
-
 .home-editorial__glass {
   position: relative;
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.94);
   border: 1px solid rgba(20, 20, 19, 0.08);
   box-shadow:
-    0 16px 42px -28px rgba(0, 0, 0, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(12px) saturate(130%);
-  -webkit-backdrop-filter: blur(12px) saturate(130%);
+    0 16px 40px -26px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
 .dark .home-editorial__glass {
-  background: rgba(22, 22, 26, 0.78);
+  background: rgba(22, 22, 26, 0.94);
   border-color: rgba(255, 255, 255, 0.09);
   box-shadow:
-    0 22px 52px -28px rgba(0, 0, 0, 0.62),
+    0 22px 50px -26px rgba(0, 0, 0, 0.62),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
@@ -1031,6 +1081,177 @@ function scrollToDashboard() {
   text-shadow: none;
 }
 
+/* ==========================================================================
+   BESPOKE EDITORIAL ART TYPOGRAPHY ("Hello! 欢迎来到 / Jycicy の Blog.")
+   Layered display italic serif + ghost hairline offset + calligraphic swash
+   ========================================================================== */
+.hero-art-title {
+  line-height: 1.15;
+}
+
+.hero-art-title__hello {
+  font-family: "Bodoni MT", "Didot", "Playfair Display", "Georgia", "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(1.65rem, 2.8vw, 2.25rem);
+  letter-spacing: -0.02em;
+  color: #141413;
+  text-shadow:
+    0 2px 18px rgba(250, 249, 247, 0.92),
+    1px 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.dark .hero-art-title__hello {
+  color: #F4F3EF;
+  text-shadow:
+    0 2px 20px rgba(12, 12, 14, 0.95),
+    0 0 14px rgba(139, 147, 248, 0.16);
+}
+
+.hero-art-title__sparkle {
+  animation: hero-sparkle-twinkle 4.2s ease-in-out infinite;
+}
+
+@keyframes hero-sparkle-twinkle {
+  0%, 100% { transform: translateY(-0.55rem) scale(0.92) rotate(0deg); opacity: 0.78; }
+  50% { transform: translateY(-0.62rem) scale(1.12) rotate(14deg); opacity: 1; }
+}
+
+.hero-art-title__welcome {
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "SimSun", Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(1.15rem, 1.9vw, 1.48rem);
+  letter-spacing: 0.14em;
+  color: rgba(20, 20, 19, 0.78);
+  text-shadow: 0 2px 16px rgba(250, 249, 247, 0.92);
+}
+
+.dark .hero-art-title__welcome {
+  color: rgba(244, 243, 239, 0.78);
+  text-shadow: 0 2px 18px rgba(12, 12, 14, 0.94);
+}
+
+.hero-art-title__brand {
+  font-family: "Bodoni MT", "Didot", "Playfair Display", "Georgia", serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(2.45rem, 4.3vw, 3.35rem);
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  padding-right: 0.12em;
+}
+
+.hero-art-title__brand-ghost {
+  position: absolute;
+  inset: 0;
+  padding-right: 0.12em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(20, 20, 19, 0.18);
+  transform: translate3d(3px, 3px, 0);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), -webkit-text-stroke-color 0.3s ease;
+  pointer-events: none;
+}
+
+.dark .hero-art-title__brand-ghost {
+  -webkit-text-stroke: 1px rgba(244, 243, 239, 0.24);
+}
+
+.hero-art-title:hover .hero-art-title__brand-ghost {
+  transform: translate3d(5px, 4.5px, 0);
+  -webkit-text-stroke-color: rgba(99, 102, 241, 0.36);
+}
+
+.dark .hero-art-title:hover .hero-art-title__brand-ghost {
+  -webkit-text-stroke-color: rgba(139, 147, 248, 0.42);
+}
+
+.hero-art-title__brand-fill {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  padding-right: 0.06em;
+  background-image: linear-gradient(105deg, #D97757 0%, #6366F1 52%, #38BDF8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 18px rgba(99, 102, 241, 0.14));
+}
+
+.dark .hero-art-title__brand-fill {
+  background-image: linear-gradient(105deg, #F09A80 0%, #8B93F8 52%, #56CCF2 100%);
+  filter: drop-shadow(0 6px 22px rgba(139, 147, 248, 0.24));
+}
+
+.hero-art-title__swash-path {
+  stroke-dasharray: 200;
+  stroke-dashoffset: 0;
+  animation: hero-swash-draw 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
+@keyframes hero-swash-draw {
+  from { stroke-dashoffset: 200; opacity: 0; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+
+.hero-art-title__no {
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "Yu Mincho", "Songti SC", serif;
+  font-weight: 500;
+  font-size: clamp(1.55rem, 2.6vw, 2.05rem);
+  color: #D97757;
+  display: inline-block;
+  transform: rotate(-7deg) translateY(-0.08em);
+  margin: 0 0.04em;
+  text-shadow: 0 2px 14px rgba(217, 119, 87, 0.22);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark .hero-art-title__no {
+  color: #F09A80;
+  text-shadow: 0 2px 16px rgba(240, 154, 128, 0.30);
+}
+
+.hero-art-title:hover .hero-art-title__no {
+  transform: rotate(4deg) translateY(-0.12em) scale(1.06);
+}
+
+.hero-art-title__blog {
+  font-family: "Bodoni MT", "Didot", "Playfair Display", "Georgia", serif;
+  font-weight: 600;
+  font-size: clamp(2.15rem, 3.6vw, 2.85rem);
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.hero-art-title__blog-text {
+  color: #141413;
+  -webkit-text-stroke: 0.45px rgba(20, 20, 19, 0.35);
+  text-shadow:
+    0 2px 18px rgba(250, 249, 247, 0.92),
+    2px 2px 0 rgba(20, 20, 19, 0.07);
+}
+
+.dark .hero-art-title__blog-text {
+  color: #F4F3EF;
+  -webkit-text-stroke: 0.45px rgba(244, 243, 239, 0.30);
+  text-shadow:
+    0 2px 20px rgba(12, 12, 14, 0.94),
+    2px 2px 0 rgba(255, 255, 255, 0.08);
+}
+
+.hero-art-title__dot {
+  color: #6366F1;
+  font-size: 1.08em;
+  margin-left: 0.03em;
+  text-shadow: 0 0 14px rgba(99, 102, 241, 0.38);
+}
+
+.dark .hero-art-title__dot {
+  color: #8B93F8;
+  text-shadow: 0 0 18px rgba(139, 147, 248, 0.52);
+}
+
 /* Slow liquid gradient drift across the brand wordmark */
 .hero-title-shimmer {
   background-size: 220% auto;
@@ -1043,7 +1264,9 @@ function scrollToDashboard() {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-title-shimmer {
+  .hero-title-shimmer,
+  .hero-art-title__sparkle,
+  .hero-art-title__swash-path {
     animation: none;
   }
 }

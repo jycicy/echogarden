@@ -41,6 +41,7 @@ let handlePointerLeave = null
 let handlePointerDown = null
 let handleVisibilityChange = null
 let handleMotionChange = null
+let handleThemeSync = null
 
 onMounted(() => {
   domDark.value = document.documentElement.classList.contains('dark')
@@ -115,7 +116,10 @@ onMounted(() => {
   }
 
   function drawFrame(now, animate) {
-    ctx.clearRect(0, 0, width, height)
+    // Always clear 100% of physical backing-store pixels at identity transform, then restore DPR scale
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
     const dark = isDarkActive.value || document.documentElement.classList.contains('dark')
     const reading = isReading()
@@ -368,7 +372,7 @@ onMounted(() => {
   }
 
   function isHomeHeroCovered() {
-    return (route.path === '/' || route.path === '/about') && window.scrollY < window.innerHeight * 0.65
+    return (route.path === '/' || route.path === '/about') && window.scrollY < window.innerHeight * 0.86
   }
 
   handlePointerMove = (e) => {
@@ -420,7 +424,15 @@ onMounted(() => {
     startLoop()
   }
 
+  handleThemeSync = (e) => {
+    domDark.value = typeof e?.detail?.dark === 'boolean'
+      ? e.detail.dark
+      : document.documentElement.classList.contains('dark')
+    drawFrame(performance.now(), false)
+  }
+
   resizeCanvas()
+  window.addEventListener('echogarden:theme-sync', handleThemeSync)
   window.addEventListener('resize', handleResize, { passive: true })
   window.addEventListener('pointermove', handlePointerMove, { passive: true })
   document.addEventListener('mouseleave', handlePointerLeave)
@@ -448,6 +460,7 @@ onBeforeUnmount(() => {
     classObserver = null
   }
   if (typeof window !== 'undefined') {
+    if (handleThemeSync) window.removeEventListener('echogarden:theme-sync', handleThemeSync)
     if (handleResize) window.removeEventListener('resize', handleResize)
     if (handlePointerMove) window.removeEventListener('pointermove', handlePointerMove)
     if (handlePointerLeave) window.removeEventListener('blur', handlePointerLeave)

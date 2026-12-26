@@ -15,16 +15,21 @@
       aria-hidden="true"
     ></span>
 
-    <!-- Jewel-Like Double-Bezel Glass Avatar Medallion with Micro 3D Tilt -->
+    <!-- Jewel-Like Double-Bezel Glass Avatar Medallion with Imperative 3D Tilt & Specular Sheen -->
     <div
-      class="relative w-24 h-24 sm:w-[104px] sm:h-[104px] rounded-full p-1.5 bg-white/90 dark:bg-white/[0.1] border border-black/[0.08] dark:border-white/[0.2] shadow-[0_22px_50px_-14px_rgba(0,0,0,0.26),inset_0_1px_0_rgba(255,255,255,0.95)] dark:shadow-[0_24px_56px_-14px_rgba(0,0,0,0.78),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md transition-transform duration-300 ease-out"
-      :style="tiltStyle"
+      ref="innerRef"
+      class="hero-avatar__medallion relative w-24 h-24 sm:w-[104px] sm:h-[104px] rounded-full p-1.5 bg-white/90 dark:bg-white/[0.1] border border-black/[0.08] dark:border-white/[0.2] shadow-[0_22px_50px_-14px_rgba(0,0,0,0.26),inset_0_1px_0_rgba(255,255,255,0.95)] dark:shadow-[0_24px_56px_-14px_rgba(0,0,0,0.78),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-md transition-transform duration-300 ease-out"
     >
       <img
         :src="avatarUrl || '/avatar.jpg'"
         alt="Jycicy Avatar"
         class="w-full h-full rounded-full object-cover ring-1 ring-black/[0.06] dark:ring-white/[0.14]"
       />
+      <!-- Dynamic Sapphire-Glass Specular Glint -->
+      <span
+        class="hero-avatar__sheen pointer-events-none absolute inset-1.5 rounded-full opacity-0 transition-opacity duration-300"
+        aria-hidden="true"
+      ></span>
       <!-- Online Status Dot (Emerald Green) -->
       <span
         class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#16161a] flex items-center justify-center shadow-sm"
@@ -48,28 +53,33 @@ defineProps({
 
 const { prefersReducedMotion } = useReducedMotion()
 const medallionRef = ref(null)
-const rx = ref(0)
-const ry = ref(0)
+const innerRef = ref(null)
 
-const tiltStyle = computed(() => {
-  if (prefersReducedMotion.value || (rx.value === 0 && ry.value === 0)) return {}
-  return {
-    transform: `perspective(320px) rotateX(${rx.value.toFixed(1)}deg) rotateY(${ry.value.toFixed(1)}deg) scale(1.03)`
-  }
-})
+let cachedRect = null
+let cachedRectTs = 0
 
 function handleMove(e) {
-  if (prefersReducedMotion.value || e.pointerType === 'touch' || !medallionRef.value) return
-  const rect = medallionRef.value.getBoundingClientRect()
-  const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2
-  const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2
-  rx.value = -ny * 9
-  ry.value = nx * 9
+  if (prefersReducedMotion.value || e.pointerType === 'touch' || !medallionRef.value || !innerRef.value) return
+  const now = performance.now()
+  if (!cachedRect || now - cachedRectTs > 300) {
+    cachedRect = medallionRef.value.getBoundingClientRect()
+    cachedRectTs = now
+  }
+  const px = (e.clientX - cachedRect.left) / Math.max(1, cachedRect.width)
+  const py = (e.clientY - cachedRect.top) / Math.max(1, cachedRect.height)
+  const rx = -((py - 0.5) * 2) * 9
+  const ry = ((px - 0.5) * 2) * 9
+  const el = innerRef.value
+  el.style.transform = `perspective(320px) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) scale(1.03)`
+  el.style.setProperty('--gx', `${(px * 100).toFixed(0)}%`)
+  el.style.setProperty('--gy', `${(py * 100).toFixed(0)}%`)
 }
 
 function handleLeave() {
-  rx.value = 0
-  ry.value = 0
+  cachedRect = null
+  if (innerRef.value) {
+    innerRef.value.style.transform = ''
+  }
 }
 </script>
 
@@ -83,7 +93,13 @@ function handleLeave() {
   filter: blur(10px);
 }
 
-.hero-avatar:hover .hero-avatar__glow {
+.hero-avatar__sheen {
+  background: radial-gradient(circle at var(--gx, 32%) var(--gy, 28%), rgba(255, 255, 255, 0.42), transparent 58%);
+  mix-blend-mode: overlay;
+}
+
+.hero-avatar:hover .hero-avatar__glow,
+.hero-avatar:hover .hero-avatar__sheen {
   opacity: 1;
 }
 

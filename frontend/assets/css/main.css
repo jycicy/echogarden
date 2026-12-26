@@ -450,12 +450,14 @@
 .animate-marquee {
   display: flex;
   width: max-content;
+  will-change: transform;
   animation: marqueeScroll 32s linear infinite;
 }
 
 .animate-marquee-reverse {
   display: flex;
   width: max-content;
+  will-change: transform;
   animation: marqueeScrollReverse 36s linear infinite;
 }
 
@@ -504,7 +506,10 @@
   position: relative;
   background: var(--bg-elevated);
   border-radius: 1.65rem;
-  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.28s ease;
   border: 1px solid rgba(20, 20, 19, 0.08);
   box-shadow:
     0 1px 2px rgba(20, 20, 19, 0.03),
@@ -547,19 +552,20 @@
 
 /* Google-Style Intelligent Interactive Search Capsule */
 .google-search-pill {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(28px);
-  -webkit-backdrop-filter: blur(28px);
+  background: rgba(255, 255, 255, 0.94);
   border-radius: 9999px;
   border: 1px solid rgba(20, 20, 19, 0.09);
   box-shadow:
     0 8px 24px -6px rgba(20, 20, 19, 0.07),
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s ease;
 }
 
 .dark .google-search-pill {
-  background: rgba(22, 22, 26, 0.92);
+  background: rgba(22, 22, 26, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow:
     0 8px 24px -6px rgba(0, 0, 0, 0.55),
@@ -584,11 +590,9 @@
   transform: translateY(-2px);
 }
 
-/* iOS-Style Segmented Control Tray with Frosted Isolation */
+/* iOS-Style Segmented Control Tray (zero backdrop-filter scroll lag) */
 .ios-segmented-tray {
-  background: rgba(20, 20, 19, 0.045);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(20, 20, 19, 0.05);
   border-radius: 9999px;
   padding: 4px;
   border: 1px solid rgba(20, 20, 19, 0.07);
@@ -596,21 +600,19 @@
 }
 
 .dark .ios-segmented-tray {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.055);
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.35);
 }
 
-/* Subtle Interactive Chip with Glass Backdrop */
+/* Subtle Interactive Chip */
 .apple-chip {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  background: rgba(255, 255, 255, 0.92);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, border-color 0.2s ease;
   box-shadow: 0 1px 2px rgba(20, 20, 19, 0.03);
 }
 .dark .apple-chip {
-  background: rgba(22, 22, 26, 0.88);
+  background: rgba(22, 22, 26, 0.92);
 }
 .apple-chip:hover {
   transform: translateY(-1px) scale(1.02);
@@ -653,8 +655,14 @@
 }
 
 /* ==========================================================================
-   moejue.cn Style: Circular Wave Theme Sweep Transition
+   Circular Wave Theme Sweep Transition (Clean Zero-Flicker Snapshot)
    ========================================================================== */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;

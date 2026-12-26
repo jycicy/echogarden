@@ -4,11 +4,10 @@ import com.echogarden.dto.ChangePasswordRequest;
 import com.echogarden.dto.LoginRequest;
 import com.echogarden.dto.RegisterRequest;
 import com.echogarden.entity.BlogUser;
-import com.echogarden.entity.MediaAsset;
 import com.echogarden.security.AdminAuthInterceptor;
 import com.echogarden.service.AdminAuthService;
 import com.echogarden.service.CaptchaService;
-import com.echogarden.service.MediaService;
+import com.echogarden.service.LocalAvatarStorageService;
 import com.echogarden.util.RequestUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -27,12 +26,15 @@ import java.util.Map;
 public class AuthController {
 
     private final AdminAuthService authService;
-    private final MediaService mediaService;
+    private final LocalAvatarStorageService localAvatarStorageService;
     private final CaptchaService captchaService;
 
-    public AuthController(AdminAuthService authService, MediaService mediaService, CaptchaService captchaService) {
+    public AuthController(
+            AdminAuthService authService,
+            LocalAvatarStorageService localAvatarStorageService,
+            CaptchaService captchaService) {
         this.authService = authService;
-        this.mediaService = mediaService;
+        this.localAvatarStorageService = localAvatarStorageService;
         this.captchaService = captchaService;
     }
 
@@ -82,12 +84,13 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "未登录或登录已过期"));
         }
-        if (!"ADMIN".equalsIgnoreCase(user.getRole())) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of("error", "普通用户不支持上传自定义头像，请在个人资料中选择系统像素头像"));
+        String localAvatarUrl = localAvatarStorageService.storeAvatar(userId, file);
+        try {
+            return ResponseEntity.ok(authService.updateProfile(userId, null, null, localAvatarUrl, null));
+        } catch (RuntimeException ex) {
+            localAvatarStorageService.deleteAvatarByUrl(localAvatarUrl);
+            throw ex;
         }
-        MediaAsset asset = mediaService.uploadImage(file);
-        return ResponseEntity.ok(authService.updateProfile(userId, null, null, asset.getUrl(), null));
     }
 
     @PutMapping("/password")

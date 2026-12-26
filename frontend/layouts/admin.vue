@@ -54,7 +54,7 @@
     <!-- Fixed Left Studio Sidebar -->
     <aside
       :class="[
-        'fixed inset-y-0 left-0 z-50 w-60 flex flex-col border-r border-border/80 dark:border-border-dark/80 bg-bg-elevated/92 dark:bg-[#111115]/95 backdrop-blur-2xl transition-transform duration-300 ease-out',
+        'fixed inset-y-0 left-0 z-50 w-60 flex flex-col border-r border-border/80 dark:border-border-dark/80 bg-bg-elevated/95 dark:bg-[#111115]/95 backdrop-blur-xl transition-transform duration-300 ease-out',
         mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
       ]"
     >

@@ -69,7 +69,7 @@
             alt=""
             class="w-full h-full object-cover opacity-[0.16] dark:opacity-[0.24] blur-3xl scale-125"
           />
-          <div class="absolute inset-0 bg-gradient-to-br from-white/80 via-white/65 to-white/85 dark:from-[#121216]/80 dark:via-[#121216]/68 dark:to-[#121216]/88"></div>
+          <div class="absolute inset-0 bg-gradient-to-br from-white/80 via-white/65 to-white/85 dark:from-[#121216]/80 dark:via-[#121216]/[0.68] dark:to-[#121216]/[0.88]"></div>
         </div>
 
         <div class="relative z-10 p-6 sm:p-9 lg:p-10 grid grid-cols-1 md:grid-cols-12 gap-7 lg:gap-10 items-start">
@@ -141,7 +141,7 @@
                 </span>
                 <span
                   v-if="item.isFeatured"
-                  class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-rose-500/12 dark:bg-rose-400/20 text-rose-600 dark:text-rose-200 border border-rose-500/20"
+                  class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-rose-500/[0.12] dark:bg-rose-400/20 text-rose-600 dark:text-rose-200 border border-rose-500/20"
                 >
                   ✦ 本命推荐
                 </span>
@@ -277,7 +277,7 @@
               @click="includeCover = !includeCover"
               class="h-8 px-3 rounded-full text-[11px] font-medium border transition-colors cursor-pointer"
               :class="includeCover
-                ? 'bg-rose-500/12 text-rose-600 border-rose-500/25 dark:bg-rose-400/15 dark:text-rose-200 dark:border-rose-300/25'
+                ? 'bg-rose-500/[0.12] text-rose-600 border-rose-500/25 dark:bg-rose-400/15 dark:text-rose-200 dark:border-rose-300/25'
                 : 'border-border/80 dark:border-border-dark/80 text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
             >
               {{ includeCover ? '已包含封面' : '包含封面' }}
@@ -544,7 +544,7 @@
       <Transition name="acg-lightbox">
         <div
           v-if="lightboxIndex >= 0 && currentLightboxUrl"
-          class="fixed inset-0 z-[90] bg-black/92 backdrop-blur-xl flex flex-col justify-between select-none"
+          class="fixed inset-0 z-[90] bg-black/90 backdrop-blur-xl flex flex-col justify-between select-none"
           role="dialog"
           aria-modal="true"
           aria-label="高清大图预览"

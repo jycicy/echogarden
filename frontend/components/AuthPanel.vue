@@ -28,7 +28,7 @@
       ></span>
       <NuxtLink
         v-if="variant === 'page'"
-        to="/login"
+        :to="loginLinkTo"
         class="auth-segmented__item"
         :class="{ 'is-active': tab === 'login' }"
       >
@@ -46,7 +46,7 @@
 
       <NuxtLink
         v-if="variant === 'page'"
-        to="/register"
+        :to="registerLinkTo"
         class="auth-segmented__item"
         :class="{ 'is-active': tab === 'register' }"
       >
@@ -362,9 +362,22 @@ const emit = defineEmits<{
   'tab-change': [tab: 'login' | 'register']
 }>()
 
-const { login, register } = useAuth()
+const route = useRoute()
+const toast = useToast()
+const { user, login, register } = useAuth()
 const tab = ref<'login' | 'register'>(props.initialTab)
 const headingId = computed(() => `${props.variant}-auth-heading`)
+
+const loginLinkTo = computed(() =>
+  typeof route.query.redirect === 'string'
+    ? { path: '/login', query: { redirect: route.query.redirect } }
+    : '/login'
+)
+const registerLinkTo = computed(() =>
+  typeof route.query.redirect === 'string'
+    ? { path: '/register', query: { redirect: route.query.redirect } }
+    : '/register'
+)
 
 const loading = ref(false)
 const errorMsg = ref('')
@@ -475,6 +488,8 @@ async function submitLogin() {
     if (rememberAccount.value) window.localStorage.setItem('echogarden_remembered_account', username)
     else window.localStorage.removeItem('echogarden_remembered_account')
     loginForm.password = ''
+    const welcomeName = user.value?.displayName || user.value?.username
+    toast.success(welcomeName ? `登录成功，欢迎回来 ${welcomeName}` : '登录成功，欢迎回来')
     emit('success', 'login')
   } catch (e: any) {
     errorMsg.value = getErrorMessage(e, '登录失败，请稍后重试')
@@ -528,6 +543,7 @@ async function submitRegister() {
     regForm.confirmPassword = ''
     regForm.captchaAnswer = ''
     captcha.value = null
+    toast.success('注册成功，欢迎来到 EchoGarden')
     emit('success', 'register')
   } catch (e: any) {
     const backendMessage = getBackendError(e)

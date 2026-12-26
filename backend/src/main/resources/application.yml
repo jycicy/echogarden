@@ -1,5 +1,9 @@
 server:
   port: 8080
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: application/json,text/html,text/plain,text/css,application/javascript,image/svg+xml
 
 spring:
   # Automatically load local .env file (root, backend/, or docker-dist/) without manual env exports
@@ -113,6 +117,8 @@ storage:
   # auto = use R2 if credentials present, else local; r2 = prefer R2; local = force local
   type: ${STORAGE_TYPE:auto}
   image-path: ./static/images/
+  # User avatars are always stored in this local static directory (never R2)
+  avatar-path: ${STORAGE_AVATAR_PATH:./static/avatars/}
   # Public URL prefix. Empty = https://img.jycicy.dpdns.org/ for R2, /api/images/ for local.
   public-base-url: ${STORAGE_PUBLIC_BASE_URL:}
   r2:

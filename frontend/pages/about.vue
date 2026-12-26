@@ -14,7 +14,7 @@
         <template #nucleus>
           <div class="pointer-events-auto animate-fade-in-up flex flex-col items-center">
             <HomeHeroOrbit :avatar-url="settings.authorAvatar" />
-            <div class="mt-3 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/75 dark:bg-[#141418]/75 border border-black/[0.06] dark:border-white/[0.1] backdrop-blur-md text-[10px] font-mono tracking-[0.14em] text-txt-secondary dark:text-txt-dark-secondary shadow-xs">
+            <div class="mt-3 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/90 dark:bg-[#141418]/90 border border-black/[0.06] dark:border-white/[0.1] text-[10px] font-mono tracking-[0.14em] text-txt-secondary dark:text-txt-dark-secondary shadow-xs">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
               <span>@{{ settings.authorName || 'jycicy' }}</span>
             </div>
@@ -42,7 +42,7 @@
           <!-- Left (6 cols): Swiss Editorial Typography, Poetic Bio & Layered Actions -->
           <div class="lg:col-span-6 flex flex-col items-start pointer-events-auto animate-fade-in-up">
             <!-- Kicker Pill -->
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 dark:bg-white/[0.06] border border-black/[0.07] dark:border-white/[0.11] backdrop-blur-md text-[10px] font-mono tracking-[0.16em] text-txt-secondary dark:text-txt-dark-secondary shadow-xs mb-5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 dark:bg-[#16161B]/90 border border-black/[0.07] dark:border-white/[0.11] text-[10px] font-mono tracking-[0.16em] text-txt-secondary dark:text-txt-dark-secondary shadow-xs mb-5">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
               <span>ABOUT THE GARDENER · 关于园丁</span>
             </div>
@@ -79,7 +79,7 @@
 
               <NuxtLink
                 to="/guestbook"
-                class="px-4 py-2.5 rounded-full bg-white/80 dark:bg-white/[0.06] backdrop-blur-md border border-black/[0.08] dark:border-white/[0.12] text-xs font-medium text-txt dark:text-txt-dark hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300"
+                class="px-4 py-2.5 rounded-full bg-white/90 dark:bg-[#16161B]/90 border border-black/[0.08] dark:border-white/[0.12] text-xs font-medium text-txt dark:text-txt-dark hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300"
               >
                 去留言板打个招呼
               </NuxtLink>
@@ -548,27 +548,20 @@ const techs = [
 </script>
 
 <style>
-.about-body > section {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 380px;
-}
-
 .about-glass {
   position: relative;
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.94);
   border: 1px solid rgba(20, 20, 19, 0.08);
   box-shadow:
-    0 16px 42px -28px rgba(0, 0, 0, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(12px) saturate(130%);
-  -webkit-backdrop-filter: blur(12px) saturate(130%);
+    0 16px 40px -26px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
 .dark .about-glass {
-  background: rgba(22, 22, 26, 0.78);
+  background: rgba(22, 22, 26, 0.94);
   border-color: rgba(255, 255, 255, 0.09);
   box-shadow:
-    0 22px 52px -28px rgba(0, 0, 0, 0.62),
+    0 22px 50px -26px rgba(0, 0, 0, 0.62),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 

@@ -10,7 +10,7 @@
         @click.self="close"
       >
         <div
-          class="cmd-panel w-full max-w-[600px] rounded-[24px] overflow-hidden bg-bg-elevated/96 dark:bg-[#151519]/96 backdrop-blur-2xl border border-black/[0.09] dark:border-white/[0.11] shadow-[0_32px_90px_-18px_rgba(0,0,0,0.38)] flex flex-col"
+          class="cmd-panel w-full max-w-[600px] rounded-[24px] overflow-hidden bg-bg-elevated/95 dark:bg-[#151519]/95 backdrop-blur-xl border border-black/[0.09] dark:border-white/[0.11] shadow-[0_32px_90px_-18px_rgba(0,0,0,0.38)] flex flex-col"
         >
           <!-- Search Input Header -->
           <div class="flex items-center gap-3 px-4 sm:px-5 h-14 border-b border-border/60 dark:border-border-dark/60 shrink-0">
@@ -173,11 +173,9 @@ const navItems = computed(() => {
     { id: 'nav-moments', group: '页面导航', title: '谈天说地', subtitle: '生活碎片与日常记录', badge: 'Talk', icon: 'nav', keywords: 'moments talk tantian', to: '/moments' },
     { id: 'nav-guestbook', group: '页面导航', title: '留言板', subtitle: '回声漫游墙 · 留下你的足迹', badge: 'Wall', icon: 'nav', keywords: 'guestbook wall liuyan', to: '/guestbook' },
     { id: 'nav-chat', group: '页面导航', title: 'AI 导师', subtitle: '基于全站文章知识的 RAG 智能对话', badge: 'AI', icon: 'spark', keywords: 'ai chat rag mentor', to: '/chat' },
-    { id: 'nav-about', group: '页面导航', title: '关于我', subtitle: '园丁简介与站点工程栈', badge: 'About', icon: 'nav', keywords: 'about guanyu', to: '/about' }
+    { id: 'nav-profile', group: '页面导航', title: '我 · 个人主页', subtitle: '星轨头像、个人名片与账号安全', badge: 'Me', icon: 'nav', keywords: 'me profile user wo zhuye ziliao', to: '/profile' },
+    { id: 'nav-about', group: '页面导航', title: '关于博主', subtitle: '园丁简介与站点工程栈', badge: 'About', icon: 'nav', keywords: 'about guanyu', to: '/about' }
   ]
-  if (isAuthenticated.value) {
-    base.push({ id: 'nav-profile', group: '页面导航', title: '个人资料设置', subtitle: '头像、昵称与账号安全', badge: 'Profile', icon: 'nav', keywords: 'profile user ziliao', to: '/profile' })
-  }
   if (isAdmin.value) {
     base.push(
       { id: 'nav-admin', group: 'EchoStudio 后台', title: '进入 EchoStudio 控制台', subtitle: '数据概览、文章与社区管理', badge: 'Admin', icon: 'nav', keywords: 'admin studio houtai', to: '/admin' },

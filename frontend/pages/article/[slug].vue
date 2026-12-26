@@ -570,7 +570,7 @@
       <Transition name="modal-fade">
         <div
           v-if="lightboxImage"
-          class="fixed inset-0 z-[115] bg-black/82 backdrop-blur-xl flex flex-col items-center justify-center p-4 sm:p-8"
+          class="fixed inset-0 z-[115] bg-black/85 backdrop-blur-xl flex flex-col items-center justify-center p-4 sm:p-8"
           role="dialog"
           aria-modal="true"
           aria-label="图片放大预览"

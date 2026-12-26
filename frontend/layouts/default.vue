@@ -57,10 +57,10 @@
             <nav class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-txt-secondary dark:text-txt-dark-secondary" aria-label="页脚社区导航">
               <NuxtLink to="/moments" class="hover:text-txt dark:hover:text-txt-dark transition-colors w-fit">谈天说地</NuxtLink>
               <NuxtLink to="/guestbook" class="hover:text-txt dark:hover:text-txt-dark transition-colors w-fit">留言板</NuxtLink>
-              <NuxtLink to="/about" class="hover:text-txt dark:hover:text-txt-dark transition-colors w-fit">关于我</NuxtLink>
+              <NuxtLink to="/about" class="hover:text-txt dark:hover:text-txt-dark transition-colors w-fit">关于博主</NuxtLink>
               <button type="button" @click="openSponsor" class="text-left hover:text-txt dark:hover:text-txt-dark transition-colors w-fit cursor-pointer">赞赏支持</button>
               <template v-if="isAuthenticated">
-                <NuxtLink to="/profile" class="hover:text-txt dark:hover:text-txt-dark transition-colors w-fit">个人资料</NuxtLink>
+                <NuxtLink to="/profile" class="hover:text-txt dark:hover:text-txt-dark transition-colors w-fit">我的主页</NuxtLink>
                 <NuxtLink v-if="isAdmin" to="/admin" class="hover:text-txt dark:hover:text-txt-dark transition-colors w-fit">EchoStudio 后台</NuxtLink>
               </template>
               <template v-else>

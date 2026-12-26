@@ -128,7 +128,7 @@
           <p>当前账号是 {{ user?.displayName || user?.username }}，可以直接继续浏览。</p>
           <div class="auth-state-card__actions">
             <NuxtLink to="/" class="is-primary">回到首页</NuxtLink>
-            <NuxtLink to="/profile" class="is-secondary">个人资料</NuxtLink>
+            <NuxtLink to="/profile" class="is-secondary">我的主页</NuxtLink>
           </div>
         </div>
 

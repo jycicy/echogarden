@@ -182,7 +182,7 @@
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2 text-[11px]">
                     <span class="font-semibold text-txt dark:text-txt-dark truncate max-w-[8rem] sm:max-w-[12rem]" :title="r.authorName">{{ r.authorName }}</span>
-                    <span v-if="r.isAdmin" class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] font-semibold">园丁</span>
+                    <span v-if="r.isAdmin" class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] font-semibold">园丁</span>
                     <span class="font-mono text-txt-muted dark:text-txt-dark-muted">{{ formatTime(r.createdAt) }}</span>
                     <button
                       type="button"

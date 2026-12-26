@@ -53,6 +53,7 @@ public class AdminAuthService {
     private final AdminUserMapper adminUserMapper;
     private final JwtUtil jwtUtil;
     private final CaptchaService captchaService;
+    private final LocalAvatarStorageService localAvatarStorageService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Value("${blog.admin.username:admin}")
@@ -62,11 +63,12 @@ public class AdminAuthService {
     private String defaultPassword;
 
     public AdminAuthService(BlogUserMapper blogUserMapper, AdminUserMapper adminUserMapper, JwtUtil jwtUtil,
-                            CaptchaService captchaService) {
+                            CaptchaService captchaService, LocalAvatarStorageService localAvatarStorageService) {
         this.blogUserMapper = blogUserMapper;
         this.adminUserMapper = adminUserMapper;
         this.jwtUtil = jwtUtil;
         this.captchaService = captchaService;
+        this.localAvatarStorageService = localAvatarStorageService;
     }
 
     @PostConstruct
@@ -281,11 +283,16 @@ public class AdminAuthService {
             }
             user.setEmail(normalized);
         }
+        String previousAvatarUrl = user.getAvatarUrl();
         if (avatarUrl != null) {
             String trimmed = avatarUrl.trim();
             boolean isAdmin = "ADMIN".equalsIgnoreCase(user.getRole());
-            if (!isAdmin && !trimmed.isEmpty() && !isPresetAvatar(trimmed)) {
-                throw new IllegalArgumentException("普通用户仅支持选择系统预设像素头像");
+            boolean allowed = trimmed.isEmpty()
+                    || isAdmin
+                    || isPresetAvatar(trimmed)
+                    || localAvatarStorageService.isOwnLocalAvatar(trimmed, userId);
+            if (!allowed) {
+                throw new IllegalArgumentException("仅支持选择系统像素头像或上传自定义头像");
             }
             user.setAvatarUrl(trimmed.isEmpty() ? null : trimmed);
         }
@@ -300,6 +307,9 @@ public class AdminAuthService {
             blogUserMapper.updateById(user);
         } catch (DuplicateKeyException e) {
             throw new IllegalArgumentException("该邮箱已被注册");
+        }
+        if (avatarUrl != null && previousAvatarUrl != null && !previousAvatarUrl.equals(user.getAvatarUrl())) {
+            localAvatarStorageService.deleteAvatarByUrl(previousAvatarUrl);
         }
         return toUserMap(user);
     }

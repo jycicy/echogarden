@@ -10,7 +10,7 @@
         :aria-live="item.type === 'error' ? 'assertive' : 'polite'"
         @mouseenter="pause(item.id)"
         @mouseleave="resume(item.id)"
-        class="pointer-events-auto w-full max-w-md rounded-2xl px-4 py-3 shadow-xl border backdrop-blur-xl relative overflow-hidden bg-white/92 dark:bg-[#18181D]/92 border-black/[0.08] dark:border-white/[0.11] text-txt dark:text-txt-dark flex items-center gap-3"
+        class="pointer-events-auto w-full max-w-md rounded-2xl px-4 py-3 shadow-xl border backdrop-blur-xl relative overflow-hidden bg-white/95 dark:bg-[#18181D]/95 border-black/[0.08] dark:border-white/[0.11] text-txt dark:text-txt-dark flex items-center gap-3"
       >
         <!-- Left Icon Pill -->
         <span
@@ -77,13 +77,13 @@ const { toasts, dismiss, pause, resume } = useToast()
 
 function iconBgClass(type) {
   if (type === 'success') {
-    return 'bg-emerald-500/12 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-400'
+    return 'bg-emerald-500/15 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-400'
   }
   if (type === 'error') {
-    return 'bg-red-500/12 text-red-600 dark:bg-red-400/15 dark:text-red-400'
+    return 'bg-red-500/15 text-red-600 dark:bg-red-400/15 dark:text-red-400'
   }
   if (type === 'warning') {
-    return 'bg-amber-500/12 text-amber-600 dark:bg-amber-400/15 dark:text-amber-400'
+    return 'bg-amber-500/15 text-amber-600 dark:bg-amber-400/15 dark:text-amber-400'
   }
   return 'bg-black/[0.06] text-txt dark:bg-white/[0.1] dark:text-txt-dark'
 }

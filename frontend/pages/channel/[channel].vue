@@ -8,9 +8,16 @@
             <span class="w-1.5 h-1.5 rounded-full bg-[#141413] dark:bg-[#F4F3EF]"></span>
             <span>{{ channelMeta.badge }}</span>
           </div>
-          <h1 class="font-sans text-3.5xl sm:text-4xl font-bold mb-2.5 text-txt dark:text-txt-dark">
-            {{ channelMeta.title }}
-          </h1>
+
+          <!-- OpenCode-Inspired Crisp Pixel-Mosaic Block Wordmark -->
+          <div class="mb-3">
+            <ChannelMosaicTitle
+              :muted-text="channelMeta.titleMuted"
+              :solid-text="channelMeta.titleSolid"
+              :variant="channelKey"
+            />
+          </div>
+
           <p class="text-sm sm:text-base text-txt-secondary dark:text-txt-dark-secondary max-w-2xl">
             {{ channelMeta.subtitle }}
           </p>
@@ -247,11 +254,15 @@ const CHANNEL_MAP = {
   dev: {
     badge: 'ENGINEERING · 开发调优',
     title: '开发调优',
+    titleMuted: '开发',
+    titleSolid: '调优',
     subtitle: '记录系统架构、Spring Boot / Nuxt 工程实战、数据库与性能调优笔记。'
   },
   algo: {
     badge: 'ALGORITHM · 算法与数理',
     title: '算法笔记',
+    titleMuted: '算法',
+    titleSolid: '笔记',
     subtitle: '数据结构、经典题解、图论动态规划以及 AI 底层数学原理的推导沉淀。'
   }
 }

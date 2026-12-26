@@ -1,5 +1,9 @@
 <template>
-  <div ref="stageRef" class="about-orbital-stage absolute inset-0 overflow-hidden pointer-events-none select-none">
+  <div
+    ref="stageRef"
+    class="about-orbital-stage absolute inset-0 overflow-hidden pointer-events-none select-none"
+    :class="props.align === 'left' ? 'about-orbital-stage--left' : 'about-orbital-stage--right'"
+  >
     <!-- Layer 1 (z-0): Subtle Volumetric Aura behind the Horological Gyroscope -->
     <div class="about-orbital-stage__aura absolute inset-0" aria-hidden="true"></div>
 
@@ -8,7 +12,8 @@
 
     <!-- Layer 3 (z-2): CENTER NUCLEUS SLOT (Avatar at z = 0, locked to exact optical center of the 6-axis Orbital) -->
     <div
-      class="absolute left-1/2 top-[30%] lg:left-[69%] lg:top-[52%] -translate-x-1/2 -translate-y-1/2 z-[2] pointer-events-none"
+      class="absolute -translate-x-1/2 -translate-y-1/2 z-[2] pointer-events-none"
+      :class="props.align === 'left' ? 'left-1/2 top-[48%] lg:left-[26%] lg:top-[50%]' : 'left-1/2 top-[30%] lg:left-[69%] lg:top-[52%]'"
     >
       <slot name="nucleus" />
     </div>
@@ -16,12 +21,23 @@
     <!-- Layer 4 (z-3): FRONT 3D Canvas (z <= 0 near hemisphere IN FRONT OF avatar + click shockwaves) -->
     <canvas ref="frontCanvasRef" class="block w-full h-full absolute inset-0 z-[3] pointer-events-none" aria-hidden="true"></canvas>
 
-    <!-- Layer 5 (z-4): Soft Left & Bottom Editorial Readability Cushion (leaves right sculpture unobstructed) -->
+    <!-- Layer 5 (z-4): Soft Editorial Readability Cushion (leaves orbital sculpture unobstructed) -->
     <div class="about-orbital-stage__cushion absolute inset-0 z-[4] pointer-events-none" aria-hidden="true"></div>
   </div>
 </template>
 
 <script setup>
+const props = defineProps({
+  align: {
+    type: String,
+    default: 'right'
+  },
+  rippleOnly: {
+    type: Boolean,
+    default: false
+  }
+})
+
 const stageRef = ref(null)
 const backCanvasRef = ref(null)
 const frontCanvasRef = ref(null)
@@ -203,19 +219,27 @@ function flushDots(rgb, maxA) {
   }
 }
 
+const WAVE_DURATION = 1.2
+const WAVE_MAX_RADIUS = 220
+
+function waveRadiusAt(age) {
+  const p = clamp01(age / WAVE_DURATION)
+  return WAVE_MAX_RADIUS * (1 - Math.pow(1 - p, 2.2))
+}
+
 function getWaveImpulse(px, py, now) {
   let boost = 0
   for (let i = 0; i < waves.length; i++) {
     const w = waves[i]
     const age = (now - w.born) * 0.001
-    if (age <= 0) continue
-    const radius = age * 380
+    if (age <= 0 || age >= WAVE_DURATION) continue
+    const radius = waveRadiusAt(age)
     const dx = px - w.x
     const dy = py - w.y
     const band = Math.abs(Math.sqrt(dx * dx + dy * dy) - radius)
-    if (band < 78) {
-      const fade = Math.max(0, 1 - age / 2.0)
-      const crest = Math.cos((band / 78) * Math.PI * 0.5)
+    if (band < 52) {
+      const fade = Math.max(0, 1 - age / WAVE_DURATION)
+      const crest = Math.cos((band / 52) * Math.PI * 0.5)
       boost += crest * crest * fade * fade
     }
   }
@@ -224,7 +248,7 @@ function getWaveImpulse(px, py, now) {
 
 function pruneWaves(now) {
   for (let i = waves.length - 1; i >= 0; i--) {
-    if ((now - waves[i].born) > 2100) waves.splice(i, 1)
+    if ((now - waves[i].born) > 1300) waves.splice(i, 1)
   }
 }
 
@@ -453,12 +477,15 @@ function orbitalPass(front) {
 
 function drawOrbital(t, now) {
   const isWide = width >= 1024
-  const cx = isWide ? width * 0.69 : width * 0.50
-  const cy = isWide ? height * 0.52 : height * 0.30
-  const scaleRef = isWide ? Math.min(width * 0.52, height * 0.92) : Math.min(width * 0.82, height * 0.58)
+  const isLeft = props.align === 'left'
+  const cx = isWide ? width * (isLeft ? 0.26 : 0.69) : width * 0.50
+  const cy = isWide ? height * (isLeft ? 0.50 : 0.52) : height * (isLeft ? 0.48 : 0.30)
+  const scaleRef = isWide
+    ? Math.min(width * (isLeft ? 0.48 : 0.52), height * (isLeft ? 0.86 : 0.92))
+    : Math.min(width * 0.84, height * (isLeft ? 0.84 : 0.58))
   const fov = scaleRef * 1.18
   const rgb = isDark ? '242, 240, 235' : '20, 20, 19'
-  const pulse = waves.length > 0 ? getWaveImpulse(cx, cy, now) : 0
+  const pulse = (!props.rippleOnly && waves.length > 0) ? getWaveImpulse(cx, cy, now) : 0
   const expand = 1 + pulse * 0.065
   const tiltX = pointer.ny * 0.40
   const tiltY = pointer.nx * 0.44
@@ -524,23 +551,23 @@ function drawClickWaves(now) {
     const w = waves[i]
     const age = (now - w.born) * 0.001
     if (age <= 0) continue
-    const progress = age / 2.0
+    const progress = age / WAVE_DURATION
     if (progress >= 1) continue
     const fade = (1 - progress) * (1 - progress)
-    const r = age * 380
+    const r = waveRadiusAt(age)
     if (r <= 0.5) continue
 
-    ctx.strokeStyle = `rgba(${rgb}, ${(fade * (isDark ? 0.54 : 0.40)).toFixed(3)})`
-    ctx.lineWidth = 1.4
+    ctx.strokeStyle = `rgba(${rgb}, ${(fade * (isDark ? 0.44 : 0.34)).toFixed(3)})`
+    ctx.lineWidth = 1.15
     ctx.beginPath()
     ctx.arc(w.x, w.y, r, 0, Math.PI * 2)
     ctx.stroke()
 
-    if (r > 24) {
-      ctx.strokeStyle = `rgba(${rgb}, ${(fade * (isDark ? 0.20 : 0.15)).toFixed(3)})`
-      ctx.lineWidth = 0.75
+    if (r > 16) {
+      ctx.strokeStyle = `rgba(${rgb}, ${(fade * (isDark ? 0.17 : 0.12)).toFixed(3)})`
+      ctx.lineWidth = 0.65
       ctx.beginPath()
-      ctx.arc(w.x, w.y, r - 20, 0, Math.PI * 2)
+      ctx.arc(w.x, w.y, r - 12, 0, Math.PI * 2)
       ctx.stroke()
     }
   }
@@ -640,8 +667,13 @@ function triggerPulse(clientX, clientY) {
   const rect = getStageRect()
   if (!rect || prefersReducedMotion.value) return
   if (waves.length >= MAX_WAVES) waves.shift()
-  const x = typeof clientX === 'number' ? clientX - rect.left : (rect.width >= 1024 ? rect.width * 0.69 : rect.width * 0.50)
-  const y = typeof clientY === 'number' ? clientY - rect.top : (rect.width >= 1024 ? rect.height * 0.52 : rect.height * 0.30)
+  const isLeft = props.align === 'left'
+  const x = typeof clientX === 'number'
+    ? clientX - rect.left
+    : (rect.width >= 1024 ? rect.width * (isLeft ? 0.26 : 0.69) : rect.width * 0.50)
+  const y = typeof clientY === 'number'
+    ? clientY - rect.top
+    : (rect.width >= 1024 ? rect.height * (isLeft ? 0.50 : 0.52) : rect.height * (isLeft ? 0.48 : 0.30))
   waves.push({ x, y, born: performance.now() })
   ensureRaf()
 }
@@ -747,45 +779,76 @@ onBeforeUnmount(() => {
 })
 </script>
 
-<style scoped>
-.about-orbital-stage__aura {
+<style>
+.about-orbital-stage--right .about-orbital-stage__aura {
   background:
     radial-gradient(ellipse 42% 58% at 69% 52%, rgba(217, 119, 87, 0.05) 0%, rgba(99, 102, 241, 0.038) 48%, transparent 78%);
 }
 
-.dark .about-orbital-stage__aura {
+.dark .about-orbital-stage--right .about-orbital-stage__aura {
   background:
     radial-gradient(ellipse 42% 58% at 69% 52%, rgba(139, 147, 248, 0.09) 0%, rgba(240, 154, 128, 0.048) 48%, transparent 78%);
 }
 
-.about-orbital-stage__cushion {
+.about-orbital-stage--right .about-orbital-stage__cushion {
   background:
     linear-gradient(to right, rgba(247, 246, 243, 0.78) 0%, rgba(247, 246, 243, 0.36) 36%, transparent 56%),
     linear-gradient(to top, rgba(247, 246, 243, 0.70) 0%, transparent 24%);
 }
 
-.dark .about-orbital-stage__cushion {
+.dark .about-orbital-stage--right .about-orbital-stage__cushion {
   background:
     linear-gradient(to right, rgba(12, 12, 14, 0.80) 0%, rgba(12, 12, 14, 0.38) 36%, transparent 56%),
     linear-gradient(to top, rgba(12, 12, 14, 0.74) 0%, transparent 24%);
 }
 
+/* Left-aligned Orbital Stage (Personal Homepage /profile "我") */
+.about-orbital-stage--left .about-orbital-stage__aura {
+  background:
+    radial-gradient(ellipse 44% 58% at 26% 50%, rgba(217, 119, 87, 0.055) 0%, rgba(99, 102, 241, 0.042) 48%, transparent 78%);
+}
+
+.dark .about-orbital-stage--left .about-orbital-stage__aura {
+  background:
+    radial-gradient(ellipse 44% 58% at 26% 50%, rgba(139, 147, 248, 0.095) 0%, rgba(240, 154, 128, 0.05) 48%, transparent 78%);
+}
+
+.about-orbital-stage--left .about-orbital-stage__cushion {
+  background:
+    linear-gradient(to left, rgba(247, 246, 243, 0.82) 0%, rgba(247, 246, 243, 0.42) 42%, transparent 62%),
+    linear-gradient(to top, rgba(247, 246, 243, 0.68) 0%, transparent 22%);
+}
+
+.dark .about-orbital-stage--left .about-orbital-stage__cushion {
+  background:
+    linear-gradient(to left, rgba(12, 12, 14, 0.84) 0%, rgba(12, 12, 14, 0.44) 42%, transparent 62%),
+    linear-gradient(to top, rgba(12, 12, 14, 0.72) 0%, transparent 22%);
+}
+
 @media (max-width: 1023px) {
-  .about-orbital-stage__aura {
+  .about-orbital-stage--right .about-orbital-stage__aura {
     background:
       radial-gradient(ellipse 66% 42% at 50% 30%, rgba(217, 119, 87, 0.045) 0%, rgba(99, 102, 241, 0.032) 52%, transparent 78%);
   }
-  .dark .about-orbital-stage__aura {
+  .dark .about-orbital-stage--right .about-orbital-stage__aura {
     background:
       radial-gradient(ellipse 66% 42% at 50% 30%, rgba(139, 147, 248, 0.085) 0%, rgba(240, 154, 128, 0.045) 52%, transparent 78%);
   }
+  .about-orbital-stage--left .about-orbital-stage__aura {
+    background:
+      radial-gradient(ellipse 72% 58% at 50% 48%, rgba(217, 119, 87, 0.05) 0%, rgba(99, 102, 241, 0.036) 52%, transparent 78%);
+  }
+  .dark .about-orbital-stage--left .about-orbital-stage__aura {
+    background:
+      radial-gradient(ellipse 72% 58% at 50% 48%, rgba(139, 147, 248, 0.09) 0%, rgba(240, 154, 128, 0.048) 52%, transparent 78%);
+  }
   .about-orbital-stage__cushion {
     background:
-      linear-gradient(to top, rgba(247, 246, 243, 0.90) 0%, rgba(247, 246, 243, 0.42) 42%, transparent 62%);
+      linear-gradient(to top, rgba(247, 246, 243, 0.88) 0%, rgba(247, 246, 243, 0.34) 28%, transparent 54%);
   }
   .dark .about-orbital-stage__cushion {
     background:
-      linear-gradient(to top, rgba(12, 12, 14, 0.90) 0%, rgba(12, 12, 14, 0.45) 42%, transparent 62%);
+      linear-gradient(to top, rgba(12, 12, 14, 0.88) 0%, rgba(12, 12, 14, 0.38) 28%, transparent 54%);
   }
 }
 </style>

@@ -156,11 +156,11 @@
           </NuxtLink>
 
           <NuxtLink
-            to="/about"
+            to="/profile"
             class="px-3.5 py-1.5 text-xs font-medium rounded-full apple-spring-fast whitespace-nowrap"
-            :class="route.path === '/about' ? 'liquid-pill-active text-txt dark:text-txt-dark font-semibold' : 'liquid-pill-idle text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
+            :class="route.path === '/profile' ? 'liquid-pill-active text-txt dark:text-txt-dark font-semibold' : 'liquid-pill-idle text-txt-secondary dark:text-txt-dark-secondary hover:text-txt dark:hover:text-txt-dark'"
           >
-            关于我
+            我
           </NuxtLink>
         </div>
 
@@ -239,14 +239,6 @@
                 >
                   <span>进入 EchoStudio 后台</span>
                   <span>→</span>
-                </NuxtLink>
-                <NuxtLink
-                  to="/profile"
-                  :tabindex="userMenuOpen ? 0 : -1"
-                  @click="userMenuOpen = false"
-                  class="px-3 py-2 rounded-xl text-xs text-txt dark:text-txt-dark hover:bg-white/60 dark:hover:bg-white/[0.08] transition-colors"
-                >
-                  个人资料设置
                 </NuxtLink>
                 <button
                   type="button"
@@ -400,7 +392,7 @@ const mobileLinks = [
   { label: '谈天说地', tag: 'Talk', to: '/moments' },
   { label: '留言板', tag: 'Wall', to: '/guestbook' },
   { label: 'AI 导师', tag: 'AI', to: '/chat' },
-  { label: '关于我', tag: 'About', to: '/about' }
+  { label: '我', tag: 'Me', to: '/profile' }
 ]
 
 function isMobileLinkActive(to) {

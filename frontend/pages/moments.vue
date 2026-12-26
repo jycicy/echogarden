@@ -94,7 +94,9 @@
           <div class="flex items-center gap-3 min-w-0">
             <img
               :src="m.authorAvatar || '/avatar.jpg'"
-              :alt="m.authorName"
+              :alt="m.authorName || '作者头像'"
+              loading="lazy"
+              decoding="async"
               class="w-10 h-10 rounded-full object-cover ring-1 ring-black/10 dark:ring-white/15 shrink-0"
               :class="{ 'pixel-crisp': m.authorAvatar?.startsWith('/avatars/pixel-') }"
             />
@@ -132,6 +134,9 @@
             v-for="(img, idx) in m.images"
             :key="idx"
             :src="img"
+            :alt="`${m.authorName || '动态'}配图 ${idx + 1}`"
+            loading="lazy"
+            decoding="async"
             class="rounded-2xl border border-border/50 dark:border-border-dark/50 w-full max-h-72 object-cover"
           />
         </div>
@@ -161,7 +166,7 @@
           <div v-for="c in m.comments" :key="c.id" class="flex items-start justify-between gap-2 text-xs bg-black/[0.02] dark:bg-white/[0.03] px-3.5 py-2.5 rounded-xl">
             <div class="min-w-0 [overflow-wrap:anywhere]">
               <span class="font-semibold text-txt dark:text-txt-dark">{{ c.authorName }}</span>
-              <span v-if="c.isAdmin" class="ml-1.5 px-1.5 py-0.2 rounded text-[9px] font-mono font-semibold bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113]">博主</span>
+              <span v-if="c.isAdmin" class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113]">博主</span>
               <span class="text-txt-secondary dark:text-txt-dark-secondary ml-2 whitespace-pre-wrap">{{ c.content }}</span>
             </div>
             <div class="flex items-center gap-2 shrink-0">

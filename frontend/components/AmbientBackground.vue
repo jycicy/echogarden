@@ -372,7 +372,7 @@ onMounted(() => {
   }
 
   function isHomeHeroCovered() {
-    return (route.path === '/' || route.path === '/about') && window.scrollY < window.innerHeight * 0.86
+    return (route.path === '/' || route.path === '/about' || route.path === '/profile') && window.scrollY < window.innerHeight * 0.86
   }
 
   handlePointerMove = (e) => {

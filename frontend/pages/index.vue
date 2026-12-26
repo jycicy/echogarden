@@ -15,7 +15,7 @@
         <template #nucleus>
           <div class="pointer-events-auto animate-fade-in-up flex flex-col items-center">
             <HomeHeroOrbit :avatar-url="settings.authorAvatar" />
-            <div class="mt-3.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/75 dark:bg-[#141418]/75 border border-black/[0.06] dark:border-white/[0.1] backdrop-blur-md text-[10px] font-mono tracking-[0.14em] text-txt-secondary dark:text-txt-dark-secondary shadow-xs">
+            <div class="mt-3.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/90 dark:bg-[#141418]/90 border border-black/[0.06] dark:border-white/[0.1] text-[10px] font-mono tracking-[0.14em] text-txt-secondary dark:text-txt-dark-secondary shadow-xs">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
               <span>@{{ settings.authorName || 'jycicy' }}</span>
             </div>
@@ -24,7 +24,7 @@
       </HeroResonanceStage>
 
       <!-- Architectural Spatial Corner Reticles (Desktop Leica/Linear framing + Live Telemetry) -->
-      <div ref="reticlesRef" class="pointer-events-none hidden lg:block absolute inset-x-8 xl:inset-x-14 top-24 bottom-8 z-[5] will-change-[opacity]" aria-hidden="true">
+      <div class="pointer-events-none hidden lg:block absolute inset-x-8 xl:inset-x-14 top-24 bottom-8 z-[5]" aria-hidden="true">
         <span class="absolute top-0 left-0 w-3 h-3 border-t border-l border-black/[0.15] dark:border-white/[0.18]"></span>
         <span class="absolute top-0 right-0 w-3 h-3 border-t border-r border-black/[0.15] dark:border-white/[0.18]"></span>
         <span class="absolute bottom-0 left-0 w-3 h-3 border-b border-l border-black/[0.15] dark:border-white/[0.18]"></span>
@@ -35,19 +35,19 @@
         </span>
       </div>
 
-      <!-- Scroll-Linked Parallax Content Layer (Bottom Editorial Anchor) -->
-      <div ref="heroContentRef" class="relative z-10 flex-1 flex flex-col justify-end pointer-events-none pt-[54dvh] lg:pt-0 will-change-[transform,opacity]">
+      <!-- Content Layer (Pure Hardware Compositor Scroll — Zero JS Scroll Mutators) -->
+      <div class="relative z-10 flex-1 flex flex-col justify-end pointer-events-none pt-[54dvh] lg:pt-0">
 
         <!-- BOTTOM EDITORIAL ANCHOR ROW: Left Swiss Title + Center Scroll Guide + Right Spatial Hardware Dial -->
         <div class="w-full max-w-[1380px] mx-auto mt-auto pb-8 lg:pb-12 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-4 items-end">
           <!-- Left (5 cols): Editorial Title, Poetic Subtitle & Action Pills -->
           <div class="lg:col-span-5 flex flex-col items-center lg:items-start text-center lg:text-left animate-fade-in-up pointer-events-auto">
-            <div class="mb-3 inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/75 dark:bg-white/[0.06] border border-black/[0.07] dark:border-white/[0.11] backdrop-blur-md text-[10px] font-mono tracking-[0.14em] text-txt-secondary dark:text-txt-dark-secondary shadow-xs">
+            <div class="mb-3 inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/90 dark:bg-[#16161B]/90 border border-black/[0.07] dark:border-white/[0.11] text-[10px] font-mono tracking-[0.14em] text-txt-secondary dark:text-txt-dark-secondary shadow-xs">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true"></span>
               <span>ECHO GARDEN · DIGITAL ARCHIVE</span>
             </div>
 
-            <h1 class="hero-art-title relative mb-4 select-none" aria-label="Hello! 欢迎来到 Jycicy の Blog.">
+            <h1 class="hero-art-title relative mb-4 select-none" aria-label="Hello! 欢迎来到 Jycicy の Blog">
               <!-- Line 1: Editorial Italic Serif "Hello!" + Airy Mincho "欢迎来到" -->
               <span class="hero-art-title__greeting flex items-baseline justify-center lg:justify-start gap-2.5 mb-1">
                 <span class="hero-art-title__hello relative inline-flex items-baseline">
@@ -97,7 +97,7 @@
                 <span class="hero-art-title__no" aria-hidden="false">の</span>
 
                 <span class="hero-art-title__blog" data-text="Blog">
-                  <span class="hero-art-title__blog-text">Blog</span><span class="hero-art-title__dot">.</span>
+                  <span class="hero-art-title__blog-text">Blog</span>
                 </span>
               </span>
             </h1>
@@ -129,7 +129,7 @@
               </NuxtLink>
               <NuxtLink
                 to="/guestbook"
-                class="px-4 py-2.5 rounded-full apple-glass border border-black/[0.08] dark:border-white/[0.12] text-xs font-medium text-txt dark:text-txt-dark hover:border-txt/25 dark:hover:border-txt-dark/28 hover:bg-white/85 dark:hover:bg-white/[0.1] hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300 ease-out"
+                class="px-4 py-2.5 rounded-full apple-glass border border-black/[0.08] dark:border-white/[0.12] text-xs font-medium text-txt dark:text-txt-dark hover:border-txt/25 dark:hover:border-txt-dark/30 hover:bg-white/85 dark:hover:bg-white/[0.1] hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300 ease-out"
               >
                 留言板
               </NuxtLink>
@@ -660,46 +660,8 @@ const activePhraseIndex = ref(0)
 const phrasePaused = ref(false)
 const resonanceRef = ref(null)
 const heroRef = ref(null)
-const heroContentRef = ref(null)
-const reticlesRef = ref(null)
 const clockElRef = ref(null)
 const { prefersReducedMotion, scrollBehavior } = useReducedMotion()
-
-// Imperative scroll-linked exit: 0 Vue re-renders & 0 layout reads during scroll
-let heroScrollRaf = 0
-let lastHeroScroll = -1
-let cachedHeroHeight = 0
-
-function syncHeroHeight() {
-  cachedHeroHeight = heroRef.value?.offsetHeight || window.innerHeight || 800
-}
-
-function handleHeroScroll() {
-  if (heroScrollRaf) return
-  heroScrollRaf = window.requestAnimationFrame(() => {
-    heroScrollRaf = 0
-    if (prefersReducedMotion.value) return
-    const h = cachedHeroHeight || window.innerHeight || 800
-    const p = Math.min(1, Math.max(0, window.scrollY / (h * 0.85)))
-    if (Math.abs(p - lastHeroScroll) < 0.002) return
-    lastHeroScroll = p
-    resonanceRef.value?.setScrollProgress(p)
-    const contentEl = heroContentRef.value
-    if (contentEl) {
-      if (p <= 0) {
-        contentEl.style.transform = ''
-        contentEl.style.opacity = ''
-      } else {
-        contentEl.style.transform = `translate3d(0, ${(-p * 56).toFixed(1)}px, 0) scale(${(1 - p * 0.04).toFixed(4)})`
-        contentEl.style.opacity = String(Math.max(0, 1 - p * 1.25).toFixed(3))
-      }
-    }
-    const retEl = reticlesRef.value
-    if (retEl) {
-      retEl.style.opacity = String(Math.max(0, 1 - p * 1.4).toFixed(3))
-    }
-  })
-}
 
 const quickPrompts = [
   'Redis 为什么这么快？',
@@ -931,21 +893,14 @@ onMounted(() => {
   refreshSettings()
   startPhraseTimer()
   updateClock()
-  syncHeroHeight()
   clockTimer = setInterval(updateClock, 1000)
-  window.addEventListener('resize', syncHeroHeight, { passive: true })
-  window.addEventListener('scroll', handleHeroScroll, { passive: true })
   window.addEventListener('keydown', handleHeroKeydown)
-  handleHeroScroll()
 })
 
 onBeforeUnmount(() => {
   stopPhraseTimer()
   if (clockTimer) clearInterval(clockTimer)
-  window.removeEventListener('resize', syncHeroHeight)
-  window.removeEventListener('scroll', handleHeroScroll)
   window.removeEventListener('keydown', handleHeroKeydown)
-  if (heroScrollRaf) window.cancelAnimationFrame(heroScrollRaf)
   if (spotlightRaf) window.cancelAnimationFrame(spotlightRaf)
 })
 
@@ -1238,18 +1193,6 @@ function scrollToDashboard() {
   text-shadow:
     0 2px 20px rgba(12, 12, 14, 0.94),
     2px 2px 0 rgba(255, 255, 255, 0.08);
-}
-
-.hero-art-title__dot {
-  color: #6366F1;
-  font-size: 1.08em;
-  margin-left: 0.03em;
-  text-shadow: 0 0 14px rgba(99, 102, 241, 0.38);
-}
-
-.dark .hero-art-title__dot {
-  color: #8B93F8;
-  text-shadow: 0 0 18px rgba(139, 147, 248, 0.52);
 }
 
 /* Slow liquid gradient drift across the brand wordmark */

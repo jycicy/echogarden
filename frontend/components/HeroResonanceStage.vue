@@ -45,8 +45,7 @@ let themeObserver = null
 
 let startTime = 0
 let lastFrameTime = 0
-let scrollProgressVal = 0
-let zoom = 1
+const zoom = 1
 
 // Cached stage bounding rect (eliminates 120Hz+ layout thrashing on pointermove)
 let cachedRect = null
@@ -285,19 +284,27 @@ function flushDots(styles, useRect = false) {
   }
 }
 
+const WAVE_DURATION = 1.25
+const WAVE_MAX_RADIUS = 260
+
+function waveRadiusAt(age) {
+  const p = clamp01(age / WAVE_DURATION)
+  return WAVE_MAX_RADIUS * (1 - Math.pow(1 - p, 2.2))
+}
+
 function getWaveImpulseScalar(px, py, now) {
   let boost = 0
   for (let i = 0; i < waves.length; i++) {
     const w = waves[i]
     const age = (now - w.born) * 0.001
-    if (age <= 0) continue
-    const radius = age * 440
+    if (age <= 0 || age >= WAVE_DURATION) continue
+    const radius = waveRadiusAt(age)
     const dx = px - w.x
     const dy = py - w.y
     const band = Math.abs(Math.sqrt(dx * dx + dy * dy) - radius)
-    if (band < 86) {
-      const fade = Math.max(0, 1 - age / 2.2)
-      const crest = Math.cos((band / 86) * Math.PI * 0.5)
+    if (band < 56) {
+      const fade = Math.max(0, 1 - age / WAVE_DURATION)
+      const crest = Math.cos((band / 56) * Math.PI * 0.5)
       boost += crest * crest * fade * fade
     }
   }
@@ -306,7 +313,7 @@ function getWaveImpulseScalar(px, py, now) {
 
 function pruneWaves(now) {
   for (let i = waves.length - 1; i >= 0; i--) {
-    if ((now - waves[i].born) > 2300) waves.splice(i, 1)
+    if ((now - waves[i].born) > 1350) waves.splice(i, 1)
   }
 }
 
@@ -519,7 +526,7 @@ function drawLattice(t, now) {
       ctx.fill()
     }
 
-    flushDots(dotStyles, false)
+    flushDots(dotStyles, true)
 
     // Flush accent stars batched by color (3 colors = ~6 draw calls total instead of 60+)
     for (let c = 0; c < 3; c++) {
@@ -589,23 +596,23 @@ function drawClickWaves(now) {
     const w = waves[i]
     const age = (now - w.born) * 0.001
     if (age <= 0) continue
-    const progress = age / 2.2
+    const progress = age / WAVE_DURATION
     if (progress >= 1) continue
     const fade = (1 - progress) * (1 - progress)
-    const r = age * 440
+    const r = waveRadiusAt(age)
     if (r <= 0.5) continue
 
-    ctx.strokeStyle = `rgba(${monoRgb}, ${(fade * (isDark ? 0.56 : 0.42)).toFixed(3)})`
-    ctx.lineWidth = 1.45
+    ctx.strokeStyle = `rgba(${monoRgb}, ${(fade * (isDark ? 0.44 : 0.34)).toFixed(3)})`
+    ctx.lineWidth = 1.15
     ctx.beginPath()
     ctx.arc(w.x, w.y, r, 0, Math.PI * 2)
     ctx.stroke()
 
-    if (r > 26) {
-      ctx.strokeStyle = `rgba(${monoRgb}, ${(fade * (isDark ? 0.22 : 0.16)).toFixed(3)})`
-      ctx.lineWidth = 0.8
+    if (r > 18) {
+      ctx.strokeStyle = `rgba(${monoRgb}, ${(fade * (isDark ? 0.18 : 0.13)).toFixed(3)})`
+      ctx.lineWidth = 0.65
       ctx.beginPath()
-      ctx.arc(w.x, w.y, r - 22, 0, Math.PI * 2)
+      ctx.arc(w.x, w.y, r - 14, 0, Math.PI * 2)
       ctx.stroke()
     }
   }
@@ -615,8 +622,6 @@ function drawFrame(now) {
   if (!backCtx || !frontCtx || !width || !height) return
   if (!startTime) startTime = now
   const reduced = prefersReducedMotion.value
-  const sp = reduced ? 0 : scrollProgressVal
-  if (sp >= 0.78) return
 
   const dt = reduced
     ? 0
@@ -624,7 +629,6 @@ function drawFrame(now) {
   lastFrameTime = now
 
   const t = reduced ? 1.8 : (now - startTime) * 0.001
-  zoom = 1 + sp * 0.32
 
   const hasPointer = pointer.tStrength > 0
   const targetNx = hasPointer ? pointer.tnx : Math.sin(t * 0.11) * 0.3
@@ -649,22 +653,15 @@ function drawFrame(now) {
   backCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
   frontCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-  const frameAlpha = 1 - sp * 0.72
-  backCtx.globalAlpha = frameAlpha
-  frontCtx.globalAlpha = frameAlpha
-
   drawStarfield(t)
   drawNucleusRimGlow(t, now)
   drawLattice(t, now)
   drawClickWaves(now)
-
-  backCtx.globalAlpha = 1
-  frontCtx.globalAlpha = 1
 }
 
 function tick(now) {
   rafId = 0
-  if (!isVisible || document.hidden || prefersReducedMotion.value || scrollProgressVal >= 0.78) {
+  if (!isVisible || document.hidden || prefersReducedMotion.value) {
     return
   }
   drawFrame(now)
@@ -677,7 +674,7 @@ function ensureRaf() {
     drawFrame(performance.now())
     return
   }
-  if (!rafId && isVisible && !document.hidden && scrollProgressVal < 0.78) {
+  if (!rafId && isVisible && !document.hidden) {
     lastFrameTime = performance.now()
     rafId = window.requestAnimationFrame(tick)
   }
@@ -688,6 +685,10 @@ function stopRaf() {
     window.cancelAnimationFrame(rafId)
     rafId = 0
   }
+}
+
+function handleWindowScroll() {
+  cachedRect = null
 }
 
 function resizeCanvas() {
@@ -703,8 +704,8 @@ function resizeCanvas() {
   if (nextW === width && nextH === height) return
   width = nextW
   height = nextH
-  // Cap DPR at 1.5 (cuts GPU pixel fill rate by 44% vs 2.0 while staying razor-sharp)
-  dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+  // Adaptive DPR cap: 1.25 on wide desktops cuts pixel fill-rate by ~31% vs 1.5 while staying crisp
+  dpr = Math.min(window.devicePixelRatio || 1, width >= 1280 ? 1.25 : 1.5)
   const pw = Math.floor(width * dpr)
   const ph = Math.floor(height * dpr)
   bCanvas.width = pw
@@ -714,28 +715,6 @@ function resizeCanvas() {
   backCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
   frontCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
   drawFrame(performance.now())
-}
-
-function setScrollProgress(val) {
-  const prev = scrollProgressVal
-  scrollProgressVal = clamp01(Number(val) || 0)
-  cachedRect = null
-  const el = nucleusWrapRef.value
-  if (el) {
-    if (scrollProgressVal <= 0) {
-      el.style.transform = ''
-      el.style.opacity = ''
-    } else {
-      el.style.transform = `translate3d(0, calc(-50% - ${(scrollProgressVal * 56).toFixed(1)}px), 0) scale(${(1 - scrollProgressVal * 0.08).toFixed(4)})`
-      el.style.opacity = String(Math.max(0, 1 - scrollProgressVal * 1.25).toFixed(3))
-    }
-  }
-  // Clean handoff: sleep Hero 3D dual-canvas before AmbientBackground wakes up
-  if (scrollProgressVal >= 0.78) {
-    stopRaf()
-  } else if (prev >= 0.78) {
-    ensureRaf()
-  }
 }
 
 function triggerPulse(clientX, clientY) {
@@ -790,8 +769,7 @@ watch(() => colorMode.value, () => {
 defineExpose({
   triggerPulse,
   updatePointer,
-  clearPointer,
-  setScrollProgress
+  clearPointer
 })
 
 onMounted(() => {
@@ -831,6 +809,7 @@ onMounted(() => {
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
   }
 
+  window.addEventListener('scroll', handleWindowScroll, { passive: true })
   window.addEventListener('echogarden:theme-sync', handleThemeSync)
   document.addEventListener('visibilitychange', handleVisibilityChange)
   ensureRaf()
@@ -842,6 +821,7 @@ onBeforeUnmount(() => {
   if (visibilityObserver) visibilityObserver.disconnect()
   if (themeObserver) themeObserver.disconnect()
   if (import.meta.client) {
+    window.removeEventListener('scroll', handleWindowScroll)
     window.removeEventListener('echogarden:theme-sync', handleThemeSync)
     document.removeEventListener('visibilitychange', handleVisibilityChange)
   }
@@ -849,6 +829,11 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.hero-resonance-stage {
+  contain: layout paint style;
+  transform: translateZ(0);
+}
+
 .hero-resonance-stage__aura {
   background:
     radial-gradient(ellipse 46% 38% at 50% 45%, rgba(217, 119, 87, 0.045) 0%, rgba(99, 102, 241, 0.032) 48%, transparent 78%);

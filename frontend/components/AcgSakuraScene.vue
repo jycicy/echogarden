@@ -42,8 +42,9 @@ function getStageRect() {
    - Seamless 15s loop:
      1. Petals drift gently downward with 3D fluttering & sunlit glints
      2. Petals settle softly along the bottom edge into a delicate pink drift
-     3. A whisper-soft wind sweeps across with translucent wind ribbons,
-        curling the accumulated petals upward into a graceful mid-air swirl
+     3. A whisper-soft wind sweeps across, curling the accumulated
+        petals upward into a graceful mid-air swirl (pure petal motion,
+        no artificial wind stroke lines)
      4. Wind calms and petals slowly float back down to settle again
    - Synchronously repaints on `echogarden:theme-sync` so the 1050ms theme
      ripple sweeps cleanly over the box in 100% visual lockstep
@@ -56,7 +57,6 @@ const CYCLE_SECONDS = 15.0
 const groundHeight = new Float32Array(GROUND_BINS)
 const petals = []
 const bokehPetals = []
-const windRibbons = []
 
 let manualGustBoost = 0
 let manualGustFrontX = -200
@@ -264,22 +264,6 @@ function initScene() {
   }
 }
 
-function spawnWindRibbons() {
-  windRibbons.length = 0
-  const count = width < 640 ? 2 : 3
-  for (let i = 0; i < count; i++) {
-    windRibbons.push({
-      progress: -i * 0.24,
-      yFrac: 0.42 + i * 0.20 + (Math.random() - 0.5) * 0.04,
-      amp: 13 + i * 5,
-      freq: 0.010 + i * 0.002,
-      len: 185 + i * 45,
-      speed: 0.44 + i * 0.06,
-      curlDir: i % 2 === 0 ? -1 : 1
-    })
-  }
-}
-
 function drawGroundDrift() {
   ctx.save()
   const grad = ctx.createLinearGradient(0, height - 24, 0, height)
@@ -315,63 +299,6 @@ function drawGroundDrift() {
     else ctx.lineTo(x, y)
   }
   ctx.stroke()
-  ctx.restore()
-}
-
-function drawWindRibbons(dt) {
-  if (!windRibbons.length) return
-  ctx.save()
-  ctx.lineCap = 'round'
-  for (let i = windRibbons.length - 1; i >= 0; i--) {
-    const r = windRibbons[i]
-    r.progress += dt * r.speed
-    if (r.progress > 1.35) {
-      windRibbons.splice(i, 1)
-      continue
-    }
-    if (r.progress < 0) continue
-
-    const headX = width * (1.06 - r.progress * 1.22)
-    const tailX = headX + r.len
-    const fade = Math.sin(Math.min(1, r.progress / 1.15) * Math.PI)
-    const alpha = Math.max(0, fade * (isDark ? 0.26 : 0.38))
-    const baseY = height * r.yFrac
-
-    const grad = ctx.createLinearGradient(headX, baseY, tailX, baseY)
-    const col = isDark ? '255, 228, 240' : '244, 140, 178'
-    grad.addColorStop(0, `rgba(${col}, 0)`)
-    grad.addColorStop(0.28, `rgba(${col}, ${alpha.toFixed(3)})`)
-    grad.addColorStop(0.72, `rgba(${col}, ${(alpha * 0.50).toFixed(3)})`)
-    grad.addColorStop(1, `rgba(${col}, 0)`)
-
-    ctx.strokeStyle = grad
-    ctx.lineWidth = 1.4
-    ctx.beginPath()
-    const segs = 20
-    for (let s = 0; s <= segs; s++) {
-      const f = s / segs
-      const x = headX + (tailX - headX) * f
-      const y = baseY + Math.sin(x * r.freq + r.progress * 6.0) * r.amp * (0.35 + 0.65 * f) - (1 - f) * 12
-      if (s === 0) ctx.moveTo(x, y)
-      else ctx.lineTo(x, y)
-    }
-    ctx.stroke()
-
-    const curlX = headX + r.len * 0.16
-    const curlY = baseY + Math.sin(curlX * r.freq + r.progress * 6.0) * r.amp * 0.45 - 10
-    ctx.strokeStyle = `rgba(${col}, ${(alpha * 0.62).toFixed(3)})`
-    ctx.lineWidth = 1.0
-    ctx.beginPath()
-    for (let a = 0; a <= 12; a++) {
-      const ang = a * 0.36
-      const rad = (1 - a / 12) * 10
-      const sx = curlX + Math.cos(ang) * rad
-      const sy = curlY + Math.sin(ang) * rad * r.curlDir
-      if (a === 0) ctx.moveTo(sx, sy)
-      else ctx.lineTo(sx, sy)
-    }
-    ctx.stroke()
-  }
   ctx.restore()
 }
 
@@ -419,7 +346,6 @@ function drawFrame(now) {
       prevCycleIndex = cycleIndex
       gustWaveActive = true
       gustWaveX = width + 40
-      spawnWindRibbons()
     }
   } else if (cyclePhase < 8.5) {
     gustWaveActive = false
@@ -563,7 +489,6 @@ function drawFrame(now) {
     ctx.restore()
   }
 
-  drawWindRibbons(dt)
   drawBokehForeground(t, dt, windStrength)
 }
 
@@ -620,7 +545,6 @@ function triggerGust(clientX) {
   manualGustFrontX = typeof clientX === 'number' && rect
     ? Math.max(width * 0.40, clientX - rect.left + 110)
     : width + 40
-  spawnWindRibbons()
   ensureRaf()
 }
 

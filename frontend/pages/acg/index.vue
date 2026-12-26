@@ -67,7 +67,7 @@
             <button
               type="button"
               @click.stop="summonSakuraGust"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-rose-500/20 dark:border-rose-300/20 bg-white/75 dark:bg-white/[0.07] text-xs font-medium text-rose-600 dark:text-rose-200 hover:bg-white dark:hover:bg-white/[0.13] active:scale-95 apple-spring-fast cursor-pointer backdrop-blur-md"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-rose-500/20 dark:border-rose-300/20 bg-white/90 dark:bg-[#1B1822]/90 text-xs font-medium text-rose-600 dark:text-rose-200 hover:bg-white dark:hover:bg-[#24202D] active:scale-95 apple-spring-fast cursor-pointer"
               title="起一阵风，卷起地上的落樱"
             >
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -80,7 +80,7 @@
               v-if="items.length > 0"
               type="button"
               @click="openRandom"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-black/[0.08] dark:border-white/[0.12] bg-white/75 dark:bg-white/[0.07] text-xs font-medium text-txt dark:text-txt-dark hover:bg-white dark:hover:bg-white/[0.13] active:scale-95 apple-spring-fast cursor-pointer backdrop-blur-md"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-black/[0.08] dark:border-white/[0.12] bg-white/90 dark:bg-[#1B1822]/90 text-xs font-medium text-txt dark:text-txt-dark hover:bg-white dark:hover:bg-[#24202D] active:scale-95 apple-spring-fast cursor-pointer"
             >
               <svg class="w-3.5 h-3.5 text-rose-500 dark:text-rose-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="16 3 21 3 21 8" />
@@ -140,7 +140,7 @@
             alt=""
             class="w-full h-full object-cover opacity-[0.14] dark:opacity-[0.22] blur-3xl scale-125"
           />
-          <div class="absolute inset-0 bg-gradient-to-br from-white/75 via-white/60 to-white/80 dark:from-[#121216]/75 dark:via-[#121216]/62 dark:to-[#121216]/85"></div>
+          <div class="absolute inset-0 bg-gradient-to-br from-white/75 via-white/60 to-white/80 dark:from-[#121216]/75 dark:via-[#121216]/[0.62] dark:to-[#121216]/85"></div>
         </div>
 
         <Transition name="acg-spotlight" mode="out-in">
@@ -203,7 +203,7 @@
               <div>
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-rose-500/12 dark:bg-rose-400/20 text-rose-600 dark:text-rose-200 border border-rose-500/20 dark:border-rose-300/25">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-rose-500/[0.12] dark:bg-rose-400/20 text-rose-600 dark:text-rose-200 border border-rose-500/20 dark:border-rose-300/25">
                       <span aria-hidden="true">✦</span>
                       <span>{{ activeSpotlight.isFeatured ? '本命推荐 · FEATURED' : '高分精选 · TOP PICK' }}</span>
                     </span>
@@ -273,7 +273,7 @@
                     :key="tag"
                     type="button"
                     @click="toggleTag(tag, true)"
-                    class="px-2.5 py-0.5 rounded-full text-[11px] bg-black/[0.045] dark:bg-white/[0.08] text-txt-secondary dark:text-txt-dark-secondary hover:bg-rose-500/12 dark:hover:bg-rose-400/20 hover:text-rose-600 dark:hover:text-rose-200 transition-colors cursor-pointer"
+                    class="px-2.5 py-0.5 rounded-full text-[11px] bg-black/[0.045] dark:bg-white/[0.08] text-txt-secondary dark:text-txt-dark-secondary hover:bg-rose-500/[0.12] dark:hover:bg-rose-400/20 hover:text-rose-600 dark:hover:text-rose-200 transition-colors cursor-pointer"
                   >
                     #{{ tag }}
                   </button>
@@ -341,23 +341,23 @@
           </div>
 
           <div class="grid grid-cols-2 gap-2.5">
-            <div class="rounded-2xl bg-rose-500/[0.06] dark:bg-rose-400/[0.09] px-3.5 py-2.5 border border-rose-500/12 dark:border-rose-300/15">
+            <div class="rounded-2xl bg-rose-500/[0.06] dark:bg-rose-400/[0.09] px-3.5 py-2.5 border border-rose-500/[0.12] dark:border-rose-300/15">
               <p class="text-[10px] font-mono text-txt-muted dark:text-txt-dark-muted mb-0.5">总藏品</p>
               <p class="text-xl font-bold font-mono text-txt dark:text-txt-dark tabular-nums">{{ total }}</p>
             </div>
-            <div class="rounded-2xl bg-amber-500/[0.07] dark:bg-amber-400/[0.09] px-3.5 py-2.5 border border-amber-500/14 dark:border-amber-300/15">
+            <div class="rounded-2xl bg-amber-500/[0.07] dark:bg-amber-400/[0.09] px-3.5 py-2.5 border border-amber-500/[0.14] dark:border-amber-300/15">
               <p class="text-[10px] font-mono text-txt-muted dark:text-txt-dark-muted mb-0.5">平均分</p>
               <p class="text-xl font-bold font-mono text-txt dark:text-txt-dark tabular-nums">
                 {{ averageRating }}<span class="text-xs text-amber-500 ml-0.5">★</span>
               </p>
             </div>
-            <div class="rounded-2xl bg-indigo-500/[0.06] dark:bg-indigo-400/[0.09] px-3.5 py-2.5 border border-indigo-500/12 dark:border-indigo-300/15">
+            <div class="rounded-2xl bg-indigo-500/[0.06] dark:bg-indigo-400/[0.09] px-3.5 py-2.5 border border-indigo-500/[0.12] dark:border-indigo-300/15">
               <p class="text-[10px] font-mono text-txt-muted dark:text-txt-dark-muted mb-0.5">神作 9+</p>
               <p class="text-xl font-bold font-mono text-txt dark:text-txt-dark tabular-nums">
                 {{ masterpieceCount }}<span class="text-[11px] font-normal text-txt-muted dark:text-txt-dark-muted ml-1">{{ masterpieceRatio }}%</span>
               </p>
             </div>
-            <div class="rounded-2xl bg-sky-500/[0.06] dark:bg-sky-400/[0.09] px-3.5 py-2.5 border border-sky-500/12 dark:border-sky-300/15">
+            <div class="rounded-2xl bg-sky-500/[0.06] dark:bg-sky-400/[0.09] px-3.5 py-2.5 border border-sky-500/[0.12] dark:border-sky-300/15">
               <p class="text-[10px] font-mono text-txt-muted dark:text-txt-dark-muted mb-0.5">在追 / 已阅</p>
               <p class="text-xl font-bold font-mono text-txt dark:text-txt-dark tabular-nums">
                 {{ watchingCount }}<span class="text-xs font-normal text-txt-muted dark:text-txt-dark-muted mx-1">/</span>{{ completedCount }}
@@ -399,7 +399,7 @@
               class="px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer"
               :class="selectedTag === entry.tag
                 ? 'bg-rose-500 text-white dark:bg-rose-400 dark:text-[#141413]'
-                : 'bg-black/[0.045] dark:bg-white/[0.07] text-txt-secondary dark:text-txt-dark-secondary hover:bg-rose-500/12 dark:hover:bg-rose-400/20 hover:text-rose-600 dark:hover:text-rose-200'"
+                : 'bg-black/[0.045] dark:bg-white/[0.07] text-txt-secondary dark:text-txt-dark-secondary hover:bg-rose-500/[0.12] dark:hover:bg-rose-400/20 hover:text-rose-600 dark:hover:text-rose-200'"
             >
               #{{ entry.tag }}
               <span class="font-mono text-[10px] opacity-60 ml-0.5">{{ entry.count }}</span>
@@ -461,7 +461,7 @@
               v-if="wishCount > 0"
               type="button"
               @click="focusStatus('WISH')"
-              class="text-[11px] font-medium px-3 py-1 rounded-full bg-sky-500/12 dark:bg-sky-400/15 text-sky-700 dark:text-sky-300 hover:opacity-85 transition-opacity cursor-pointer"
+              class="text-[11px] font-medium px-3 py-1 rounded-full bg-sky-500/[0.12] dark:bg-sky-400/15 text-sky-700 dark:text-sky-300 hover:opacity-85 transition-opacity cursor-pointer"
             >
               看看想看清单 ({{ wishCount }}) →
             </button>
@@ -469,7 +469,7 @@
               v-else
               type="button"
               @click="openRandom"
-              class="text-[11px] font-medium px-3 py-1 rounded-full bg-rose-500/12 dark:bg-rose-400/15 text-rose-600 dark:text-rose-300 hover:opacity-85 transition-opacity cursor-pointer"
+              class="text-[11px] font-medium px-3 py-1 rounded-full bg-rose-500/[0.12] dark:bg-rose-400/15 text-rose-600 dark:text-rose-300 hover:opacity-85 transition-opacity cursor-pointer"
             >
               随机抽一部漫游 →
             </button>
@@ -517,7 +517,7 @@
               v-model="searchQuery"
               type="text"
               placeholder="搜索标题、短评或标签..."
-              class="w-full h-9 pl-8 pr-7 rounded-full text-xs bg-white/75 dark:bg-white/[0.06] border border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark placeholder:text-txt-muted dark:placeholder:text-txt-dark-muted outline-none focus:border-rose-400/60 dark:focus:border-rose-300/60 transition-colors backdrop-blur-md"
+              class="w-full h-9 pl-8 pr-7 rounded-full text-xs bg-white/90 dark:bg-[#19191F]/90 border border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark placeholder:text-txt-muted dark:placeholder:text-txt-dark-muted outline-none focus:border-rose-400/60 dark:focus:border-rose-300/60 transition-colors"
               aria-label="搜索作品"
             />
             <button
@@ -535,7 +535,7 @@
           <div class="relative">
             <select
               v-model="sortBy"
-              class="h-9 pl-3.5 pr-8 rounded-full text-xs font-medium bg-white/75 dark:bg-white/[0.06] border border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark outline-none focus:border-rose-400/60 appearance-none cursor-pointer backdrop-blur-md"
+              class="h-9 pl-3.5 pr-8 rounded-full text-xs font-medium bg-white/90 dark:bg-[#19191F]/90 border border-border/80 dark:border-border-dark/80 text-txt dark:text-txt-dark outline-none focus:border-rose-400/60 appearance-none cursor-pointer"
               aria-label="排序方式"
             >
               <option value="featured" class="bg-white dark:bg-[#161619]">默认策展</option>
@@ -741,7 +741,7 @@
                 :key="tag"
                 type="button"
                 @click.stop="toggleTag(tag, false)"
-                class="text-[11px] px-2.5 py-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.07] text-txt-secondary dark:text-txt-dark-secondary hover:bg-rose-500/12 dark:hover:bg-rose-400/20 hover:text-rose-600 dark:hover:text-rose-200 transition-colors cursor-pointer"
+                class="text-[11px] px-2.5 py-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.07] text-txt-secondary dark:text-txt-dark-secondary hover:bg-rose-500/[0.12] dark:hover:bg-rose-400/20 hover:text-rose-600 dark:hover:text-rose-200 transition-colors cursor-pointer"
               >
                 #{{ tag }}
               </button>
@@ -872,7 +872,7 @@
               :key="tag"
               type="button"
               @click.stop="toggleTag(tag, false)"
-              class="text-[10px] px-2 py-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.07] text-txt-secondary dark:text-txt-dark-secondary hover:bg-rose-500/12 dark:hover:bg-rose-400/20 hover:text-rose-600 dark:hover:text-rose-200 transition-colors truncate cursor-pointer"
+              class="text-[10px] px-2 py-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.07] text-txt-secondary dark:text-txt-dark-secondary hover:bg-rose-500/[0.12] dark:hover:bg-rose-400/20 hover:text-rose-600 dark:hover:text-rose-200 transition-colors truncate cursor-pointer"
             >
               #{{ tag }}
             </button>
@@ -924,7 +924,7 @@
             <h3 class="font-sans text-sm sm:text-[15px] font-semibold text-txt dark:text-txt-dark truncate">
               {{ item.title }}
             </h3>
-            <span v-if="item.isFeatured" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/12 dark:bg-rose-400/20 text-rose-600 dark:text-rose-200">
+            <span v-if="item.isFeatured" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/[0.12] dark:bg-rose-400/20 text-rose-600 dark:text-rose-200">
               ✦ 本命
             </span>
             <span v-if="item.gallery?.length" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/[0.045] dark:bg-white/[0.07] text-txt-muted dark:text-txt-dark-muted">
@@ -1452,15 +1452,13 @@ function formatFullDate(val) {
 }
 
 .acg-vault__glass {
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(20, 20, 19, 0.08);
   box-shadow: 0 18px 48px -28px rgba(0, 0, 0, 0.14);
-  backdrop-filter: blur(12px) saturate(130%);
-  -webkit-backdrop-filter: blur(12px) saturate(130%);
 }
 
 .dark .acg-vault__glass {
-  background: rgba(22, 22, 27, 0.74);
+  background: rgba(22, 22, 27, 0.90);
   border-color: rgba(255, 255, 255, 0.09);
   box-shadow: 0 22px 54px -26px rgba(0, 0, 0, 0.6);
 }

@@ -557,7 +557,7 @@
                   </span>
                   <span
                     v-if="r.isAdmin"
-                    class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] font-semibold shrink-0"
+                    class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-[#141413] dark:bg-[#F4F3EF] text-[#FAF9F7] dark:text-[#111113] font-semibold shrink-0"
                   >
                     园丁回信
                   </span>
@@ -1209,17 +1209,15 @@ function formatRelativeTime(d) {
 
 <style scoped>
 .echo-studio {
-  background: rgba(255, 255, 255, 0.84);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.94);
   border: 1px solid rgba(20, 20, 19, 0.08);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
     0 12px 32px -12px rgba(20, 20, 19, 0.08);
 }
 
 .echo-wall--dark .echo-studio {
-  background: rgba(22, 22, 27, 0.82);
+  background: rgba(22, 22, 27, 0.92);
   border-color: rgba(255, 255, 255, 0.09);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
@@ -1229,7 +1227,7 @@ function formatRelativeTime(d) {
 .echo-studio--focused {
   border-color: rgba(20, 20, 19, 0.24);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
     0 18px 40px -14px rgba(20, 20, 19, 0.13);
 }
 
@@ -1240,14 +1238,12 @@ function formatRelativeTime(d) {
     0 20px 44px -14px rgba(0, 0, 0, 0.62);
 }
 
-/* Spatial Postcard with Pointer-Tracking Spotlight Sheen */
+/* Spatial Postcard with Pointer-Tracking Spotlight Sheen (Zero backdrop-filter scroll lag) */
 .echo-postcard {
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.94);
   border: 1px solid rgba(20, 20, 19, 0.075);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
     0 8px 24px -10px rgba(20, 20, 19, 0.07);
   overflow: hidden;
 }
@@ -1280,7 +1276,7 @@ function formatRelativeTime(d) {
 }
 
 .echo-wall--dark .echo-postcard {
-  background: rgba(22, 22, 27, 0.78);
+  background: rgba(22, 22, 27, 0.92);
   border-color: rgba(255, 255, 255, 0.085);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),

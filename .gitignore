@@ -37,4 +37,6 @@ backend/src/main/resources/application-local.yml
 # Local storage and temporary files
 backend/static/images/*
 !backend/static/images/.gitkeep
+backend/static/avatars/*
+!backend/static/avatars/.gitkeep
 docker-dist/*.tar

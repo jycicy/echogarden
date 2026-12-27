@@ -2,7 +2,6 @@ package com.echogarden.service;
 
 import com.echogarden.controller.AuthController;
 import com.echogarden.entity.BlogUser;
-import com.echogarden.entity.MediaAsset;
 import com.echogarden.mapper.AdminUserMapper;
 import com.echogarden.mapper.BlogUserMapper;
 import com.echogarden.security.AdminAuthInterceptor;
@@ -11,12 +10,15 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -38,31 +40,34 @@ class AvatarPolicyTest {
     @Mock
     private CaptchaService captchaService;
 
-    @Mock
-    private MediaService mediaService;
+    @TempDir
+    private Path tempDir;
 
     private AdminAuthService authService;
     private AuthController authController;
 
     @BeforeEach
-    void setUp() {
-        authService = new AdminAuthService(blogUserMapper, adminUserMapper, jwtUtil, captchaService);
-        authController = new AuthController(authService, mediaService, captchaService);
+    void setUp() throws IOException {
+        LocalAvatarStorageService avatarStorage = new LocalAvatarStorageService(tempDir.toString());
+        authService = new AdminAuthService(blogUserMapper, adminUserMapper, jwtUtil, captchaService, avatarStorage);
+        authController = new AuthController(authService, avatarStorage, captchaService);
     }
 
     @Test
-    void regularUserBlockedFromCustomAvatarUpload() {
+    void regularUserCanUploadCustomAvatarToLocalStorage() {
         BlogUser user = user(11L, "USER");
         when(blogUserMapper.selectById(11L)).thenReturn(user);
 
         HttpServletRequest request = mock(HttpServletRequest.class);
         when(request.getAttribute(AdminAuthInterceptor.ATTR_ADMIN_USER_ID)).thenReturn(11L);
-        MockMultipartFile file = new MockMultipartFile("file", "pic.png", "image/png", new byte[]{1, 2, 3});
 
-        ResponseEntity<Map<String, Object>> resp = authController.uploadAvatar(request, file);
+        ResponseEntity<Map<String, Object>> resp = authController.uploadAvatar(request, pngFile());
 
-        assertEquals(HttpStatus.FORBIDDEN, resp.getStatusCode());
-        verify(mediaService, never()).uploadImage(any());
+        assertEquals(HttpStatus.OK, resp.getStatusCode());
+        String avatarUrl = (String) resp.getBody().get("avatarUrl");
+        assertTrue(avatarUrl.startsWith("/api/avatars/u11_"));
+        assertTrue(avatarUrl.endsWith(".png"));
+        verify(blogUserMapper).updateById(any(BlogUser.class));
     }
 
     @Test
@@ -70,20 +75,15 @@ class AvatarPolicyTest {
         BlogUser admin = user(1L, "ADMIN");
         when(blogUserMapper.selectById(1L)).thenReturn(admin);
 
-        MediaAsset asset = new MediaAsset();
-        asset.setUrl("https://img.jycicy.dpdns.org/avatar.jpg");
-        when(mediaService.uploadImage(any())).thenReturn(asset);
-
         HttpServletRequest request = mock(HttpServletRequest.class);
         when(request.getAttribute(AdminAuthInterceptor.ATTR_ADMIN_USER_ID)).thenReturn(1L);
-        MockMultipartFile file = new MockMultipartFile("file", "pic.png", "image/png", new byte[]{1, 2, 3});
 
-        ResponseEntity<Map<String, Object>> resp = authController.uploadAvatar(request, file);
+        ResponseEntity<Map<String, Object>> resp = authController.uploadAvatar(request, pngFile());
 
         assertEquals(HttpStatus.OK, resp.getStatusCode());
-        verify(mediaService).uploadImage(any());
+        String avatarUrl = (String) resp.getBody().get("avatarUrl");
+        assertTrue(avatarUrl.startsWith("/api/avatars/u1_"));
         verify(blogUserMapper).updateById(any(BlogUser.class));
-        assertEquals("https://img.jycicy.dpdns.org/avatar.jpg", resp.getBody().get("avatarUrl"));
     }
 
     @Test
@@ -100,7 +100,7 @@ class AvatarPolicyTest {
                 IllegalArgumentException.class,
                 () -> authService.updateProfile(12L, null, null, "https://evil.example/a.png", null)
         );
-        assertTrue(ex.getMessage().contains("预设像素头像"));
+        assertTrue(ex.getMessage().contains("系统像素头像"));
     }
 
     @Test
@@ -111,6 +111,11 @@ class AvatarPolicyTest {
         Map<String, Object> updated = authService.updateProfile(
                 1L, null, null, "https://img.jycicy.dpdns.org/custom.webp", null);
         assertEquals("https://img.jycicy.dpdns.org/custom.webp", updated.get("avatarUrl"));
+    }
+
+    private MockMultipartFile pngFile() {
+        byte[] png = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0};
+        return new MockMultipartFile("file", "pic.png", "image/png", png);
     }
 
     private BlogUser user(Long id, String role) {
